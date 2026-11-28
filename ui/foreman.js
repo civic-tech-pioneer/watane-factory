@@ -1,4 +1,5 @@
-// The Foreman page (TECHNICAL 1.1, 1.2): preview and import a pasted snapshot, and the runs.
+// The Foreman page (TECHNICAL 1.1, 1.2): preview and import a pasted snapshot, and take each run
+// through its checkout, the stand-in attempt, checking with Alice's evidence, and abandon.
 const $ = (id) => document.getElementById(id);
 const problem = $('problem');
 const show = (error) => { problem.textContent = error.message || String(error); };
@@ -78,22 +79,236 @@ $('import').addEventListener('click', () => {
   }, show);
 });
 
+// What Alice typed in each run's forms, by run id: kept across the re-render after `changed`.
+const drafts = {};
+
+function draftOf(run) {
+  if (!drafts[run.id]) {
+    const s = run.snapshot;
+    drafts[run.id] = {
+      path: run.checkout || '',
+      repository: s.project, number: '', target: 'main',
+      sourceRepository: s.project, source: s.branch, head: '', diff: '',
+      checks: [], none: false,
+    };
+  }
+  return drafts[run.id];
+}
+
+function input(draft, key, attrs = {}) {
+  const node = el(attrs.multiline ? 'textarea' : 'input');
+  if (attrs.multiline) node.rows = 6; else node.type = attrs.type || 'text';
+  node.value = draft[key];
+  node.addEventListener('input', () => { draft[key] = node.value; });
+  return node;
+}
+
+function labelled(text, control) {
+  const label = el('label', text);
+  label.append(control);
+  return label;
+}
+
+function button(text, onClick, className) {
+  const b = el('button', text, className);
+  b.type = 'button';
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+// Calls an action of the run at the step the page showed; a refusal shows by the run.
+function act(run, answer, fn, args = {}) {
+  answer.textContent = '';
+  watane.call(`foreman.${fn}`, { id: run.id, step: run.step, ...args }).then((result) => {
+    if (result.err) answer.textContent = result.err.message;
+    else readRuns();
+  }, (error) => { answer.textContent = error.message; });
+}
+
+function checkoutView(run, answer) {
+  const box = el('section', undefined, 'checkout');
+  box.append(el('h4', 'Dedicated checkout'));
+  const s = run.snapshot;
+  if (run.state !== 'dispatched') {
+    box.append(el('p', run.checkout || 'None confirmed.', 'path'));
+    return box;
+  }
+  const draft = draftOf(run);
+  if (run.checkout) box.append(el('p', `Confirmed: ${run.checkout}`, 'path'));
+  box.append(el('p', `It must hold ${s.project} at base ${s.base}, on branch ${s.branch}.`));
+  box.append(labelled('Absolute path', input(draft, 'path')));
+  box.append(button('Confirm this checkout', () => act(run, answer, 'confirm-checkout', { path: draft.path })));
+  return box;
+}
+
+function attemptsView(run) {
+  const box = el('section');
+  box.append(el('h4', 'Implementer attempts'));
+  if (run.attempts.length === 0) { box.append(el('p', 'None yet.')); return box; }
+  const ul = el('ul');
+  for (const a of run.attempts) {
+    const label = a.backend === 'stand-in' ? 'stand-in (test and dev only, no session)' : a.backend;
+    ul.append(el('li', `#${a.number} · ${a.role} · ${label}${a.number === run['active-attempt'] ? ' · active' : ''}`));
+  }
+  box.append(ul);
+  return box;
+}
+
+const OUTCOMES = [['', 'pending (no result)'], ['pass', 'pass'], ['fail', 'fail']];
+
+function checksEditor(draft) {
+  const box = el('fieldset');
+  box.append(el('legend', 'Required checks'));
+  const rows = el('div');
+  const draw = () => {
+    rows.replaceChildren(...draft.checks.map((c, i) => {
+      const row = el('div', undefined, 'check-row');
+      const field = (key, placeholder) => {
+        const node = el('input');
+        node.placeholder = placeholder;
+        node.value = c[key];
+        node.addEventListener('input', () => { c[key] = node.value; });
+        return node;
+      };
+      const outcome = el('select');
+      for (const [value, text] of OUTCOMES) {
+        const option = el('option', text);
+        option.value = value;
+        outcome.append(option);
+      }
+      outcome.value = c.outcome;
+      outcome.addEventListener('change', () => { c.outcome = outcome.value; });
+      row.append(field('name', 'name'), outcome, field('reference', 'command or CI run'),
+        field('summary', 'short result'),
+        button('Remove', () => { draft.checks.splice(i, 1); draw(); }));
+      return row;
+    }));
+  };
+  draw();
+  const none = el('input');
+  none.type = 'checkbox';
+  none.checked = draft.none;
+  none.addEventListener('change', () => { draft.none = none.checked; });
+  const noneLabel = el('label', undefined, 'inline');
+  noneLabel.append(none, ' The project requires no checks (an explicitly empty set)');
+  box.append(rows, button('Add a check', () => {
+    draft.checks.push({ name: '', outcome: '', reference: '', summary: '' });
+    draw();
+  }), noneLabel);
+  return box;
+}
+
+function evidenceForm(run, answer) {
+  const draft = draftOf(run);
+  const form = el('section', undefined, 'evidence-form');
+  form.append(el('h4', 'Record the PR, its head, diff and checks'));
+  const number = input(draft, 'number', { type: 'number' });
+  number.min = '1';
+  form.append(
+    labelled('Repository', input(draft, 'repository')),
+    labelled('PR number', number),
+    labelled('Target branch', input(draft, 'target')),
+    labelled('Source repository', input(draft, 'sourceRepository')),
+    labelled('Source branch', input(draft, 'source')),
+    labelled('Head (full commit ID)', input(draft, 'head')),
+    labelled('Diff', input(draft, 'diff', { multiline: true })),
+    checksEditor(draft),
+  );
+  form.append(button('Record evidence', () => {
+    const n = Number(draft.number);
+    if (draft.number.trim() === '' || !Number.isInteger(n)) {
+      answer.textContent = '`number` must be a positive PR number';
+      return;
+    }
+    act(run, answer, 'record-evidence', {
+      evidence: {
+        observation: {
+          repository: draft.repository, number: n, target: draft.target,
+          'source-repository': draft.sourceRepository, source: draft.source,
+          head: draft.head, 'observed-at': new Date().toISOString(),
+        },
+        diff: draft.diff,
+        checks: draft.checks.map((c) => ({
+          name: c.name, outcome: c.outcome || null, reference: c.reference, summary: c.summary,
+        })),
+        'no-required-checks': draft.none,
+      },
+    });
+  }));
+  return form;
+}
+
+function evidenceView(run) {
+  const box = el('section');
+  box.append(el('h4', 'Evidence revisions'));
+  if (run.evidence.length === 0) { box.append(el('p', 'None yet.')); return box; }
+  for (const e of run.evidence) {
+    const active = e.revision === run['active-evidence'];
+    const item = el('div', undefined, `evidence${active ? ' active' : ''}`);
+    const o = e.observation;
+    item.append(el('h5', `Revision ${e.revision}${active ? ' · active' : ''} · checks ${e.status}`));
+    const dl = el('dl', undefined, 'fields');
+    const row = (name, value) => dl.append(el('dt', name), el('dd', value));
+    row('PR', `${o.repository} #${o.number}: ${o.source} → ${o.target}`);
+    row('Source repository', o['source-repository']);
+    row('Head', o.head);
+    row('Observed', o['observed-at']);
+    item.append(dl);
+    if (e.checks.length === 0) item.append(el('p', 'No required checks (confirmed).'));
+    else {
+      const ul = el('ul');
+      for (const c of e.checks) {
+        const outcome = c.outcome || 'pending';
+        const li = el('li');
+        li.append(el('span', outcome, `status ${outcome}`), ` ${c.name}`,
+          c.reference ? ` · ${c.reference}` : '', c.summary ? ` · ${c.summary}` : '');
+        ul.append(li);
+      }
+      item.append(ul);
+    }
+    const diff = el('details');
+    diff.append(el('summary', `Diff (${e.diff.length} characters)`), el('pre', e.diff));
+    item.append(diff);
+    box.append(item);
+  }
+  return box;
+}
+
 function runView(run) {
   const section = el('section', undefined, 'run');
   section.append(el('h3', `${run.id} · ${run.snapshot.slice} · ${run.state}`));
-  section.append(fields(run.snapshot));
-  const note = openNote(run.snapshot);
-  if (note) section.append(note);
-  const start = el('button', 'Start implementer');
-  start.type = 'button';
   const answer = el('p', '', 'problem');
   answer.setAttribute('role', 'alert');
-  start.addEventListener('click', () => {
-    watane.call('foreman.start-implementer', { id: run.id }).then((result) => {
-      answer.textContent = result.err ? result.err.message : 'Started.';
-    }, (error) => { answer.textContent = error.message; });
-  });
-  section.append(start, answer);
+  if (run.reason) section.append(el('p', run.reason, 'reason'));
+  section.append(el('h4', 'Brief'), fields(run.snapshot));
+  section.append(checkoutView(run, answer), attemptsView(run));
+  const actions = el('div', undefined, 'actions');
+  if (run.state === 'dispatched' || run.state === 'building') {
+    actions.append(button('Start implementer', () => {
+      answer.textContent = '';
+      watane.call('foreman.start-implementer', { id: run.id }).then((result) => {
+        answer.textContent = result.err ? result.err.message : 'Started.';
+      }, (error) => { answer.textContent = error.message; });
+    }));
+    actions.append(button('Stand-in implementer attempt (test and dev only; replaced by JF1-2b)',
+      () => act(run, answer, 'stand-in-attempt'), 'stand-in'));
+  }
+  if (run.state === 'building') {
+    actions.append(button('Advance to checking', () => act(run, answer, 'advance-to-checking')));
+  }
+  if (run.state === 'checking') {
+    actions.append(button('Return to building', () => act(run, answer, 'return-to-building')));
+  }
+  if (run.state !== 'abandoned') {
+    actions.append(button('Abandon run', () => {
+      if (window.confirm(`Abandon ${run.id}? It cannot be resumed; its records are kept.`)) {
+        act(run, answer, 'abandon');
+      }
+    }));
+  }
+  section.append(actions, answer);
+  if (run.state === 'checking') section.append(evidenceForm(run, answer));
+  section.append(evidenceView(run));
   return section;
 }
 
