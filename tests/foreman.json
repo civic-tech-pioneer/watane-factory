@@ -53,7 +53,9 @@
      "checkout": null,
      "attempts": [],
      "active-attempt": null,
-     "reason": "The implementer cannot start: 1 decision is open. Settle every decision in Planning, then dispatch and import a new snapshot, and abandon this run."
+     "reason": "The implementer cannot start: 1 decision is open. Settle every decision in Planning, then dispatch and import a new snapshot, and abandon this run.",
+     "evidence": [],
+     "active-evidence": null
     }
    }
   },
@@ -90,7 +92,9 @@
      "checkout": null,
      "attempts": [],
      "active-attempt": null,
-     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/JF1-1."
+     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/JF1-1.",
+     "evidence": [],
+     "active-evidence": null
     }
    }
   },
@@ -124,7 +128,9 @@
      "checkout": null,
      "attempts": [],
      "active-attempt": null,
-     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/JF1-1."
+     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/JF1-1.",
+     "evidence": [],
+     "active-evidence": null
     },
     {
      "id": "run-1",
@@ -153,7 +159,9 @@
      "checkout": null,
      "attempts": [],
      "active-attempt": null,
-     "reason": "The implementer cannot start: 1 decision is open. Settle every decision in Planning, then dispatch and import a new snapshot, and abandon this run."
+     "reason": "The implementer cannot start: 1 decision is open. Settle every decision in Planning, then dispatch and import a new snapshot, and abandon this run.",
+     "evidence": [],
+     "active-evidence": null
     }
    ]
   },

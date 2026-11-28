@@ -69,7 +69,7 @@ impl Problem {
             message: message.into(),
         }
     }
-    fn invalid(field: &str, why: &str) -> Self {
+    pub(crate) fn invalid(field: &str, why: &str) -> Self {
         Problem::new("invalid-field", format!("`{field}` {why}"))
     }
 }
@@ -135,7 +135,7 @@ pub fn check(s: &Snapshot) -> Result<Snapshot, Problem> {
     if s.version != VERSION {
         return Err(unsupported(&s.version.to_string()));
     }
-    project(&s.project)?;
+    project(&s.project, "project")?;
     nonempty(&s.slice, "slice")?;
     let plan_revision = object_id(&s.plan_revision, "plan_revision")?;
     let base = object_id(&s.base, "base")?;
@@ -145,7 +145,7 @@ pub fn check(s: &Snapshot) -> Result<Snapshot, Problem> {
             "must use the same object format as `plan_revision` (both 40 or both 64 digits)",
         ));
     }
-    branch(&s.branch)?;
+    branch(&s.branch, "branch")?;
     nonempty(&s.scope, "scope")?;
     if s.acceptance.is_empty() {
         return Err(Problem::invalid(
@@ -280,10 +280,10 @@ fn nonempty(s: &str, field: &str) -> Result<(), Problem> {
 }
 
 /// `https://github.com/<owner>/<repo>`: no credentials, port, query, fragment, trailing slash or `.git`.
-fn project(p: &str) -> Result<(), Problem> {
+pub(crate) fn project(p: &str, field: &str) -> Result<(), Problem> {
     const PREFIX: &str = "https://github.com/";
     let why = "must be https://github.com/<owner>/<repo>, without credentials, query, fragment, trailing slash or .git";
-    let bad = || Problem::invalid("project", why);
+    let bad = || Problem::invalid(field, why);
     let rest = p.strip_prefix(PREFIX).ok_or_else(bad)?;
     let (owner, repo) = rest.split_once('/').ok_or_else(bad)?;
     let owner_ok = (1..=39).contains(&owner.len())
@@ -307,7 +307,7 @@ fn project(p: &str) -> Result<(), Problem> {
 }
 
 /// A full Git object ID: 40 or 64 hexadecimal digits, given back in lowercase.
-fn object_id(id: &str, field: &str) -> Result<String, Problem> {
+pub(crate) fn object_id(id: &str, field: &str) -> Result<String, Problem> {
     if (id.len() == 40 || id.len() == 64) && id.bytes().all(|b| b.is_ascii_hexdigit()) {
         Ok(id.to_ascii_lowercase())
     } else {
@@ -319,8 +319,8 @@ fn object_id(id: &str, field: &str) -> Result<String, Problem> {
 }
 
 /// A short branch name as `git check-ref-format --branch` accepts it.
-fn branch(b: &str) -> Result<(), Problem> {
-    let bad = |why: &str| Err(Problem::invalid("branch", why));
+pub(crate) fn branch(b: &str, field: &str) -> Result<(), Problem> {
+    let bad = |why: &str| Err(Problem::invalid(field, why));
     if b.is_empty() {
         return bad("must not be empty");
     }

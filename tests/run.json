@@ -32,6 +32,8 @@
      "checkout": null,
      "attempts": [],
      "active-attempt": null,
+     "evidence": [],
+     "active-evidence": null,
      "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S173."
     }
    }
@@ -111,6 +113,8 @@
      "checkout": "/Users/alice/src/watane-factory-S173",
      "attempts": [],
      "active-attempt": null,
+     "evidence": [],
+     "active-evidence": null,
      "reason": null
     }
    }
@@ -158,6 +162,8 @@
      "checkout": "/Users/alice/src/watane-factory-S173",
      "attempts": [],
      "active-attempt": null,
+     "evidence": [],
+     "active-evidence": null,
      "reason": null
     }
    ]
@@ -214,6 +220,8 @@
       }
      ],
      "active-attempt": 1,
+     "evidence": [],
+     "active-evidence": null,
      "reason": null
     }
    }
@@ -271,7 +279,9 @@
       }
      ],
      "active-attempt": 1,
-     "reason": null
+     "evidence": [],
+     "active-evidence": null,
+     "reason": "Record the PR observation, its diff and the required checks."
     }
    }
   },
@@ -327,6 +337,8 @@
       }
      ],
      "active-attempt": null,
+     "evidence": [],
+     "active-evidence": null,
      "reason": "Start an implementer attempt."
     }
    }
@@ -388,6 +400,8 @@
       }
      ],
      "active-attempt": 2,
+     "evidence": [],
+     "active-evidence": null,
      "reason": null
     }
    }
@@ -449,6 +463,8 @@
       }
      ],
      "active-attempt": 2,
+     "evidence": [],
+     "active-evidence": null,
      "reason": null
     }
    }
@@ -519,6 +535,8 @@
       }
      ],
      "active-attempt": 2,
+     "evidence": [],
+     "active-evidence": null,
      "reason": null
     }
    ]

@@ -6,8 +6,8 @@ the factory's process: `.claude/factory/README.md`.
 
 Tests: `watane-dev test --json` runs the unit tests (`logic/src/*.rs`, in Wasm) and the contract
 tests (`tests/*.json`); it is the default run, and there are no slow tests. The gate:
-`.claude/factory/check-mod.sh` (doctor, then the tests). `logic/src/snapshot.rs` holds a
-boundary (TECHNICAL 4): keep its checks before any store.
+`.claude/factory/check-mod.sh` (doctor, then the tests). `logic/src/snapshot.rs` and
+`logic/src/evidence.rs` hold boundaries (TECHNICAL 4): keep their checks before any store.
 
 | Path | Who edits it |
 |---|---|
