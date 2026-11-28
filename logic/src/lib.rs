@@ -96,7 +96,7 @@ fn to_wit(s: snapshot::Snapshot) -> wp::Snapshot {
 
 fn from_wit(s: wp::Snapshot) -> snapshot::Snapshot {
     snapshot::Snapshot {
-        version: snapshot::VERSION,
+        version: s.version,
         project: s.project,
         slice: s.slice,
         plan_revision: s.plan_revision,

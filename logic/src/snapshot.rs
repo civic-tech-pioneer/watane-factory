@@ -110,13 +110,7 @@ pub fn parse(text: &str) -> Result<Snapshot, Problem> {
         None => return Err(Problem::new("missing-field", "`version` is missing")),
         Some((_, Json::Number(n))) if n.as_u64() == Some(u64::from(VERSION)) => {}
         Some((_, v)) => {
-            return Err(Problem::new(
-                "unsupported-version",
-                format!(
-                    "version {} is not supported; this factory reads version 1",
-                    v.show()
-                ),
-            ));
+            return Err(unsupported(&v.show()));
         }
     }
     let fields = fields(&entries, &KEYS, "")?;
@@ -138,6 +132,9 @@ pub fn parse(text: &str) -> Result<Snapshot, Problem> {
 /// Checks the values of a snapshot (a parsed one, or Planning's draft) and gives it normalized:
 /// object IDs in lowercase.
 pub fn check(s: &Snapshot) -> Result<Snapshot, Problem> {
+    if s.version != VERSION {
+        return Err(unsupported(&s.version.to_string()));
+    }
     project(&s.project)?;
     nonempty(&s.slice, "slice")?;
     let plan_revision = object_id(&s.plan_revision, "plan_revision")?;
@@ -177,6 +174,13 @@ pub fn write(s: &Snapshot) -> Result<String, Problem> {
         return Err(too_large(text.len()));
     }
     Ok(text)
+}
+
+fn unsupported(version: &str) -> Problem {
+    Problem::new(
+        "unsupported-version",
+        format!("version {version} is not supported; this factory reads version 1"),
+    )
 }
 
 fn too_large(len: usize) -> Problem {
@@ -614,6 +618,20 @@ mod tests {
         assert!(order.windows(2).all(|w| w[0] < w[1]), "{text}");
         assert!(text.starts_with("{\n  \"version\": 1,\n  \"project\": "));
         assert_eq!(parse(&text).unwrap(), s);
+    }
+
+    #[test]
+    fn f1_1_check_refuses_a_version_other_than_1() {
+        let s = Snapshot {
+            version: 2,
+            ..parse(&good()).unwrap()
+        };
+        let p = check(&s).unwrap_err();
+        assert_eq!(p.code, "unsupported-version");
+        assert_eq!(
+            p.message,
+            "version 2 is not supported; this factory reads version 1"
+        );
     }
 
     #[test]
