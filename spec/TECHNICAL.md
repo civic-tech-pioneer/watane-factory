@@ -84,6 +84,11 @@ Known limits, accepted at JF1-1's review r2 (#6):
    edits the paste (`ui/foreman.js`). Import checks the current text and
    refuses the stale preview, so no run is made from it.
 
+Known limit, accepted at JF1-2a's review r1 (#19), of the same kind as
+limit 1: evidence with more checks than the limit and
+`no-required-checks` set names the flag before the count
+(`logic/src/evidence.rs`). Both refuse the input and store nothing.
+
 ### 1.2 Run and evidence
 
 The run is durable mod state, separate from live page connections. It has a
@@ -154,10 +159,12 @@ As built in JF1-2a (S173):
 
 - **Records on disk.** State keys `run/count` and `run/<n>`, the run record
   as JSON: `id`, `snapshot`, `text` (JF1-1), then `state` (`dispatched`,
-  `building`, `checking`, `abandoned`), `step`, `checkout`, `attempts`
-  (each `number`, `role`, `backend`), `active_attempt`, `evidence_count`
-  and `active_evidence`. A record without the later fields is a JF1-1 run:
-  Dispatched, at step 0. Each evidence revision is its own key,
+  `building`, `checking`, `reviewing`, `ready`, `merged`, `abandoned`),
+  `step`, `checkout`, `attempts` (each `number`, `role`, `backend`, and
+  `evidence`, the revision a review attempt was started on),
+  `active_attempt`, `evidence_count`, `active_evidence`, `active_review`
+  and `merge` (JF1-3a, below). A record without the later fields is an
+  earlier run: a JF1-1 run is Dispatched, at step 0. Each evidence revision is its own key,
   `run/<n>/evidence/<revision>`: `revision`, `observation` (`repository`,
   `number`, `target`, `source_repository`, `source`, `head`,
   `observed_at`), `diff` and `checks` (each `name`, `outcome` `pass`,
@@ -205,7 +212,59 @@ As built in JF1-2a (S173):
   when a check failed, else pending when one has no outcome, else passing
   (the confirmed empty set too); the run stays at Checking and its reason
   names the failed, else the pending, checks. Complete passing evidence
-  waits for the review of JF1-3.
+  waits for its review.
+
+As built in JF1-3a (S174):
+
+- **Evidence at review.** Evidence can be recorded at Checking, Reviewing
+  and Ready for Alice. The identical active bundle changes nothing; any
+  other is the next revision and puts the run at Checking with no active
+  review, which stops the review attempt on the older revision.
+- **Stand-in review.** Until JF1-3b there is no review session.
+  `stand-in-review` records a review attempt (`role` `reviewer`, backend
+  `stand-in`, `evidence` the active revision), makes it the run's
+  `active_review` (the latest attempt on the current revision, the
+  decision input) and puts the run at Reviewing. It needs an active
+  revision (`no-evidence`) that is passing (`not-passing`, with the
+  revision's reason), and works from Checking, Reviewing and Ready: at
+  Reviewing or Ready it supersedes the older attempt and readiness waits
+  for its verdict. The page names it a stand-in for tests and dev
+  previews, and a release cut before JF1-3b carries it, as the implementer
+  stand-in. The stand-in has no session ID, transcript range or other
+  vendor; JF1-3b adds them and checks the actual backend.
+- **Review evidence.** `confirm-review` names the attempt; it must be the
+  active review (`superseded` otherwise: a late or stale transcription
+  stores nothing and cannot restore readiness), at Reviewing. Alice's
+  transcription is input data, checked before anything is stored, the
+  first failure being the answer (`invalid-field`): at most 100 findings;
+  a request for changes names at least one; each finding's `location`,
+  when given, nonempty and at most 1,000 bytes (none is the whole
+  slice); each `reason` nonempty and at most 4,000 bytes. The review is
+  stored under `run/<n>/review/<attempt>` as `verdict` (`approve`,
+  `request-changes`) and `findings` (each `location`, `reason`); the
+  attempt's input is its evidence revision, which never changes. An
+  approval puts the run at Ready for Alice; a request for changes puts it
+  at Building with no active attempt, evidence or review, so the next
+  observation is a new revision. Each verdict stays with its attempt and
+  revision.
+- **Merge receipt.** `record-merge` at Ready for Alice only. The checks
+  run in this order (`invalid-field`, naming the field): `repository`
+  (the snapshot's project, kept in its spelling), `number` (the approved
+  revision's PR), `approved-head` (a full object ID, the approved
+  revision's head), `merge-commit` (a full object ID of the run's
+  format), `observed-at` (nonempty, at most 64 bytes). A refusal leaves
+  the run Ready. The receipt is the run's `merge` (`repository`,
+  `number`, `approved_head`, `merge_commit`, `observed_at`, the heads in
+  lowercase and separate even when equal), and the run is Merged:
+  terminal, so every later action is refused (`terminal`).
+- **Planning's result.** `record-result(number, run)` on a dispatched
+  snapshot: the dispatch exists (`no-dispatch`), the run exists
+  (`no-run`), is Merged (`not-merged`) and holds that snapshot, its
+  parsed fields equal (`mismatch`); the same run again changes nothing,
+  another once a result exists is refused (`recorded`). Key
+  `dispatch/<number>/result`: `run` and a copy of its `receipt`. The page
+  offers the merged runs of the snapshot's slice and shows the snapshot
+  done with its receipt.
 
 ## 2. Use the agent layer as written
 
@@ -312,7 +371,7 @@ treats untrusted input:
 | The mod's grants: each import of the world asks Alice for one; JF1-1 imports only `watane:host/state` | `wit/world.wit`, `wit/deps/` |
 | No network reach: no `[http]` hosts; the `repository` claim | `mod.toml` |
 | Pasted snapshot text is input data: it is bounded and checked before anything is stored, and cannot widen a run (§1.1) | `logic/src/snapshot.rs` |
-| Alice's evidence is input data: it is bounded and checked before anything is stored, and cannot name a repository or source branch other than the snapshot's (§1.2, §3) | `logic/src/evidence.rs` |
+| Alice's evidence is input data: it is bounded and checked before anything is stored, and cannot name a repository or source branch other than the snapshot's, nor a merge receipt for another PR or head than the approved one (§1.2, §3). Each call is bounded; the run's cumulative growth from repeated authorized actions (evidence revisions, attempts, reviews) is not (accepted at JF1-2a's review, #19) | `logic/src/evidence.rs` |
 
 W39 and the confirmation floor apply. Ordinary mod grants and
 host §19.7 consents remain the source of authority. The host keys account and
