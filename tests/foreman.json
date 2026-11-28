@@ -1,0 +1,177 @@
+{
+ "steps": [
+  {
+   "call": "foreman.runs",
+   "returns": []
+  },
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\"version\": 1}"
+   },
+   "returns": {
+    "err": {
+     "code": "missing-field",
+     "message": "`project` is missing"
+    }
+   }
+  },
+  {
+   "call": "foreman.runs",
+   "returns": []
+  },
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-1\", \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\", \"branch\": \"slice/JF1-1\", \"scope\": \"The factory mod.\", \"acceptance\": [\"Planning shows the fields.\", \"Foreman previews.\"], \"decisions\": [{\"status\": \"open\", \"text\": \"Who provisions profiles?\"}]}"
+   },
+   "returns": {
+    "ok": {
+     "id": "run-1",
+     "state": "dispatched",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-1",
+      "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "base": "c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/JF1-1",
+      "scope": "The factory mod.",
+      "acceptance": [
+       "Planning shows the fields.",
+       "Foreman previews."
+      ],
+      "decisions": [
+       {
+        "status": "open",
+        "text": "Who provisions profiles?"
+       }
+      ]
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-1\", \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\", \"branch\": \"slice/JF1-1\", \"scope\": \"The factory mod.\", \"acceptance\": [\"Planning shows the fields.\", \"Foreman previews.\"], \"decisions\": [{\"status\": \"open\", \"text\": \"Who provisions profiles?\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-1\", \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\", \"branch\": \"slice/JF1-1\", \"scope\": \"The factory mod.\", \"acceptance\": [\"Planning shows the fields.\", \"Foreman previews.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Done.\"}]}"
+   },
+   "returns": {
+    "ok": {
+     "id": "run-2",
+     "state": "dispatched",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-1",
+      "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "base": "c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/JF1-1",
+      "scope": "The factory mod.",
+      "acceptance": [
+       "Planning shows the fields.",
+       "Foreman previews."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Done."
+       }
+      ]
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-1\", \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\", \"branch\": \"slice/JF1-1\", \"scope\": \"The factory mod.\", \"acceptance\": [\"Planning shows the fields.\", \"Foreman previews.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Done.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.runs",
+   "returns": [
+    {
+     "id": "run-2",
+     "state": "dispatched",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-1",
+      "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "base": "c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/JF1-1",
+      "scope": "The factory mod.",
+      "acceptance": [
+       "Planning shows the fields.",
+       "Foreman previews."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Done."
+       }
+      ]
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-1\", \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\", \"branch\": \"slice/JF1-1\", \"scope\": \"The factory mod.\", \"acceptance\": [\"Planning shows the fields.\", \"Foreman previews.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Done.\"}]}"
+    },
+    {
+     "id": "run-1",
+     "state": "dispatched",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-1",
+      "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "base": "c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/JF1-1",
+      "scope": "The factory mod.",
+      "acceptance": [
+       "Planning shows the fields.",
+       "Foreman previews."
+      ],
+      "decisions": [
+       {
+        "status": "open",
+        "text": "Who provisions profiles?"
+       }
+      ]
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-1\", \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\", \"branch\": \"slice/JF1-1\", \"scope\": \"The factory mod.\", \"acceptance\": [\"Planning shows the fields.\", \"Foreman previews.\"], \"decisions\": [{\"status\": \"open\", \"text\": \"Who provisions profiles?\"}]}"
+    }
+   ]
+  },
+  {
+   "call": "foreman.start-implementer",
+   "args": {
+    "id": "run-1"
+   },
+   "returns": {
+    "err": {
+     "code": "open-decisions",
+     "message": "The implementer cannot start: 1 decision is open. Settle every decision in Planning, then dispatch and import a new snapshot, and abandon this run."
+    }
+   }
+  },
+  {
+   "call": "foreman.start-implementer",
+   "args": {
+    "id": "run-2"
+   },
+   "returns": {
+    "err": {
+     "code": "not-yet",
+     "message": "Starting an implementer is not available yet (slice JF1-2)."
+    }
+   }
+  },
+  {
+   "call": "foreman.start-implementer",
+   "args": {
+    "id": "run-7"
+   },
+   "returns": {
+    "err": {
+     "code": "no-run",
+     "message": "there is no run run-7"
+    }
+   }
+  }
+ ]
+}

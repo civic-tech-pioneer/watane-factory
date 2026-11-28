@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory · Foreman</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a href="index.html">Factory</a> · <a href="planning.html">Planning</a> · <strong>Foreman</strong></nav>
+<h1>Foreman</h1>
+<label>Snapshot <textarea id="paste" rows="10" placeholder="Paste a snapshot copied from Planning"></textarea></label>
+<button type="button" id="preview">Preview</button>
+<p id="problem" class="problem" role="alert"></p>
+<section id="preview-box" hidden>
+  <h2>Preview</h2>
+  <div id="preview-fields"></div>
+  <button type="button" id="import">Import as a new run</button>
+</section>
+<h2>Runs</h2>
+<p id="none">None yet.</p>
+<div id="runs"></div>
+<script src="/watane.js"></script>
+<script src="foreman.js"></script>
+</body>
+</html>

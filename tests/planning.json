@@ -1,0 +1,238 @@
+{
+ "steps": [
+  {
+   "call": "planning.draft",
+   "returns": {
+    "version": 1,
+    "project": "",
+    "slice": "",
+    "plan-revision": "",
+    "base": "",
+    "branch": "",
+    "scope": "",
+    "acceptance": [],
+    "decisions": []
+   }
+  },
+  {
+   "call": "planning.dispatches",
+   "returns": []
+  },
+  {
+   "call": "planning.save-draft",
+   "args": {
+    "draft": {
+     "version": 1,
+     "project": "",
+     "slice": "JF1-1",
+     "plan-revision": "",
+     "base": "",
+     "branch": "a b",
+     "scope": "",
+     "acceptance": [],
+     "decisions": []
+    }
+   }
+  },
+  {
+   "call": "planning.draft",
+   "returns": {
+    "version": 1,
+    "project": "",
+    "slice": "JF1-1",
+    "plan-revision": "",
+    "base": "",
+    "branch": "a b",
+    "scope": "",
+    "acceptance": [],
+    "decisions": []
+   }
+  },
+  {
+   "call": "planning.dispatch",
+   "returns": {
+    "err": {
+     "code": "invalid-field",
+     "message": "`project` must be https://github.com/<owner>/<repo>, without credentials, query, fragment, trailing slash or .git"
+    }
+   }
+  },
+  {
+   "call": "planning.dispatches",
+   "returns": []
+  },
+  {
+   "call": "planning.save-draft",
+   "args": {
+    "draft": {
+     "version": 1,
+     "project": "https://github.com/civic-tech-pioneer/watane-factory",
+     "slice": "JF1-1",
+     "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "base": "C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "branch": "slice/JF1-1",
+     "scope": "The factory mod.",
+     "acceptance": [
+      "Planning shows the fields.",
+      "Foreman previews."
+     ],
+     "decisions": [
+      {
+       "status": "open",
+       "text": "Who provisions profiles?"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "call": "planning.dispatch",
+   "returns": {
+    "ok": {
+     "number": 1,
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}"
+    }
+   }
+  },
+  {
+   "call": "planning.save-draft",
+   "args": {
+    "draft": {
+     "version": 1,
+     "project": "https://github.com/civic-tech-pioneer/watane-factory",
+     "slice": "JF1-1",
+     "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "base": "C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "branch": "slice/JF1-1",
+     "scope": "Changed after dispatch.",
+     "acceptance": [
+      "Planning shows the fields.",
+      "Foreman previews."
+     ],
+     "decisions": [
+      {
+       "status": "open",
+       "text": "Who provisions profiles?"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "call": "planning.draft",
+   "returns": {
+    "version": 1,
+    "project": "https://github.com/civic-tech-pioneer/watane-factory",
+    "slice": "JF1-1",
+    "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "base": "C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "branch": "slice/JF1-1",
+    "scope": "Changed after dispatch.",
+    "acceptance": [
+     "Planning shows the fields.",
+     "Foreman previews."
+    ],
+    "decisions": [
+     {
+      "status": "open",
+      "text": "Who provisions profiles?"
+     }
+    ]
+   }
+  },
+  {
+   "call": "planning.dispatches",
+   "returns": [
+    {
+     "number": 1,
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}"
+    }
+   ]
+  },
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}"
+   },
+   "returns": {
+    "ok": {
+     "id": "run-1",
+     "state": "dispatched",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-1",
+      "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "base": "c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/JF1-1",
+      "scope": "The factory mod.",
+      "acceptance": [
+       "Planning shows the fields.",
+       "Foreman previews."
+      ],
+      "decisions": [
+       {
+        "status": "open",
+        "text": "Who provisions profiles?"
+       }
+      ]
+     },
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}"
+    }
+   }
+  },
+  {
+   "call": "planning.save-draft",
+   "args": {
+    "draft": {
+     "version": 1,
+     "project": "https://github.com/civic-tech-pioneer/watane-factory",
+     "slice": "JF1-1",
+     "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "base": "C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "branch": "slice/JF1-1",
+     "scope": "Changed again.",
+     "acceptance": [
+      "Planning shows the fields.",
+      "Foreman previews."
+     ],
+     "decisions": [
+      {
+       "status": "open",
+       "text": "Who provisions profiles?"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "call": "foreman.runs",
+   "returns": [
+    {
+     "id": "run-1",
+     "state": "dispatched",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-1",
+      "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "base": "c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/JF1-1",
+      "scope": "The factory mod.",
+      "acceptance": [
+       "Planning shows the fields.",
+       "Foreman previews."
+      ],
+      "decisions": [
+       {
+        "status": "open",
+        "text": "Who provisions profiles?"
+       }
+      ]
+     },
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}"
+    }
+   ]
+  }
+ ]
+}
