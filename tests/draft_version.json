@@ -1,0 +1,51 @@
+{
+ "steps": [
+  {
+   "call": "planning.save-draft",
+   "args": {
+    "draft": {
+     "version": 2,
+     "project": "https://github.com/civic-tech-pioneer/watane-factory",
+     "slice": "JF1-1",
+     "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "base": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "branch": "slice/JF1-1",
+     "scope": "The factory mod.",
+     "acceptance": [
+      "It works."
+     ],
+     "decisions": []
+    }
+   }
+  },
+  {
+   "call": "planning.draft",
+   "returns": {
+    "version": 2,
+    "project": "https://github.com/civic-tech-pioneer/watane-factory",
+    "slice": "JF1-1",
+    "plan-revision": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "base": "4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "branch": "slice/JF1-1",
+    "scope": "The factory mod.",
+    "acceptance": [
+     "It works."
+    ],
+    "decisions": []
+   }
+  },
+  {
+   "call": "planning.dispatch",
+   "returns": {
+    "err": {
+     "code": "unsupported-version",
+     "message": "version 2 is not supported; this factory reads version 1"
+    }
+   }
+  },
+  {
+   "call": "planning.dispatches",
+   "returns": []
+  }
+ ]
+}
