@@ -42,9 +42,16 @@ function fill(draft) {
 const save = () => watane.call('planning.save-draft', { draft: collect() }).catch(show);
 
 function copy(text, button) {
-  const done = () => { button.textContent = 'Copied'; setTimeout(() => { button.textContent = 'Copy'; }, 1500); };
-  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => button.previousSibling.select());
-  else button.previousSibling.select();
+  const label = (words) => { button.textContent = words; setTimeout(() => { button.textContent = 'Copy'; }, 2000); };
+  // Without the Clipboard API, copy the selected text; if that fails too, leave it selected and say so.
+  const fallback = () => {
+    button.previousSibling.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch (_) { copied = false; }
+    label(copied ? 'Copied' : 'Selected: press Ctrl+C or Cmd+C');
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => label('Copied'), fallback);
+  else fallback();
 }
 
 function listDispatches(list) {
