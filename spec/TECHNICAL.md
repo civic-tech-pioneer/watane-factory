@@ -75,6 +75,15 @@ text is the fields in table order as two-space indented JSON, and Planning
 applies the same checks to the draft before it exports. Foreman keeps the
 pasted text and the parsed fields of each run.
 
+Known limits, accepted at JF1-1's review r2 (#6):
+1. With two independent problems in one paste, the parser can report an
+   invalid `project` before a duplicate key inside `decisions`, against the
+   check order above (`logic/src/snapshot.rs`). Only which problem is named
+   differs: import still refuses the input and creates no run.
+2. Foreman can show an older preview when its answer arrives after Alice
+   edits the paste (`ui/foreman.js`). Import checks the current text and
+   refuses the stale preview, so no run is made from it.
+
 ### 1.2 Run and evidence
 
 The run is durable mod state, separate from live page connections. It has a
