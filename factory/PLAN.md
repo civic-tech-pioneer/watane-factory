@@ -6,7 +6,7 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ### S173: JF1-2a, the run's evidence before a session exists (main line)
 
-Sketched 2026-11-28 by Deputy Scissors. Builder claude, reviewer codex. Rule 3 says Codex (last two handed out: S172 codex, S170 claude), but the Codex `watane` environment has no Cargo or watane-dev for this repository (S167 r2, S171 r1), so a Codex build team could run neither the mod gate nor a user-sim; a Claude cloud runs the real host since S171. In flight (cloud, builder claude). spec-check 7fee225: spec-lint 0 errors (16 warnings: no item ids yet); J3 TECHNICAL 1.2 against FUNCTIONAL JF1 outcome 3 and against VISION Goals, J4 against TECHNICAL 6 row JF1-2: all ok.
+Sketched 2026-11-28 by Deputy Scissors. Builder claude, reviewer codex. Rule 3 says Codex (last two handed out: S172 codex, S170 claude), but the Codex `watane` environment has no Cargo or watane-dev for this repository (S167 r2, S171 r1), so a Codex build team could run neither the mod gate nor a user-sim; a Claude cloud runs the real host since S171. In flight (cloud, builder claude, routine `trig_01MNA7f2w2xsYKv64mFBcGKt`, 21:57 UTC). spec-check 7fee225: spec-lint 0 errors (16 warnings: no item ids yet); J3 TECHNICAL 1.2 against FUNCTIONAL JF1 outcome 3 and against VISION Goals, J4 against TECHNICAL 6 row JF1-2: all ok.
 
 Why now: JF1-2 waits on harness F (S170, S172) only for its session; the run, its checkout and Alice's evidence (TECHNICAL 1.2) do not. This builds that half so JF1-2b only wires the implementer session.
 
