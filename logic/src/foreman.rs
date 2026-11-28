@@ -1,6 +1,8 @@
 //! The Foreman page's logic: preview and import of a pasted snapshot as a run, and the run's way
-//! through building and checking (TECHNICAL 1.1, 1.2). State keys: `run/count`, `run/<n>`.
+//! through building and checking (TECHNICAL 1.1, 1.2). State keys: `run/count`, `run/<n>`,
+//! `run/<n>/evidence/<revision>`.
 
+use crate::evidence::{self, Evidence};
 use crate::snapshot::{self, Problem, Snapshot};
 use crate::store::Store;
 use serde::{Deserialize, Serialize};
@@ -199,6 +201,44 @@ pub fn return_to_building(store: &mut impl Store, id: &str, step: u32) -> Result
     })
 }
 
+/// Records Alice's evidence at checking as the next revision. The identical active bundle changes
+/// nothing; after a return to building there is no active bundle, so any evidence is new.
+pub fn record_evidence(
+    store: &mut impl Store,
+    id: &str,
+    step: u32,
+    input: &evidence::Input,
+) -> Result<Run, Problem> {
+    act(store, id, step, |store, n, run| {
+        in_state(run, &[State::Checking], "record evidence")?;
+        let first = load_evidence(store, n, 1).map(|e| e.observation);
+        let mut new = evidence::check(input, &run.snapshot, first.as_ref())?;
+        let active = run.active_evidence.and_then(|r| load_evidence(store, n, r));
+        if active.is_some_and(|a| a.same(&new)) {
+            return Ok(());
+        }
+        new.revision = run.evidence_count + 1;
+        store.put(
+            &format!("run/{n}/evidence/{}", new.revision),
+            &serde_json::to_vec(&new).expect("evidence always encodes"),
+        );
+        run.evidence_count = new.revision;
+        run.active_evidence = Some(new.revision);
+        Ok(())
+    })
+}
+
+/// The evidence revisions of a run, newest first.
+pub fn evidence_of(store: &impl Store, run: &Run) -> Vec<Evidence> {
+    let Some(n) = number(&run.id) else {
+        return Vec::new();
+    };
+    (1..=run.evidence_count)
+        .rev()
+        .filter_map(|r| load_evidence(store, n, r))
+        .collect()
+}
+
 /// Ends the run, which keeps its records. There is no live session to cancel in JF1-2a.
 pub fn abandon(store: &mut impl Store, id: &str, step: u32) -> Result<Run, Problem> {
     act(store, id, step, |_, _, run| {
@@ -207,8 +247,8 @@ pub fn abandon(store: &mut impl Store, id: &str, step: u32) -> Result<Run, Probl
     })
 }
 
-/// Why the run waits, when it does.
-pub fn reason(run: &Run) -> Option<String> {
+/// Why the run waits, when it does; `active` is its active evidence revision.
+pub fn reason(run: &Run, active: Option<&Evidence>) -> Option<String> {
     match run.state {
         State::Dispatched if settled(run).is_err() => settled(run).err().map(|p| p.message),
         State::Dispatched if run.checkout.is_none() => Some(format!(
@@ -218,6 +258,10 @@ pub fn reason(run: &Run) -> Option<String> {
         State::Building if run.active_attempt.is_none() => {
             Some("Start an implementer attempt.".into())
         }
+        State::Checking => match active {
+            None => Some("Record the PR observation, its diff and the required checks.".into()),
+            Some(e) => e.reason(),
+        },
         _ => None,
     }
 }
@@ -272,9 +316,12 @@ fn check_path(path: &str) -> Result<(), Problem> {
     Ok(())
 }
 
+fn number(id: &str) -> Option<u32> {
+    id.strip_prefix("run-")?.parse().ok()
+}
+
 fn find(store: &impl Store, id: &str) -> Result<(u32, Run), Problem> {
-    id.strip_prefix("run-")
-        .and_then(|n| n.parse().ok())
+    number(id)
         .and_then(|n| Some((n, load(store, n)?)))
         .ok_or_else(|| problem("no-run", format!("there is no run {id}")))
 }
@@ -288,6 +335,10 @@ fn save(store: &mut impl Store, n: u32, run: &Run) {
 
 fn load(store: &impl Store, n: u32) -> Option<Run> {
     serde_json::from_slice(&store.get(&format!("run/{n}"))?).ok()
+}
+
+fn load_evidence(store: &(impl Store + ?Sized), n: u32, r: u32) -> Option<Evidence> {
+    serde_json::from_slice(&store.get(&format!("run/{n}/evidence/{r}"))?).ok()
 }
 
 fn count(store: &impl Store) -> u32 {
@@ -468,7 +519,7 @@ mod tests {
         assert_eq!(checking.state, State::Checking);
         let back = return_to_building(&mut store, &id, 3).unwrap();
         assert_eq!((back.state, back.active_attempt), (State::Building, None));
-        assert_eq!(reason(&back).as_deref(), Some("Start an implementer attempt."));
+        assert_eq!(reason(&back, None).as_deref(), Some("Start an implementer attempt."));
         assert_eq!(
             advance_to_checking(&mut store, &id, 4).unwrap_err().code,
             "no-attempt"
@@ -515,7 +566,98 @@ mod tests {
         store.put("run/count", b"1");
         let run = &runs(&store)[0];
         assert_eq!((run.state, run.step, run.checkout.clone()), (State::Dispatched, 0, None));
-        assert!(reason(run).unwrap().starts_with("Confirm the dedicated checkout of"));
+        assert!(reason(run, None).unwrap().starts_with("Confirm the dedicated checkout of"));
         assert!(confirm_checkout(&mut store, "run-1", 0, "/c").is_ok());
+    }
+
+    fn at_checking(store: &mut Memory) -> String {
+        let id = settled_run(store);
+        confirm_checkout(store, &id, 0, "/c").unwrap();
+        stand_in_attempt(store, &id, 1).unwrap();
+        advance_to_checking(store, &id, 2).unwrap();
+        id
+    }
+
+    fn input(head: char) -> evidence::Input {
+        evidence::Input {
+            observation: evidence::Observation {
+                repository: "https://github.com/a/b".into(),
+                number: 3,
+                target: "main".into(),
+                source_repository: "https://github.com/a/b".into(),
+                source: "s".into(),
+                head: head.to_string().repeat(40),
+                observed_at: "t1".into(),
+            },
+            diff: "d".into(),
+            checks: vec![evidence::Check {
+                name: "gate".into(),
+                outcome: Some(evidence::Outcome::Fail),
+                reference: "r".into(),
+                summary: "red".into(),
+            }],
+            no_required_checks: false,
+        }
+    }
+
+    #[test]
+    fn s173_2_ac2_ac3_revisions_are_numbered_kept_and_deduplicated() {
+        let mut store = Memory::default();
+        let id = at_checking(&mut store);
+        let one = record_evidence(&mut store, &id, 3, &input('c')).unwrap();
+        assert_eq!((one.state, one.step, one.active_evidence), (State::Checking, 4, Some(1)));
+        assert_eq!(
+            reason(&one, evidence_of(&store, &one).first()).as_deref(),
+            Some("Check `gate` failed: red.")
+        );
+        let mut later = input('c');
+        later.observation.observed_at = "t2".into();
+        let same = record_evidence(&mut store, &id, 4, &later).unwrap();
+        assert_eq!(same, one);
+        assert_eq!(evidence_of(&store, &same).len(), 1);
+        assert_eq!(evidence_of(&store, &same)[0].observation.observed_at, "t1");
+        let two = record_evidence(&mut store, &id, 4, &input('d')).unwrap();
+        assert_eq!((two.step, two.active_evidence), (5, Some(2)));
+        let all = evidence_of(&store, &two);
+        assert_eq!(all.iter().map(|e| e.revision).collect::<Vec<_>>(), vec![2, 1]);
+        assert_eq!(all[1].observation.head, "c".repeat(40));
+        // Back to building and checking: the identical bundle is a new revision.
+        return_to_building(&mut store, &id, 5).unwrap();
+        stand_in_attempt(&mut store, &id, 6).unwrap();
+        advance_to_checking(&mut store, &id, 7).unwrap();
+        let three = record_evidence(&mut store, &id, 8, &input('d')).unwrap();
+        assert_eq!(three.active_evidence, Some(3));
+        let mut changed = input('d');
+        changed.observation.number = 4;
+        let fixed = record_evidence(&mut store, &id, 9, &changed).unwrap_err();
+        assert_eq!(fixed.code, "fixed");
+        let done = abandon(&mut store, &id, 9).unwrap();
+        assert_eq!(evidence_of(&store, &done).len(), 3);
+    }
+
+    #[test]
+    fn s173_2_ac4_evidence_only_at_checking_and_at_the_current_step() {
+        let mut store = Memory::default();
+        let id = settled_run(&mut store);
+        assert_eq!(
+            record_evidence(&mut store, &id, 0, &input('c')).unwrap_err().code,
+            "wrong-state"
+        );
+        let id = at_checking(&mut store);
+        let mut bad = input('c');
+        bad.observation.head = "c".repeat(7);
+        assert_eq!(
+            record_evidence(&mut store, &id, 3, &bad).unwrap_err().code,
+            "invalid-field"
+        );
+        let run = &runs(&store)[0];
+        assert_eq!((run.step, run.evidence_count), (3, 0));
+        record_evidence(&mut store, &id, 3, &input('c')).unwrap();
+        assert_eq!(
+            record_evidence(&mut store, &id, 3, &input('d')).unwrap_err().code,
+            "stale"
+        );
+        let run = &runs(&store)[0];
+        assert_eq!(evidence_of(&store, run)[0].observation.head, "c".repeat(40));
     }
 }

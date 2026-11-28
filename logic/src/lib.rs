@@ -2,6 +2,7 @@
 //! (TECHNICAL 1.1, 1.2). This file only converts between the WIT records and the logic's types.
 wit_bindgen::generate!({ path: "../wit", world: "factory", generate_all });
 
+mod evidence;
 mod foreman;
 mod planning;
 mod snapshot;
@@ -86,6 +87,41 @@ impl wf::Guest for Mod {
     fn abandon(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
         answer(foreman::abandon(&mut Host, &id, step))
     }
+
+    fn record_evidence(
+        id: String,
+        step: u32,
+        evidence: wf::EvidenceInput,
+    ) -> Result<wf::Run, wp::Problem> {
+        let o = evidence.observation;
+        let input = evidence::Input {
+            observation: evidence::Observation {
+                repository: o.repository,
+                number: o.number,
+                target: o.target,
+                source_repository: o.source_repository,
+                source: o.source,
+                head: o.head,
+                observed_at: o.observed_at,
+            },
+            diff: evidence.diff,
+            checks: evidence
+                .checks
+                .into_iter()
+                .map(|c| evidence::Check {
+                    name: c.name,
+                    outcome: c.outcome.map(|o| match o {
+                        wf::Outcome::Pass => evidence::Outcome::Pass,
+                        wf::Outcome::Fail => evidence::Outcome::Fail,
+                    }),
+                    reference: c.reference,
+                    summary: c.summary,
+                })
+                .collect(),
+            no_required_checks: evidence.no_required_checks,
+        };
+        answer(foreman::record_evidence(&mut Host, &id, step, &input))
+    }
 }
 
 fn answer(r: Result<foreman::Run, snapshot::Problem>) -> Result<wf::Run, wp::Problem> {
@@ -156,8 +192,13 @@ fn dispatch_to_wit(d: planning::Dispatch) -> wp::DispatchedSnapshot {
     }
 }
 
+/// A run with its evidence revisions, read from the host's state.
 fn run_to_wit(r: foreman::Run) -> wf::Run {
-    let reason = foreman::reason(&r);
+    let evidence = foreman::evidence_of(&Host, &r);
+    let active = evidence
+        .iter()
+        .find(|e| Some(e.revision) == r.active_evidence);
+    let reason = foreman::reason(&r, active);
     wf::Run {
         id: r.id,
         state: match r.state {
@@ -180,6 +221,44 @@ fn run_to_wit(r: foreman::Run) -> wf::Run {
             })
             .collect(),
         active_attempt: r.active_attempt,
+        evidence: evidence.into_iter().map(evidence_to_wit).collect(),
+        active_evidence: r.active_evidence,
         reason,
+    }
+}
+
+fn evidence_to_wit(e: evidence::Evidence) -> wf::Evidence {
+    let status = match e.status() {
+        evidence::Status::Passing => wf::ChecksStatus::Passing,
+        evidence::Status::Failing => wf::ChecksStatus::Failing,
+        evidence::Status::Pending => wf::ChecksStatus::Pending,
+    };
+    let o = e.observation;
+    wf::Evidence {
+        revision: e.revision,
+        observation: wf::PrObservation {
+            repository: o.repository,
+            number: o.number,
+            target: o.target,
+            source_repository: o.source_repository,
+            source: o.source,
+            head: o.head,
+            observed_at: o.observed_at,
+        },
+        diff: e.diff,
+        checks: e
+            .checks
+            .into_iter()
+            .map(|c| wf::Check {
+                name: c.name,
+                outcome: c.outcome.map(|o| match o {
+                    evidence::Outcome::Pass => wf::Outcome::Pass,
+                    evidence::Outcome::Fail => wf::Outcome::Fail,
+                }),
+                reference: c.reference,
+                summary: c.summary,
+            })
+            .collect(),
+        status,
     }
 }

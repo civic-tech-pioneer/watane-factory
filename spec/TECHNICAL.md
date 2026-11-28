@@ -157,7 +157,11 @@ As built in JF1-2a (S173):
   `building`, `checking`, `abandoned`), `step`, `checkout`, `attempts`
   (each `number`, `role`, `backend`), `active_attempt`, `evidence_count`
   and `active_evidence`. A record without the later fields is a JF1-1 run:
-  Dispatched, at step 0.
+  Dispatched, at step 0. Each evidence revision is its own key,
+  `run/<n>/evidence/<revision>`: `revision`, `observation` (`repository`,
+  `number`, `target`, `source_repository`, `source`, `head`,
+  `observed_at`), `diff` and `checks` (each `name`, `outcome` `pass`,
+  `fail` or null, `reference`, `summary`).
 - **Stale page actions.** `step` counts the run's changes. Every action
   names the step the page showed, and the checks run in this order: the run
   exists (`no-run`), the step is current (`stale`), the run is not terminal
@@ -183,6 +187,25 @@ As built in JF1-2a (S173):
   Returning to building clears the active attempt and the active evidence,
   so both start afresh. Abandon works from every state that is not
   terminal (there is no live session to cancel yet) and keeps the record.
+- **Evidence.** Recorded at Checking only. The checks run in this order,
+  the first failure being the answer (`invalid-field`, naming the field):
+  `repository` (the snapshot's project, owner and repository compared
+  case-insensitively, kept in the snapshot's spelling); `number`
+  (positive); `target` (a short branch name); `source-repository` (the
+  snapshot's project: the source branch originates in it); `source` (the
+  snapshot's branch, exactly); target and source differ; `head` (a full
+  object ID of the run's format, kept in lowercase); `observed-at` (the
+  page's time, nonempty, at most 64 bytes); `diff` (nonempty, at most
+  262,144 bytes, the harness's limit of one call); the checks (at most
+  100; each `name` nonempty, at most 200 bytes and unique; `reference`
+  and `summary` at most 1,000 bytes and nonempty when the check has an
+  outcome). An empty set needs `no-required-checks`, which checks forbid.
+  Then, once a revision exists, the number and target as first recorded
+  (`fixed`). A check without an outcome is pending. A revision is failing
+  when a check failed, else pending when one has no outcome, else passing
+  (the confirmed empty set too); the run stays at Checking and its reason
+  names the failed, else the pending, checks. Complete passing evidence
+  waits for the review of JF1-3.
 
 ## 2. Use the agent layer as written
 
@@ -289,6 +312,7 @@ treats untrusted input:
 | The mod's grants: each import of the world asks Alice for one; JF1-1 imports only `watane:host/state` | `wit/world.wit`, `wit/deps/` |
 | No network reach: no `[http]` hosts; the `repository` claim | `mod.toml` |
 | Pasted snapshot text is input data: it is bounded and checked before anything is stored, and cannot widen a run (§1.1) | `logic/src/snapshot.rs` |
+| Alice's evidence is input data: it is bounded and checked before anything is stored, and cannot name a repository or source branch other than the snapshot's (§1.2, §3) | `logic/src/evidence.rs` |
 
 W39 and the confirmation floor apply. Ordinary mod grants and
 host §19.7 consents remain the source of authority. The host keys account and
