@@ -27,3 +27,9 @@ label.inline input { display: inline; width: auto; }
 .status.fail, .status.failing { color: #a00; font-weight: 600; }
 .status.pending { color: #8a4b00; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f4f4; padding: 0.5rem; }
+.status.approve, .done { color: #2a6a2a; font-weight: 600; }
+.status.request-changes { color: #a00; font-weight: 600; }
+.status.stopped { color: #555; }
+.findings .location { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.review-form, .merge-form, .receipt { border-left: 3px solid #2a6a2a; padding-left: 0.75rem; margin: 0.75rem 0; }
+.result p { margin: 0.25rem 0; overflow-wrap: anywhere; }
