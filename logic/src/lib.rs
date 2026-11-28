@@ -66,6 +66,30 @@ impl wf::Guest for Mod {
     fn start_implementer(id: String) -> Result<(), wp::Problem> {
         foreman::start_implementer(&Host, &id).map_err(problem)
     }
+
+    fn confirm_checkout(id: String, step: u32, path: String) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::confirm_checkout(&mut Host, &id, step, &path))
+    }
+
+    fn stand_in_attempt(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::stand_in_attempt(&mut Host, &id, step))
+    }
+
+    fn advance_to_checking(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::advance_to_checking(&mut Host, &id, step))
+    }
+
+    fn return_to_building(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::return_to_building(&mut Host, &id, step))
+    }
+
+    fn abandon(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::abandon(&mut Host, &id, step))
+    }
+}
+
+fn answer(r: Result<foreman::Run, snapshot::Problem>) -> Result<wf::Run, wp::Problem> {
+    r.map(run_to_wit).map_err(problem)
 }
 
 export!(Mod);
@@ -133,10 +157,29 @@ fn dispatch_to_wit(d: planning::Dispatch) -> wp::DispatchedSnapshot {
 }
 
 fn run_to_wit(r: foreman::Run) -> wf::Run {
+    let reason = foreman::reason(&r);
     wf::Run {
         id: r.id,
-        state: wf::RunState::Dispatched,
+        state: match r.state {
+            foreman::State::Dispatched => wf::RunState::Dispatched,
+            foreman::State::Building => wf::RunState::Building,
+            foreman::State::Checking => wf::RunState::Checking,
+            foreman::State::Abandoned => wf::RunState::Abandoned,
+        },
         snapshot: to_wit(r.snapshot),
         text: r.text,
+        step: r.step,
+        checkout: r.checkout,
+        attempts: r
+            .attempts
+            .into_iter()
+            .map(|a| wf::Attempt {
+                number: a.number,
+                role: a.role,
+                backend: a.backend,
+            })
+            .collect(),
+        active_attempt: r.active_attempt,
+        reason,
     }
 }

@@ -150,6 +150,40 @@ This is a local record association following the manual forward handoff.
 `factory/PLAN.md` remains the authoritative plan during JF1. Alice reconciles
 the result there by hand.
 
+As built in JF1-2a (S173):
+
+- **Records on disk.** State keys `run/count` and `run/<n>`, the run record
+  as JSON: `id`, `snapshot`, `text` (JF1-1), then `state` (`dispatched`,
+  `building`, `checking`, `abandoned`), `step`, `checkout`, `attempts`
+  (each `number`, `role`, `backend`), `active_attempt`, `evidence_count`
+  and `active_evidence`. A record without the later fields is a JF1-1 run:
+  Dispatched, at step 0.
+- **Stale page actions.** `step` counts the run's changes. Every action
+  names the step the page showed, and the checks run in this order: the run
+  exists (`no-run`), the step is current (`stale`), the run is not terminal
+  (`terminal`), the state allows the action (`wrong-state`), then the
+  action's own. A refusal stores nothing. An action that changes nothing
+  (the same path again, the identical active bundle) keeps the step. Each
+  call is one transaction of the host's state, which serializes the updates.
+- **Checkout.** Confirmed at Dispatched and fixed from the first attempt.
+  It is an absolute path: `/` first, at most 4,096 bytes, no control
+  character, no empty, `.` or `..` segment (one trailing `/` allowed).
+  The mod does not check the folder; Alice confirms it against the
+  project, base and branch shown beside it. The path is only in the run
+  record, never in its snapshot, its pasted text or an evidence revision.
+- **Stand-in attempt.** Until JF1-2b there is no session.
+  `stand-in-attempt` records an implementer attempt with backend
+  `stand-in` and a usable result at once, under the refusals of a start
+  (open decisions, no checkout), and puts the run at Building; the page
+  names it a stand-in for tests and dev previews. watane-dev builds a
+  preview and a release alike (one `--release` profile; its check refuses
+  `[features]`), so the mod cannot leave it out of a release build: a
+  release cut before JF1-2b would carry it. `start-implementer` still
+  refuses (`not-yet`). Advancing to checking needs an active attempt.
+  Returning to building clears the active attempt and the active evidence,
+  so both start afresh. Abandon works from every state that is not
+  terminal (there is no live session to cancel yet) and keeps the record.
+
 ## 2. Use the agent layer as written
 
 Contracts are [host §19](https://github.com/civic-tech-pioneer/watane/blob/b9125d14d50f2dc0f8ba5752ea81566dcc67c4cb/host/TECHNICAL.md#19-the-agent-layer-step-11)
