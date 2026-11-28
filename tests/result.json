@@ -1,0 +1,389 @@
+{
+ "steps": [
+  {
+   "call": "planning.save-draft",
+   "args": {
+    "draft": {
+     "version": 1,
+     "project": "https://github.com/civic-tech-pioneer/watane-factory",
+     "slice": "JF1-3a",
+     "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "branch": "slice/S174",
+     "scope": "Review and merge receipt.",
+     "acceptance": [
+      "Alice records her merge."
+     ],
+     "decisions": []
+    }
+   }
+  },
+  {
+   "call": "planning.dispatch",
+   "returns": {
+    "ok": {
+     "number": 1,
+     "result": null,
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-3a\",\n  \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/S174\",\n  \"scope\": \"Review and merge receipt.\",\n  \"acceptance\": [\n    \"Alice records her merge.\"\n  ],\n  \"decisions\": []\n}"
+    }
+   }
+  },
+  {
+   "call": "planning.save-draft",
+   "args": {
+    "draft": {
+     "version": 1,
+     "project": "https://github.com/civic-tech-pioneer/watane-factory",
+     "slice": "JF1-3a",
+     "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "branch": "slice/S174",
+     "scope": "Another scope.",
+     "acceptance": [
+      "Alice records her merge."
+     ],
+     "decisions": []
+    }
+   }
+  },
+  {
+   "call": "planning.dispatch"
+  },
+  {
+   "call": "planning.record-result",
+   "args": {
+    "number": 3,
+    "run": "run-1"
+   },
+   "returns": {
+    "err": {
+     "code": "no-dispatch",
+     "message": "there is no dispatched snapshot 3"
+    }
+   }
+  },
+  {
+   "call": "planning.record-result",
+   "args": {
+    "number": 1,
+    "run": "run-1"
+   },
+   "returns": {
+    "err": {
+     "code": "no-run",
+     "message": "there is no run run-1"
+    }
+   }
+  },
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": []}"
+   }
+  },
+  {
+   "call": "planning.record-result",
+   "args": {
+    "number": 1,
+    "run": "run-1"
+   },
+   "returns": {
+    "err": {
+     "code": "not-merged",
+     "message": "run-1 is not merged: record its merge receipt in Foreman first"
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-checkout",
+   "args": {
+    "id": "run-1",
+    "step": 0,
+    "path": "/Users/alice/src/watane-factory"
+   }
+  },
+  {
+   "call": "foreman.stand-in-attempt",
+   "args": {
+    "id": "run-1",
+    "step": 1
+   }
+  },
+  {
+   "call": "foreman.advance-to-checking",
+   "args": {
+    "id": "run-1",
+    "step": 2
+   }
+  },
+  {
+   "call": "foreman.record-evidence",
+   "args": {
+    "id": "run-1",
+    "step": 3,
+    "evidence": {
+     "observation": {
+      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "number": 21,
+      "target": "main",
+      "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "source": "slice/S174",
+      "head": "2222222222222222222222222222222222222222",
+      "observed-at": "2026-11-29T00:00:00Z"
+     },
+     "diff": "diff --git a/x b/x\n",
+     "checks": [
+      {
+       "name": "factory-ci",
+       "outcome": "pass",
+       "reference": "ci/1",
+       "summary": "green"
+      }
+     ],
+     "no-required-checks": false
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-review",
+   "args": {
+    "id": "run-1",
+    "step": 4
+   }
+  },
+  {
+   "call": "foreman.confirm-review",
+   "args": {
+    "id": "run-1",
+    "step": 5,
+    "attempt": 2,
+    "review": {
+     "verdict": "approve",
+     "findings": [
+      {
+       "location": null,
+       "reason": "Fine as a whole."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "call": "planning.record-result",
+   "args": {
+    "number": 1,
+    "run": "run-1"
+   },
+   "returns": {
+    "err": {
+     "code": "not-merged",
+     "message": "run-1 is not merged: record its merge receipt in Foreman first"
+    }
+   }
+  },
+  {
+   "call": "foreman.record-merge",
+   "args": {
+    "id": "run-1",
+    "step": 6,
+    "receipt": {
+     "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+     "number": 21,
+     "approved-head": "2222222222222222222222222222222222222222",
+     "merge-commit": "9999999999999999999999999999999999999999",
+     "observed-at": "2026-11-29T01:00:00Z"
+    }
+   }
+  },
+  {
+   "call": "planning.record-result",
+   "args": {
+    "number": 2,
+    "run": "run-1"
+   },
+   "returns": {
+    "err": {
+     "code": "mismatch",
+     "message": "run-1 was not imported from snapshot 2"
+    }
+   }
+  },
+  {
+   "call": "planning.record-result",
+   "args": {
+    "number": 1,
+    "run": "run-1"
+   },
+   "returns": {
+    "ok": {
+     "number": 1,
+     "result": {
+      "receipt": {
+       "approved-head": "2222222222222222222222222222222222222222",
+       "merge-commit": "9999999999999999999999999999999999999999",
+       "number": 21,
+       "observed-at": "2026-11-29T01:00:00Z",
+       "repository": "https://github.com/civic-tech-pioneer/watane-factory"
+      },
+      "run": "run-1"
+     },
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-3a\",\n  \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/S174\",\n  \"scope\": \"Review and merge receipt.\",\n  \"acceptance\": [\n    \"Alice records her merge.\"\n  ],\n  \"decisions\": []\n}"
+    }
+   }
+  },
+  {
+   "call": "planning.record-result",
+   "args": {
+    "number": 1,
+    "run": "run-1"
+   },
+   "returns": {
+    "ok": {
+     "number": 1,
+     "result": {
+      "receipt": {
+       "approved-head": "2222222222222222222222222222222222222222",
+       "merge-commit": "9999999999999999999999999999999999999999",
+       "number": 21,
+       "observed-at": "2026-11-29T01:00:00Z",
+       "repository": "https://github.com/civic-tech-pioneer/watane-factory"
+      },
+      "run": "run-1"
+     },
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-3a\",\n  \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/S174\",\n  \"scope\": \"Review and merge receipt.\",\n  \"acceptance\": [\n    \"Alice records her merge.\"\n  ],\n  \"decisions\": []\n}"
+    }
+   }
+  },
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": []}"
+   }
+  },
+  {
+   "call": "foreman.confirm-checkout",
+   "args": {
+    "id": "run-2",
+    "step": 0,
+    "path": "/Users/alice/src/watane-factory"
+   }
+  },
+  {
+   "call": "foreman.stand-in-attempt",
+   "args": {
+    "id": "run-2",
+    "step": 1
+   }
+  },
+  {
+   "call": "foreman.advance-to-checking",
+   "args": {
+    "id": "run-2",
+    "step": 2
+   }
+  },
+  {
+   "call": "foreman.record-evidence",
+   "args": {
+    "id": "run-2",
+    "step": 3,
+    "evidence": {
+     "observation": {
+      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "number": 21,
+      "target": "main",
+      "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "source": "slice/S174",
+      "head": "2222222222222222222222222222222222222222",
+      "observed-at": "2026-11-29T00:00:00Z"
+     },
+     "diff": "diff --git a/x b/x\n",
+     "checks": [
+      {
+       "name": "factory-ci",
+       "outcome": "pass",
+       "reference": "ci/1",
+       "summary": "green"
+      }
+     ],
+     "no-required-checks": false
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-review",
+   "args": {
+    "id": "run-2",
+    "step": 4
+   }
+  },
+  {
+   "call": "foreman.confirm-review",
+   "args": {
+    "id": "run-2",
+    "step": 5,
+    "attempt": 2,
+    "review": {
+     "verdict": "approve",
+     "findings": [
+      {
+       "location": null,
+       "reason": "Fine as a whole."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "call": "foreman.record-merge",
+   "args": {
+    "id": "run-2",
+    "step": 6,
+    "receipt": {
+     "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+     "number": 21,
+     "approved-head": "2222222222222222222222222222222222222222",
+     "merge-commit": "9999999999999999999999999999999999999999",
+     "observed-at": "2026-11-29T01:00:00Z"
+    }
+   }
+  },
+  {
+   "call": "planning.record-result",
+   "args": {
+    "number": 1,
+    "run": "run-2"
+   },
+   "returns": {
+    "err": {
+     "code": "recorded",
+     "message": "snapshot 1 already has its result, run-1"
+    }
+   }
+  },
+  {
+   "call": "planning.dispatches",
+   "returns": [
+    {
+     "number": 2,
+     "result": null,
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-3a\",\n  \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/S174\",\n  \"scope\": \"Another scope.\",\n  \"acceptance\": [\n    \"Alice records her merge.\"\n  ],\n  \"decisions\": []\n}"
+    },
+    {
+     "number": 1,
+     "result": {
+      "receipt": {
+       "approved-head": "2222222222222222222222222222222222222222",
+       "merge-commit": "9999999999999999999999999999999999999999",
+       "number": 21,
+       "observed-at": "2026-11-29T01:00:00Z",
+       "repository": "https://github.com/civic-tech-pioneer/watane-factory"
+      },
+      "run": "run-1"
+     },
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-3a\",\n  \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/S174\",\n  \"scope\": \"Review and merge receipt.\",\n  \"acceptance\": [\n    \"Alice records her merge.\"\n  ],\n  \"decisions\": []\n}"
+    }
+   ]
+  }
+ ]
+}

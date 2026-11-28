@@ -1,0 +1,2205 @@
+{
+ "steps": [
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+   }
+  },
+  {
+   "call": "foreman.confirm-checkout",
+   "args": {
+    "id": "run-1",
+    "step": 0,
+    "path": "/Users/alice/src/watane-factory"
+   }
+  },
+  {
+   "call": "foreman.stand-in-attempt",
+   "args": {
+    "id": "run-1",
+    "step": 1
+   }
+  },
+  {
+   "call": "foreman.advance-to-checking",
+   "args": {
+    "id": "run-1",
+    "step": 2
+   }
+  },
+  {
+   "call": "foreman.stand-in-review",
+   "args": {
+    "id": "run-1",
+    "step": 3
+   },
+   "returns": {
+    "err": {
+     "code": "no-evidence",
+     "message": "Record the PR observation, its diff and the required checks first."
+    }
+   }
+  },
+  {
+   "call": "foreman.record-evidence",
+   "args": {
+    "id": "run-1",
+    "step": 3,
+    "evidence": {
+     "observation": {
+      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "number": 21,
+      "target": "main",
+      "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "source": "slice/S174",
+      "head": "1111111111111111111111111111111111111111",
+      "observed-at": "2026-11-29T00:00:00Z"
+     },
+     "diff": "diff --git a/x b/x\n",
+     "checks": [
+      {
+       "name": "factory-ci",
+       "outcome": "fail",
+       "reference": "ci/1",
+       "summary": "red"
+      }
+     ],
+     "no-required-checks": false
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-review",
+   "args": {
+    "id": "run-1",
+    "step": 4
+   },
+   "returns": {
+    "err": {
+     "code": "not-passing",
+     "message": "Evidence revision 1 is not passing: Check `factory-ci` failed: red."
+    }
+   }
+  },
+  {
+   "call": "foreman.record-evidence",
+   "args": {
+    "id": "run-1",
+    "step": 4,
+    "evidence": {
+     "observation": {
+      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "number": 21,
+      "target": "main",
+      "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "source": "slice/S174",
+      "head": "1111111111111111111111111111111111111111",
+      "observed-at": "2026-11-29T00:00:00Z"
+     },
+     "diff": "diff --git a/x b/x\n",
+     "checks": [
+      {
+       "name": "factory-ci",
+       "outcome": "pass",
+       "reference": "ci/1",
+       "summary": "green"
+      }
+     ],
+     "no-required-checks": false
+    }
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": 2,
+     "active-review": null,
+     "attempts": [
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 1,
+       "review": null,
+       "role": "implementer"
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 2,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "fail",
+         "reference": "ci/1",
+         "summary": "red"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "failing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Start the review of evidence revision 2.",
+     "snapshot": {
+      "acceptance": [
+       "Alice records her merge."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S174",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Stand-in review."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review and merge receipt.",
+      "slice": "JF1-3a",
+      "version": 1
+     },
+     "state": "checking",
+     "step": 5,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.record-merge",
+   "args": {
+    "id": "run-1",
+    "step": 5,
+    "receipt": {
+     "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+     "number": 21,
+     "approved-head": "1111111111111111111111111111111111111111",
+     "merge-commit": "9999999999999999999999999999999999999999",
+     "observed-at": "2026-11-29T01:00:00Z"
+    }
+   },
+   "returns": {
+    "err": {
+     "code": "wrong-state",
+     "message": "run-1 is checking: it cannot record a merge"
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-review",
+   "args": {
+    "id": "run-1",
+    "step": 5
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": 2,
+     "active-review": 2,
+     "attempts": [
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 1,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 2,
+       "number": 2,
+       "review": null,
+       "role": "reviewer"
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 2,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "fail",
+         "reference": "ci/1",
+         "summary": "red"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "failing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Read the response of review attempt #2, then enter and confirm its verdict and findings.",
+     "snapshot": {
+      "acceptance": [
+       "Alice records her merge."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S174",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Stand-in review."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review and merge receipt.",
+      "slice": "JF1-3a",
+      "version": 1
+     },
+     "state": "reviewing",
+     "step": 6,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-review",
+   "args": {
+    "id": "run-1",
+    "step": 6,
+    "attempt": 2,
+    "review": {
+     "verdict": "request-changes",
+     "findings": []
+    }
+   },
+   "returns": {
+    "err": {
+     "code": "invalid-field",
+     "message": "`findings` is empty: a request for changes names at least one finding"
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-review",
+   "args": {
+    "id": "run-1",
+    "step": 6,
+    "attempt": 1,
+    "review": {
+     "verdict": "request-changes",
+     "findings": [
+      {
+       "location": "ui/foreman.js:40",
+       "reason": "Label names the wrong revision."
+      }
+     ]
+    }
+   },
+   "returns": {
+    "err": {
+     "code": "superseded",
+     "message": "Attempt #1 is not the active review of run-1 (#2 is): its verdict cannot decide this run."
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-review",
+   "args": {
+    "id": "run-1",
+    "step": 6,
+    "attempt": 2,
+    "review": {
+     "verdict": "request-changes",
+     "findings": [
+      {
+       "location": "ui/foreman.js:40",
+       "reason": "Label names the wrong revision."
+      }
+     ]
+    }
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": null,
+     "active-evidence": null,
+     "active-review": null,
+     "attempts": [
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 1,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 2,
+       "number": 2,
+       "review": {
+        "findings": [
+         {
+          "location": "ui/foreman.js:40",
+          "reason": "Label names the wrong revision."
+         }
+        ],
+        "verdict": "request-changes"
+       },
+       "role": "reviewer"
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 2,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "fail",
+         "reference": "ci/1",
+         "summary": "red"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "failing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Start an implementer attempt.",
+     "snapshot": {
+      "acceptance": [
+       "Alice records her merge."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S174",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Stand-in review."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review and merge receipt.",
+      "slice": "JF1-3a",
+      "version": 1
+     },
+     "state": "building",
+     "step": 7,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.record-evidence",
+   "args": {
+    "id": "run-1",
+    "step": 7,
+    "evidence": {
+     "observation": {
+      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "number": 21,
+      "target": "main",
+      "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "source": "slice/S174",
+      "head": "1111111111111111111111111111111111111111",
+      "observed-at": "2026-11-29T00:00:00Z"
+     },
+     "diff": "diff --git a/x b/x\n",
+     "checks": [
+      {
+       "name": "factory-ci",
+       "outcome": "pass",
+       "reference": "ci/1",
+       "summary": "green"
+      }
+     ],
+     "no-required-checks": false
+    }
+   },
+   "returns": {
+    "err": {
+     "code": "wrong-state",
+     "message": "run-1 is building: it cannot record evidence"
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-attempt",
+   "args": {
+    "id": "run-1",
+    "step": 7
+   }
+  },
+  {
+   "call": "foreman.advance-to-checking",
+   "args": {
+    "id": "run-1",
+    "step": 8
+   }
+  },
+  {
+   "call": "foreman.record-evidence",
+   "args": {
+    "id": "run-1",
+    "step": 9,
+    "evidence": {
+     "observation": {
+      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "number": 21,
+      "target": "main",
+      "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "source": "slice/S174",
+      "head": "1111111111111111111111111111111111111111",
+      "observed-at": "2026-11-29T00:00:00Z"
+     },
+     "diff": "diff --git a/x b/x\n",
+     "checks": [
+      {
+       "name": "factory-ci",
+       "outcome": "pass",
+       "reference": "ci/1",
+       "summary": "green"
+      }
+     ],
+     "no-required-checks": false
+    }
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 3,
+     "active-evidence": 3,
+     "active-review": null,
+     "attempts": [
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 1,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 2,
+       "number": 2,
+       "review": {
+        "findings": [
+         {
+          "location": "ui/foreman.js:40",
+          "reason": "Label names the wrong revision."
+         }
+        ],
+        "verdict": "request-changes"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 3,
+       "review": null,
+       "role": "implementer"
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 3,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 2,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "fail",
+         "reference": "ci/1",
+         "summary": "red"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "failing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Start the review of evidence revision 3.",
+     "snapshot": {
+      "acceptance": [
+       "Alice records her merge."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S174",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Stand-in review."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review and merge receipt.",
+      "slice": "JF1-3a",
+      "version": 1
+     },
+     "state": "checking",
+     "step": 10,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-review",
+   "args": {
+    "id": "run-1",
+    "step": 10
+   }
+  },
+  {
+   "call": "foreman.confirm-review",
+   "args": {
+    "id": "run-1",
+    "step": 11,
+    "attempt": 4,
+    "review": {
+     "verdict": "approve",
+     "findings": [
+      {
+       "location": null,
+       "reason": "Fine as a whole."
+      }
+     ]
+    }
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 3,
+     "active-evidence": 3,
+     "active-review": 4,
+     "attempts": [
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 1,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 2,
+       "number": 2,
+       "review": {
+        "findings": [
+         {
+          "location": "ui/foreman.js:40",
+          "reason": "Label names the wrong revision."
+         }
+        ],
+        "verdict": "request-changes"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 3,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 4,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer"
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 3,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 2,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "fail",
+         "reference": "ci/1",
+         "summary": "red"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "failing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Ready for Alice: recheck head 1111111111111111111111111111111111111111 of PR #21 in the repository, merge it with a head-guarded action, then record the merge receipt.",
+     "snapshot": {
+      "acceptance": [
+       "Alice records her merge."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S174",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Stand-in review."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review and merge receipt.",
+      "slice": "JF1-3a",
+      "version": 1
+     },
+     "state": "ready",
+     "step": 12,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-review",
+   "args": {
+    "id": "run-1",
+    "step": 12
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 3,
+     "active-evidence": 3,
+     "active-review": 5,
+     "attempts": [
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 1,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 2,
+       "number": 2,
+       "review": {
+        "findings": [
+         {
+          "location": "ui/foreman.js:40",
+          "reason": "Label names the wrong revision."
+         }
+        ],
+        "verdict": "request-changes"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 3,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 4,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 5,
+       "review": null,
+       "role": "reviewer"
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 3,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 2,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "fail",
+         "reference": "ci/1",
+         "summary": "red"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "failing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Read the response of review attempt #5, then enter and confirm its verdict and findings.",
+     "snapshot": {
+      "acceptance": [
+       "Alice records her merge."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S174",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Stand-in review."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review and merge receipt.",
+      "slice": "JF1-3a",
+      "version": 1
+     },
+     "state": "reviewing",
+     "step": 13,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-review",
+   "args": {
+    "id": "run-1",
+    "step": 12,
+    "attempt": 5,
+    "review": {
+     "verdict": "approve",
+     "findings": [
+      {
+       "location": null,
+       "reason": "Fine as a whole."
+      }
+     ]
+    }
+   },
+   "returns": {
+    "err": {
+     "code": "stale",
+     "message": "This page showed run-1 at step 12; it is now at step 13. Reload and try again."
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-review",
+   "args": {
+    "id": "run-1",
+    "step": 13,
+    "attempt": 4,
+    "review": {
+     "verdict": "approve",
+     "findings": [
+      {
+       "location": null,
+       "reason": "Fine as a whole."
+      }
+     ]
+    }
+   },
+   "returns": {
+    "err": {
+     "code": "superseded",
+     "message": "Attempt #4 is not the active review of run-1 (#5 is): its verdict cannot decide this run."
+    }
+   }
+  },
+  {
+   "call": "foreman.record-evidence",
+   "args": {
+    "id": "run-1",
+    "step": 13,
+    "evidence": {
+     "observation": {
+      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "number": 21,
+      "target": "main",
+      "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "source": "slice/S174",
+      "head": "2222222222222222222222222222222222222222",
+      "observed-at": "later"
+     },
+     "diff": "diff --git a/x b/x\n",
+     "checks": [
+      {
+       "name": "factory-ci",
+       "outcome": "pass",
+       "reference": "ci/1",
+       "summary": "green"
+      }
+     ],
+     "no-required-checks": false
+    }
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 3,
+     "active-evidence": 4,
+     "active-review": null,
+     "attempts": [
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 1,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 2,
+       "number": 2,
+       "review": {
+        "findings": [
+         {
+          "location": "ui/foreman.js:40",
+          "reason": "Label names the wrong revision."
+         }
+        ],
+        "verdict": "request-changes"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 3,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 4,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 5,
+       "review": null,
+       "role": "reviewer"
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "2222222222222222222222222222222222222222",
+        "number": 21,
+        "observed-at": "later",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 4,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 3,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 2,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "fail",
+         "reference": "ci/1",
+         "summary": "red"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "failing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Start the review of evidence revision 4.",
+     "snapshot": {
+      "acceptance": [
+       "Alice records her merge."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S174",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Stand-in review."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review and merge receipt.",
+      "slice": "JF1-3a",
+      "version": 1
+     },
+     "state": "checking",
+     "step": 14,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-review",
+   "args": {
+    "id": "run-1",
+    "step": 14,
+    "attempt": 5,
+    "review": {
+     "verdict": "approve",
+     "findings": [
+      {
+       "location": null,
+       "reason": "Fine as a whole."
+      }
+     ]
+    }
+   },
+   "returns": {
+    "err": {
+     "code": "wrong-state",
+     "message": "run-1 is checking: it cannot confirm a review"
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-review",
+   "args": {
+    "id": "run-1",
+    "step": 14
+   }
+  },
+  {
+   "call": "foreman.confirm-review",
+   "args": {
+    "id": "run-1",
+    "step": 15,
+    "attempt": 6,
+    "review": {
+     "verdict": "approve",
+     "findings": [
+      {
+       "location": null,
+       "reason": "Fine as a whole."
+      }
+     ]
+    }
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 3,
+     "active-evidence": 4,
+     "active-review": 6,
+     "attempts": [
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 1,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 2,
+       "number": 2,
+       "review": {
+        "findings": [
+         {
+          "location": "ui/foreman.js:40",
+          "reason": "Label names the wrong revision."
+         }
+        ],
+        "verdict": "request-changes"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 3,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 4,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 5,
+       "review": null,
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 4,
+       "number": 6,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer"
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "2222222222222222222222222222222222222222",
+        "number": 21,
+        "observed-at": "later",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 4,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 3,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 2,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "fail",
+         "reference": "ci/1",
+         "summary": "red"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "failing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Ready for Alice: recheck head 2222222222222222222222222222222222222222 of PR #21 in the repository, merge it with a head-guarded action, then record the merge receipt.",
+     "snapshot": {
+      "acceptance": [
+       "Alice records her merge."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S174",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Stand-in review."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review and merge receipt.",
+      "slice": "JF1-3a",
+      "version": 1
+     },
+     "state": "ready",
+     "step": 16,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.record-evidence",
+   "args": {
+    "id": "run-1",
+    "step": 16,
+    "evidence": {
+     "observation": {
+      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "number": 21,
+      "target": "main",
+      "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "source": "slice/S174",
+      "head": "2222222222222222222222222222222222222222",
+      "observed-at": "again"
+     },
+     "diff": "diff --git a/x b/x\n",
+     "checks": [
+      {
+       "name": "factory-ci",
+       "outcome": "pass",
+       "reference": "ci/1",
+       "summary": "green"
+      }
+     ],
+     "no-required-checks": false
+    }
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 3,
+     "active-evidence": 4,
+     "active-review": 6,
+     "attempts": [
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 1,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 2,
+       "number": 2,
+       "review": {
+        "findings": [
+         {
+          "location": "ui/foreman.js:40",
+          "reason": "Label names the wrong revision."
+         }
+        ],
+        "verdict": "request-changes"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 3,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 4,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 5,
+       "review": null,
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 4,
+       "number": 6,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer"
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "2222222222222222222222222222222222222222",
+        "number": 21,
+        "observed-at": "later",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 4,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 3,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 2,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "fail",
+         "reference": "ci/1",
+         "summary": "red"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "failing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Ready for Alice: recheck head 2222222222222222222222222222222222222222 of PR #21 in the repository, merge it with a head-guarded action, then record the merge receipt.",
+     "snapshot": {
+      "acceptance": [
+       "Alice records her merge."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S174",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Stand-in review."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review and merge receipt.",
+      "slice": "JF1-3a",
+      "version": 1
+     },
+     "state": "ready",
+     "step": 16,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.record-merge",
+   "args": {
+    "id": "run-1",
+    "step": 16,
+    "receipt": {
+     "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+     "number": 21,
+     "approved-head": "1111111111111111111111111111111111111111",
+     "merge-commit": "9999999999999999999999999999999999999999",
+     "observed-at": "2026-11-29T01:00:00Z"
+    }
+   },
+   "returns": {
+    "err": {
+     "code": "invalid-field",
+     "message": "`approved-head` must be the head approved at evidence revision 4, 2222222222222222222222222222222222222222: record a new observation for another head"
+    }
+   }
+  },
+  {
+   "call": "foreman.record-merge",
+   "args": {
+    "id": "run-1",
+    "step": 16,
+    "receipt": {
+     "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+     "number": 22,
+     "approved-head": "2222222222222222222222222222222222222222",
+     "merge-commit": "9999999999999999999999999999999999999999",
+     "observed-at": "2026-11-29T01:00:00Z"
+    }
+   },
+   "returns": {
+    "err": {
+     "code": "invalid-field",
+     "message": "`number` must be the approved PR, #21"
+    }
+   }
+  },
+  {
+   "call": "foreman.record-merge",
+   "args": {
+    "id": "run-1",
+    "step": 16,
+    "receipt": {
+     "repository": "https://github.com/other/repo",
+     "number": 21,
+     "approved-head": "2222222222222222222222222222222222222222",
+     "merge-commit": "9999999999999999999999999999999999999999",
+     "observed-at": "2026-11-29T01:00:00Z"
+    }
+   },
+   "returns": {
+    "err": {
+     "code": "invalid-field",
+     "message": "`repository` must be the snapshot's project, https://github.com/civic-tech-pioneer/watane-factory"
+    }
+   }
+  },
+  {
+   "call": "foreman.record-merge",
+   "args": {
+    "id": "run-1",
+    "step": 16,
+    "receipt": {
+     "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+     "number": 21,
+     "approved-head": "2222222222222222222222222222222222222222",
+     "merge-commit": "9999999999999999999999999999999999999999",
+     "observed-at": "2026-11-29T01:00:00Z"
+    }
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 3,
+     "active-evidence": 4,
+     "active-review": 6,
+     "attempts": [
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 1,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 2,
+       "number": 2,
+       "review": {
+        "findings": [
+         {
+          "location": "ui/foreman.js:40",
+          "reason": "Label names the wrong revision."
+         }
+        ],
+        "verdict": "request-changes"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 3,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 4,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 5,
+       "review": null,
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 4,
+       "number": 6,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer"
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "2222222222222222222222222222222222222222",
+        "number": 21,
+        "observed-at": "later",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 4,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 3,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 2,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "fail",
+         "reference": "ci/1",
+         "summary": "red"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "failing"
+      }
+     ],
+     "id": "run-1",
+     "merge": {
+      "approved-head": "2222222222222222222222222222222222222222",
+      "merge-commit": "9999999999999999999999999999999999999999",
+      "number": 21,
+      "observed-at": "2026-11-29T01:00:00Z",
+      "repository": "https://github.com/civic-tech-pioneer/watane-factory"
+     },
+     "reason": null,
+     "snapshot": {
+      "acceptance": [
+       "Alice records her merge."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S174",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Stand-in review."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review and merge receipt.",
+      "slice": "JF1-3a",
+      "version": 1
+     },
+     "state": "merged",
+     "step": 17,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.abandon",
+   "args": {
+    "id": "run-1",
+    "step": 17
+   },
+   "returns": {
+    "err": {
+     "code": "terminal",
+     "message": "run-1 is merged"
+    }
+   }
+  },
+  {
+   "call": "foreman.runs",
+   "returns": [
+    {
+     "active-attempt": 3,
+     "active-evidence": 4,
+     "active-review": 6,
+     "attempts": [
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 1,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 2,
+       "number": 2,
+       "review": {
+        "findings": [
+         {
+          "location": "ui/foreman.js:40",
+          "reason": "Label names the wrong revision."
+         }
+        ],
+        "verdict": "request-changes"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": null,
+       "number": 3,
+       "review": null,
+       "role": "implementer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 4,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 3,
+       "number": 5,
+       "review": null,
+       "role": "reviewer"
+      },
+      {
+       "backend": "stand-in",
+       "evidence": 4,
+       "number": 6,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer"
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "2222222222222222222222222222222222222222",
+        "number": 21,
+        "observed-at": "later",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 4,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 3,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 2,
+       "status": "passing"
+      },
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "fail",
+         "reference": "ci/1",
+         "summary": "red"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S174",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "failing"
+      }
+     ],
+     "id": "run-1",
+     "merge": {
+      "approved-head": "2222222222222222222222222222222222222222",
+      "merge-commit": "9999999999999999999999999999999999999999",
+      "number": 21,
+      "observed-at": "2026-11-29T01:00:00Z",
+      "repository": "https://github.com/civic-tech-pioneer/watane-factory"
+     },
+     "reason": null,
+     "snapshot": {
+      "acceptance": [
+       "Alice records her merge."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S174",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Stand-in review."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review and merge receipt.",
+      "slice": "JF1-3a",
+      "version": 1
+     },
+     "state": "merged",
+     "step": 17,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+    }
+   ]
+  }
+ ]
+}

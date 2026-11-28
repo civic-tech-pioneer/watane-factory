@@ -47,6 +47,12 @@ impl wp::Guest for Mod {
             .map(dispatch_to_wit)
             .collect()
     }
+
+    fn record_result(number: u32, run: String) -> Result<wp::DispatchedSnapshot, wp::Problem> {
+        planning::record_result(&mut Host, number, &run)
+            .map(dispatch_to_wit)
+            .map_err(problem)
+    }
 }
 
 impl wf::Guest for Mod {
@@ -86,6 +92,44 @@ impl wf::Guest for Mod {
 
     fn abandon(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
         answer(foreman::abandon(&mut Host, &id, step))
+    }
+
+    fn stand_in_review(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::stand_in_review(&mut Host, &id, step))
+    }
+
+    fn confirm_review(
+        id: String,
+        step: u32,
+        attempt: u32,
+        review: wf::Review,
+    ) -> Result<wf::Run, wp::Problem> {
+        let review = evidence::Review {
+            verdict: match review.verdict {
+                wf::Verdict::Approve => evidence::Verdict::Approve,
+                wf::Verdict::RequestChanges => evidence::Verdict::RequestChanges,
+            },
+            findings: review
+                .findings
+                .into_iter()
+                .map(|f| evidence::Finding {
+                    location: f.location,
+                    reason: f.reason,
+                })
+                .collect(),
+        };
+        answer(foreman::confirm_review(&mut Host, &id, step, attempt, &review))
+    }
+
+    fn record_merge(id: String, step: u32, receipt: wp::MergeReceipt) -> Result<wf::Run, wp::Problem> {
+        let receipt = evidence::Receipt {
+            repository: receipt.repository,
+            number: receipt.number,
+            approved_head: receipt.approved_head,
+            merge_commit: receipt.merge_commit,
+            observed_at: receipt.observed_at,
+        };
+        answer(foreman::record_merge(&mut Host, &id, step, &receipt))
     }
 
     fn record_evidence(
@@ -189,6 +233,20 @@ fn dispatch_to_wit(d: planning::Dispatch) -> wp::DispatchedSnapshot {
     wp::DispatchedSnapshot {
         number: d.number,
         text: d.text,
+        result: d.result.map(|r| wp::SliceResult {
+            run: r.run,
+            receipt: receipt_to_wit(r.receipt),
+        }),
+    }
+}
+
+fn receipt_to_wit(r: evidence::Receipt) -> wp::MergeReceipt {
+    wp::MergeReceipt {
+        repository: r.repository,
+        number: r.number,
+        approved_head: r.approved_head,
+        merge_commit: r.merge_commit,
+        observed_at: r.observed_at,
     }
 }
 
@@ -199,12 +257,20 @@ fn run_to_wit(r: foreman::Run) -> wf::Run {
         .iter()
         .find(|e| Some(e.revision) == r.active_evidence);
     let reason = foreman::reason(&r, active);
+    let reviews: Vec<_> = r
+        .attempts
+        .iter()
+        .map(|a| foreman::review_of(&Host, &r, a.number))
+        .collect();
     wf::Run {
         id: r.id,
         state: match r.state {
             foreman::State::Dispatched => wf::RunState::Dispatched,
             foreman::State::Building => wf::RunState::Building,
             foreman::State::Checking => wf::RunState::Checking,
+            foreman::State::Reviewing => wf::RunState::Reviewing,
+            foreman::State::Ready => wf::RunState::Ready,
+            foreman::State::Merged => wf::RunState::Merged,
             foreman::State::Abandoned => wf::RunState::Abandoned,
         },
         snapshot: to_wit(r.snapshot),
@@ -214,16 +280,38 @@ fn run_to_wit(r: foreman::Run) -> wf::Run {
         attempts: r
             .attempts
             .into_iter()
-            .map(|a| wf::Attempt {
+            .zip(reviews)
+            .map(|(a, review)| wf::Attempt {
                 number: a.number,
                 role: a.role,
                 backend: a.backend,
+                evidence: a.evidence,
+                review: review.map(review_to_wit),
             })
             .collect(),
         active_attempt: r.active_attempt,
         evidence: evidence.into_iter().map(evidence_to_wit).collect(),
         active_evidence: r.active_evidence,
+        active_review: r.active_review,
+        merge: r.merge.map(receipt_to_wit),
         reason,
+    }
+}
+
+fn review_to_wit(r: evidence::Review) -> wf::Review {
+    wf::Review {
+        verdict: match r.verdict {
+            evidence::Verdict::Approve => wf::Verdict::Approve,
+            evidence::Verdict::RequestChanges => wf::Verdict::RequestChanges,
+        },
+        findings: r
+            .findings
+            .into_iter()
+            .map(|f| wf::Finding {
+                location: f.location,
+                reason: f.reason,
+            })
+            .collect(),
     }
 }
 
