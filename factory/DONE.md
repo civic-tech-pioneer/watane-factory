@@ -11,3 +11,14 @@
   Touches: the whole repository (new: `mod.toml` with `repository` naming this repo, the mod's source, its two pages, its tests, `spec/`). Interfaces: the snapshot format of TECHNICAL 1.1 (a format a person pastes: Door C, settled for JF1 by S150) and the mod's WIT world as watane-dev's template gives it; no new host interface, no agent session (JF1-2 needs harness F's profiles). Constraints: the pages fetch no Git data; no network grant; storage in the mod's own state. Protects: *core*. Size: a whole capability (a new mod with two pages). spec-check: run on the adopted files by the first task.
 
   Merged 2026-11-28 ~09:15 UTC by Deputy Scissors (PR #4, rebase). Digest: Alice can install the factory mod, dispatch a slice as a versioned snapshot in Planning, preview and import it in Foreman, and find both again after a reload. Builder claude, reviewer codex (GPT-6 Sol); rounds r1 1/1, r2 0/0. Suite: `watane-dev test` 5 s warm, ~25 s cold. In flight ~1 h 40 min. Accepted limits: #6.
+
+
+### S171: a cloud team runs the real watane host (upkeep, guard)
+
+Sketched 2026-11-28 by Deputy Paper. Builder claude, against rule 3's count (Codex's turn): the outcome is a run in the Claude cloud, which only a Claude team can check; reviewer codex. In flight (cloud, builder claude, routine `trig_014ffszc14jdhJs1c562iWj9`, 19:36 UTC). Delivered PR #11, CI green, its user-sim ACCEPTED JF1-1 on the real host (#7); r1 Codex review https://chatgpt.com/local/6b0b49b4-75b4-83ed-b54e-2c06c3b6804c 21:40 UTC. Smaller than the size rule: it unblocks the user-sim of every slice of this repository (evidence #7).
+
+Issues: #7, #6. Outcomes: `.claude/factory/cloud-setup.sh` installs `watane-dev` and the `watane` host from a watane commit at or after S101 (00cd4872, the IPv4-only fallback; v0.1.0 predates it) and the crate allowlist; in the Claude cloud, a user-sim of JF1-1's four outcomes runs on the real host and its result is posted on #7 (which closes on success, or gets the next step); #6's two lines land in TECHNICAL 1.1; CI green.
+
+Touches: `.claude/factory/`, `spec/` (1.1 only), `factory/`. Constraints: no change to watane itself (a watane fix it needs becomes a watane issue, and the outcome names it); the Codex environment's setup is an account setting, not this slice's (say what it would need in #7). Protects: *guard*.
+
+Merged 2026-11-28 ~21:55 UTC by Deputy Paper (PR #11, rebase). Digest: a Claude cloud team of this repository starts with watane-dev, the watane host and the crate allowlist, and runs its user-sim on the real host (JF1-1 ACCEPTED, #7). Builder claude, reviewer codex, 1 round (0/0). ~2.3 h in flight.
