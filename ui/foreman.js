@@ -1,5 +1,6 @@
 // The Foreman page (TECHNICAL 1.1, 1.2): preview and import a pasted snapshot, and take each run
-// through its checkout, the stand-in attempt, checking with Alice's evidence, and abandon.
+// through its checkout, the stand-in attempt, checking with Alice's evidence, the stand-in review
+// with the verdict she confirms, Ready for Alice and her merge receipt, or abandon.
 const $ = (id) => document.getElementById(id);
 const problem = $('problem');
 const show = (error) => { problem.textContent = error.message || String(error); };
@@ -90,6 +91,8 @@ function draftOf(run) {
       repository: s.project, number: '', target: 'main',
       sourceRepository: s.project, source: s.branch, head: '', diff: '',
       checks: [], none: false,
+      verdict: 'approve', findings: [],
+      receiptNumber: '', approvedHead: '', mergeCommit: '',
     };
   }
   return drafts[run.id];
@@ -141,16 +144,147 @@ function checkoutView(run, answer) {
   return box;
 }
 
+const headOf = (run, revision) => {
+  const e = run.evidence.find((x) => x.revision === revision);
+  return e ? e.observation.head : '?';
+};
+
+function findingsList(findings) {
+  const ul = el('ul', undefined, 'findings');
+  for (const f of findings) {
+    const li = el('li');
+    li.append(el('span', f.location === null ? 'whole slice' : f.location, 'location'), ` ${f.reason}`);
+    ul.append(li);
+  }
+  return ul;
+}
+
 function attemptsView(run) {
   const box = el('section');
-  box.append(el('h4', 'Implementer attempts'));
+  box.append(el('h4', 'Attempts'));
   if (run.attempts.length === 0) { box.append(el('p', 'None yet.')); return box; }
   const ul = el('ul');
   for (const a of run.attempts) {
     const label = a.backend === 'stand-in' ? 'stand-in (test and dev only, no session)' : a.backend;
-    ul.append(el('li', `#${a.number} · ${a.role} · ${label}${a.number === run['active-attempt'] ? ' · active' : ''}`));
+    const active = a.number === run['active-attempt'] || a.number === run['active-review'];
+    const li = el('li');
+    let text = `#${a.number} · ${a.role} · ${label}`;
+    if (a.evidence !== null) text += ` · evidence revision ${a.evidence}, head ${headOf(run, a.evidence)}`;
+    li.append(el('span', text + (active ? ' · active' : '')));
+    if (a.review) {
+      const v = a.review.verdict;
+      li.append(' ', el('span', v === 'approve' ? 'approved' : 'changes requested', `status ${v}`));
+      if (a.review.findings.length > 0) li.append(findingsList(a.review.findings));
+    } else if (a.role === 'reviewer' && !active) {
+      li.append(' ', el('span', 'stopped: no verdict', 'status stopped'));
+    }
+    ul.append(li);
   }
   box.append(ul);
+  return box;
+}
+
+// The active review attempt: what it reviewed, and the verdict and findings Alice transcribes.
+function reviewForm(run, answer) {
+  const draft = draftOf(run);
+  const attempt = run.attempts.find((a) => a.number === run['active-review']);
+  if (draft.reviewOf !== attempt.number) { // a fresh attempt starts with an empty transcription
+    Object.assign(draft, { reviewOf: attempt.number, verdict: 'approve', findings: [] });
+  }
+  const form = el('section', undefined, 'review-form');
+  const vendor = attempt.backend === 'stand-in' ? 'stand-in (test and dev only)' : attempt.backend;
+  form.append(el('h4', `Review attempt #${attempt.number}`));
+  const dl = el('dl', undefined, 'fields');
+  dl.append(el('dt', 'Evidence revision'), el('dd', String(attempt.evidence)),
+    el('dt', 'Head'), el('dd', headOf(run, attempt.evidence)),
+    el('dt', 'Reviewing vendor'), el('dd', vendor));
+  form.append(dl);
+  const verdict = el('select');
+  for (const [value, text] of [['approve', 'approve'], ['request-changes', 'request changes']]) {
+    const option = el('option', text);
+    option.value = value;
+    verdict.append(option);
+  }
+  verdict.value = draft.verdict;
+  verdict.addEventListener('change', () => { draft.verdict = verdict.value; });
+  form.append(labelled('Verdict', verdict));
+  const box = el('fieldset');
+  box.append(el('legend', 'Findings'));
+  const rows = el('div');
+  const draw = () => {
+    rows.replaceChildren(...draft.findings.map((f, i) => {
+      const row = el('div', undefined, 'check-row');
+      const field = (key, placeholder) => {
+        const node = el('input');
+        node.placeholder = placeholder;
+        node.value = f[key];
+        node.addEventListener('input', () => { f[key] = node.value; });
+        return node;
+      };
+      row.append(field('location', 'location (blank: whole slice)'), field('reason', 'reason'),
+        button('Remove', () => { draft.findings.splice(i, 1); draw(); }));
+      return row;
+    }));
+  };
+  draw();
+  box.append(rows, button('Add a finding', () => { draft.findings.push({ location: '', reason: '' }); draw(); }));
+  form.append(box);
+  form.append(button('Confirm verdict and findings', () => {
+    const findings = draft.findings.map((f) => ({
+      location: f.location.trim() === '' ? null : f.location, reason: f.reason,
+    }));
+    const summary = findings.map((f) => `- ${f.location === null ? 'whole slice' : f.location}: ${f.reason}`).join('\n');
+    if (!window.confirm(`Confirm that the response of attempt #${attempt.number} gives this verdict and these findings?\n\n` +
+      `${draft.verdict}\n${summary || '(no findings)'}`)) return;
+    act(run, answer, 'confirm-review', { attempt: attempt.number, review: { verdict: draft.verdict, findings } });
+  }));
+  return form;
+}
+
+// Ready for Alice: the head-guarded merge she runs in her repository tools, and her receipt.
+function mergeForm(run, answer) {
+  const draft = draftOf(run);
+  const e = run.evidence.find((x) => x.revision === run['active-evidence']);
+  const o = e.observation;
+  const repo = o.repository.replace('https://github.com/', '');
+  const form = el('section', undefined, 'merge-form');
+  form.append(el('h4', 'Ready for Alice'));
+  form.append(el('p', `Evidence revision ${e.revision} passes its checks and attempt #${run['active-review']} approved it. ` +
+    'Recheck the head in the repository, then merge with an action guarded by that head, for example:'));
+  form.append(el('pre', `gh pr merge ${o.number} --repo ${repo} --match-head-commit ${o.head}`));
+  form.append(el('p', 'Foreman does not merge. Once the repository reports the PR merged, record the receipt from the merged PR.'));
+  const number = input(draft, 'receiptNumber', { type: 'number' });
+  form.append(
+    labelled('PR number', number),
+    labelled('Approved head (full commit ID)', input(draft, 'approvedHead')),
+    labelled('Merge commit (full commit ID)', input(draft, 'mergeCommit')),
+  );
+  form.append(button('Record the merge receipt', () => {
+    const n = Number(draft.receiptNumber);
+    if (draft.receiptNumber.trim() === '' || !Number.isInteger(n)) {
+      answer.textContent = '`number` must be the approved PR number';
+      return;
+    }
+    if (!window.confirm(`Does ${o.repository} report PR #${n} merged at head ${draft.approvedHead}?`)) return;
+    act(run, answer, 'record-merge', {
+      receipt: {
+        repository: o.repository, number: n, 'approved-head': draft.approvedHead,
+        'merge-commit': draft.mergeCommit, 'observed-at': new Date().toISOString(),
+      },
+    });
+  }));
+  return form;
+}
+
+function receiptView(m) {
+  const box = el('section', undefined, 'receipt');
+  box.append(el('h4', 'Merge receipt'));
+  const dl = el('dl', undefined, 'fields');
+  dl.append(el('dt', 'PR'), el('dd', `${m.repository} #${m.number}`),
+    el('dt', 'Approved head'), el('dd', m['approved-head']),
+    el('dt', 'Merge commit'), el('dd', m['merge-commit']),
+    el('dt', 'Observed'), el('dd', m['observed-at']));
+  box.append(dl);
   return box;
 }
 
@@ -200,8 +334,10 @@ function checksEditor(draft) {
 
 function evidenceForm(run, answer) {
   const draft = draftOf(run);
-  const form = el('section', undefined, 'evidence-form');
-  form.append(el('h4', 'Record the PR, its head, diff and checks'));
+  const form = el(run.state === 'checking' ? 'section' : 'details', undefined, 'evidence-form');
+  form.append(el(run.state === 'checking' ? 'h4' : 'summary', run.state === 'checking'
+    ? 'Record the PR, its head, diff and checks'
+    : 'Record a changed observation (the run goes back to checking)'));
   const number = input(draft, 'number', { type: 'number' });
   number.min = '1';
   form.append(
@@ -284,12 +420,6 @@ function runView(run) {
   section.append(checkoutView(run, answer), attemptsView(run));
   const actions = el('div', undefined, 'actions');
   if (run.state === 'dispatched' || run.state === 'building') {
-    actions.append(button('Start implementer', () => {
-      answer.textContent = '';
-      watane.call('foreman.start-implementer', { id: run.id }).then((result) => {
-        answer.textContent = result.err ? result.err.message : 'Started.';
-      }, (error) => { answer.textContent = error.message; });
-    }));
     actions.append(button('Stand-in implementer attempt (test and dev only; replaced by JF1-2b)',
       () => act(run, answer, 'stand-in-attempt'), 'stand-in'));
   }
@@ -299,7 +429,13 @@ function runView(run) {
   if (run.state === 'checking') {
     actions.append(button('Return to building', () => act(run, answer, 'return-to-building')));
   }
-  if (run.state !== 'abandoned') {
+  const active = run.evidence.find((e) => e.revision === run['active-evidence']);
+  if (['checking', 'reviewing', 'ready'].includes(run.state) && active && active.status === 'passing') {
+    const label = run.state === 'checking' ? 'Stand-in review' : 'Fresh stand-in review (supersedes the current attempt)';
+    actions.append(button(`${label} (test and dev only; replaced by JF1-3b)`,
+      () => act(run, answer, 'stand-in-review'), 'stand-in'));
+  }
+  if (run.state !== 'abandoned' && run.state !== 'merged') {
     actions.append(button('Abandon run', () => {
       if (window.confirm(`Abandon ${run.id}? It cannot be resumed; its records are kept.`)) {
         act(run, answer, 'abandon');
@@ -307,7 +443,10 @@ function runView(run) {
     }));
   }
   section.append(actions, answer);
-  if (run.state === 'checking') section.append(evidenceForm(run, answer));
+  if (run.state === 'reviewing') section.append(reviewForm(run, answer));
+  if (run.state === 'ready') section.append(mergeForm(run, answer));
+  if (run.merge) section.append(receiptView(run.merge));
+  if (['checking', 'reviewing', 'ready'].includes(run.state)) section.append(evidenceForm(run, answer));
   section.append(evidenceView(run));
   return section;
 }

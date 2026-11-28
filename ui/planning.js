@@ -1,4 +1,5 @@
-// The Planning page (TECHNICAL 1.1): the draft, the dispatch and the exported snapshots.
+// The Planning page (TECHNICAL 1.1, 1.2): the draft, the dispatch, the exported snapshots and the
+// result Alice records for each: a merged run of Foreman and its receipt.
 const $ = (id) => document.getElementById(id);
 const problem = $('problem');
 const TEXT = ['project', 'plan-revision', 'slice', 'base', 'branch', 'scope'];
@@ -54,7 +55,50 @@ function copy(text, button) {
   else fallback();
 }
 
-function listDispatches(list) {
+// A dispatched snapshot's result: done with its run and receipt, or the merged runs of the same
+// slice for Alice to select.
+function resultView(d, merged) {
+  const box = document.createElement('div');
+  box.className = 'result';
+  const line = (text, className) => {
+    const p = document.createElement('p');
+    p.textContent = text;
+    if (className) p.className = className;
+    box.append(p);
+  };
+  if (d.result) {
+    const m = d.result.receipt;
+    line(`Done: ${d.result.run} merged.`, 'done');
+    line(`PR ${m.repository} #${m.number} · approved head ${m['approved-head']} · merge commit ${m['merge-commit']} · observed ${m['observed-at']}`);
+    return box;
+  }
+  const slice = (() => { try { return JSON.parse(d.text).slice; } catch (_) { return null; } })();
+  const runs = merged.filter((r) => r.snapshot.slice === slice);
+  if (runs.length === 0) { line('No merged run of this slice in Foreman yet.'); return box; }
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', `Merged run for snapshot ${d.number}`);
+  for (const r of runs) {
+    const option = document.createElement('option');
+    option.value = r.id;
+    option.textContent = `${r.id}: PR #${r.merge.number}, merge commit ${r.merge['merge-commit']}`;
+    select.append(option);
+  }
+  const record = document.createElement('button');
+  record.type = 'button'; record.textContent = 'Record result';
+  const answer = document.createElement('span');
+  answer.className = 'problem';
+  record.addEventListener('click', () => {
+    watane.call('planning.record-result', { number: d.number, run: select.value }).then((result) => {
+      if (result.err) answer.textContent = result.err.message;
+      else readDispatches();
+    }, (error) => { answer.textContent = error.message; });
+  });
+  box.append(select, ' ', record, ' ', answer);
+  return box;
+}
+
+function listDispatches([list, runs]) {
+  const merged = runs.filter((r) => r.state === 'merged');
   $('none').hidden = list.length > 0;
   $('dispatches').replaceChildren(...list.map((d) => {
     const li = document.createElement('li');
@@ -65,12 +109,13 @@ function listDispatches(list) {
     const button = document.createElement('button');
     button.type = 'button'; button.textContent = 'Copy';
     button.addEventListener('click', () => copy(d.text, button));
-    li.append(area, button);
+    li.append(area, button, resultView(d, merged));
     return li;
   }));
 }
 
-const readDispatches = () => watane.call('planning.dispatches').then(listDispatches, show);
+const readDispatches = () => Promise.all([watane.call('planning.dispatches'), watane.call('foreman.runs')])
+  .then(listDispatches, show);
 
 $('draft').addEventListener('input', () => { problem.textContent = ''; save(); });
 $('add-decision').addEventListener('click', () => {
