@@ -5,6 +5,7 @@
 # doctor asks for. Does nothing on the Mac, or in a project with no mod code yet.
 # The commit is after watane S101: `serve` falls back to 127.0.0.1 alone where the container has no
 # IPv6 loopback, as the Claude cloud has none (v0.1.0 predates it). Test: cloud-setup.test.sh.
+# A fresh build of both takes about 13 minutes on 4 cores: the hook's timeout is 1800 s.
 [ "${CLAUDE_CODE_REMOTE:-}" = true ] || exit 0
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 [ -f wit/world.wit ] || exit 0
