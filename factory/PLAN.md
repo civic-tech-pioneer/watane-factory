@@ -4,7 +4,7 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## In flight
 
-- [~] **JF1-1 · Plan and hand off** (watane step 6, the main line). In flight (cloud, builder claude, reviewer codex: the repository joined the Codex `watane` environment 2026-11-28; routine `trig_0115fFChXSGujUeQtnujmzEk` 07:35 UTC). Sketched 2026-11-28 by Deputy Paper on the human's JF1-ADOPT answer.
+- [~] **JF1-1 · Plan and hand off** (watane step 6, the main line). In flight (cloud, builder claude, reviewer codex: the repository joined the Codex `watane` environment 2026-11-28; routine `trig_0115fFChXSGujUeQtnujmzEk` 07:35 UTC). Sketched 2026-11-28 by Deputy Paper on the human's JF1-ADOPT answer. r1 (Codex https://chatgpt.com/local/6b0a899e-5a40-83eb-9766-6fe08082d057): 1/1; answers 71cb708, CI green; r2 Codex review https://chatgpt.com/local/6b0a9721-1714-83ed-b13d-23c90310407f on GPT-6 Sol, 08:55 UTC (Deputy Scissors).
   Story: Alice installs the factory mod (slug `factory`) in watane and uses its two pages, Planning and Foreman, to dispatch one real slice's brief as a versioned snapshot, preview it, import it and find it again after a reload.
   First task: adopt the design. Copy watane `spec/design/factory/VISION.md`, `FUNCTIONAL.md` and `TECHNICAL.md` (at watane main) into `spec/` here with the spec-adopt skill, so the chain in config.toml exists; watane's copy becomes a pointer in a later watane slice, not this one.
   Outcomes (FUNCTIONAL JF1 outcome 1, TECHNICAL 1.1), each checked by a user-sim in the installed mod on watane-dev's real host:
