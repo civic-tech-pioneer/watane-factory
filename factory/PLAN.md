@@ -4,24 +4,24 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## In flight
 
-### S173: JF1-2a, the run's evidence before a session exists (main line)
+### S174: JF1-3a, review evidence, readiness and the merge receipt before a session exists (main line)
 
-Sketched 2026-11-28 by Deputy Scissors. Builder claude, reviewer codex. Rule 3 says Codex (last two handed out: S172 codex, S170 claude), but the Codex `watane` environment has no Cargo or watane-dev for this repository (S167 r2, S171 r1), so a Codex build team could run neither the mod gate nor a user-sim; a Claude cloud runs the real host since S171. In flight (cloud, builder claude, routine `trig_01MNA7f2w2xsYKv64mFBcGKt`, 21:57 UTC). Delivered PR #16 at 53e0f18b, CI green; r1 Codex review https://chatgpt.com/local/6b0b553b-d8d8-83ed-862c-3e7a48a8b07e (GPT-6 Sol). spec-check 7fee225: spec-lint 0 errors (16 warnings: no item ids yet); J3 TECHNICAL 1.2 against FUNCTIONAL JF1 outcome 3 and against VISION Goals, J4 against TECHNICAL 6 row JF1-2: all ok.
+Sketched 2026-11-29 by Deputy Scissors. Builder claude, reviewer codex: rule 3 says Codex (last two handed out: S173 claude, S172 codex), but the Codex `watane` environment still has no Cargo or watane-dev for this repository (S173's reason). spec-check b68faa7: J3 TECHNICAL 1.2 against FUNCTIONAL JF1 outcomes 4 and 5: ok (S173's run on 1.2 against VISION and 6 stands).
 
-Why now: JF1-2 waits on harness F (S170, S172) only for its session; the run, its checkout and Alice's evidence (TECHNICAL 1.2) do not. This builds that half so JF1-2b only wires the implementer session.
+Why now: JF1-3 waits on harness F only for the OpenAI review session; recording a review, readiness and Alice's merge do not. With S173 this completes the run record, so JF1-2b and JF1-3b only wire sessions.
 
-Story: from a run she imported (JF1-1), Alice confirms her dedicated checkout, moves the run to checking, records her PR, its head, diff and project checks, and sees each evidence revision she recorded, in the Foreman page, across reloads (FUNCTIONAL JF1 outcome 3; TECHNICAL 1.2's records PR observation and Check evidence, its run states Dispatched, Building, Checking and Abandoned).
+Story: from a run at checking with passing evidence (S173), Alice records a review of that exact evidence, confirms its verdict and findings, sees the run ready for her only when checks pass and the latest review attempt approves, and records her merge receipt; the run ends merged and Planning can show it done with its receipt (FUNCTIONAL JF1 outcomes 4 and 5; TECHNICAL 1.2's records Review evidence and Merge receipt, run states Reviewing, Ready for Alice, Merged).
 
 Outcomes (user-sim on `watane-dev serve`):
-1. Alice confirms an absolute checkout path for the run against its project, base and branch; it survives a reload and appears in neither an exported snapshot nor anything bound for a reviewer.
-2. With the stand-in for the implementer (below), the run goes Dispatched, Building, Checking; there Alice records a PR observation: a repository or source branch other than the snapshot's, equal source and target branches, a number that is not positive or a short head is refused with the reason, and creates nothing.
-3. Alice records the required checks with a result each; a missing result shows pending, a failed one keeps the run at checking with the reason visible, an explicitly empty set is allowed; she can return to building, after which her next observation is a new evidence revision even with the same head.
-4. A changed head, diff or check set starts the next evidence revision and keeps the earlier bundle visible; re-entering the identical active bundle changes nothing; a stale page action (a second tab acting on an older revision) is refused and the latest record kept.
-5. Alice abandons the run; it is terminal, with its evidence kept.
+1. With the stand-in reviewer (below), Alice starts a review on the current evidence revision; Foreman shows that revision, its head and the reviewing vendor; she enters the verdict and findings (each with a location or whole-slice scope and a reason) and confirms them.
+2. A confirmed request for changes returns the run to building and clears readiness; the next observation is a new evidence revision, and the earlier verdict stays visible at its own revision.
+3. Ready for Alice shows only with passing checks and a confirmed approval from the latest attempt on the current revision; a changed observation goes back to checking, and a fresh review removes readiness while it runs; a stale response or page action cannot restore readiness.
+4. Alice records the merge receipt: same repository and PR, the approved head and the merge commit as separate fields; a different head or PR is refused. The run is merged and terminal.
+5. In Planning she selects that run and records the result; the slice shows done with its receipt, across a reload.
 
-Touches: `logic/`, `ui/`, `tests/`, `spec/TECHNICAL.md` (1.2, only to record what the build settles), maybe `wit/` (no new import). Interfaces: the run's records are mod state on disk (a format: write it in TECHNICAL 1.2 as built); no new grant or import, no session call.
+Touches: `logic/`, `ui/`, `tests/`, `spec/TECHNICAL.md` (1.2, only to record what the build settles). Interfaces: the run's records on disk (extend S173's format, written in 1.2); no new grant or import, no session call.
 
-Constraints: no agent session and no harness call: the implementer attempt is a stand-in that only a test or dev build can drive (named so in the UI, absent from a release build), replaced in JF1-2b; Reviewing, Ready, Merged stay out (JF1-3). Keep JF1-1's snapshot rules and its two accepted limits as they are. The path is local run data (1.2). Protects: *core*. Boundary: TECHNICAL 4 lists the mod's grants; this slice adds none, so the adversary runs only if the diff touches a file section 4 names.
+Constraints: no agent session and no harness call: the review attempt is a stand-in only a test or dev build can drive, as S173's implementer, replaced in JF1-3b. Merging stays in Alice's repository tools: Foreman records, it never merges. Fold in #18 and #19 (S173's polish and its two accepted limits). Protects: *core*. Boundary: none added; the adversary runs if the diff touches a file TECHNICAL 4 names.
 
 ## Sketched
 
