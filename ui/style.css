@@ -13,3 +13,17 @@ fieldset { margin: 0.75rem 0; }
 .fields dd { margin-left: 1rem; overflow-wrap: anywhere; }
 .run { border-top: 1px solid #ccc; padding-top: 0.5rem; margin-top: 1rem; }
 nav { margin-bottom: 1rem; }
+.reason { color: #8a4b00; font-weight: 600; }
+.path { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.actions button { margin: 0.25rem 0.5rem 0.25rem 0; }
+.stand-in { border-style: dashed; }
+.check-row { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.25rem 0; }
+.check-row input { flex: 1 1 8rem; min-width: 0; }
+label.inline { display: inline; font-weight: normal; }
+label.inline input { display: inline; width: auto; }
+.evidence { border-left: 3px solid #ccc; padding-left: 0.75rem; margin: 0.75rem 0; }
+.evidence.active { border-left-color: #2a6a2a; }
+.status.pass, .status.passing { color: #2a6a2a; }
+.status.fail, .status.failing { color: #a00; font-weight: 600; }
+.status.pending { color: #8a4b00; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f4f4; padding: 0.5rem; }
