@@ -4,9 +4,17 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## In flight
 
-(none; JF1-1 merged 2026-11-28)
+S171 (below).
 
 ## Sketched
+
+### S171: a cloud team runs the real watane host (upkeep, guard)
+
+Sketched 2026-11-28 by Deputy Paper. Builder claude, against rule 3's count (Codex's turn): the outcome is a run in the Claude cloud, which only a Claude team can check; reviewer codex. In flight (cloud, builder claude). Smaller than the size rule: it unblocks the user-sim of every slice of this repository (evidence #7).
+
+Issues: #7, #6. Outcomes: `.claude/factory/cloud-setup.sh` installs `watane-dev` and the `watane` host from a watane commit at or after S101 (00cd4872, the IPv4-only fallback; v0.1.0 predates it) and the crate allowlist; in the Claude cloud, a user-sim of JF1-1's four outcomes runs on the real host and its result is posted on #7 (which closes on success, or gets the next step); #6's two lines land in TECHNICAL 1.1; CI green.
+
+Touches: `.claude/factory/`, `spec/` (1.1 only), `factory/`. Constraints: no change to watane itself (a watane fix it needs becomes a watane issue, and the outcome names it); the Codex environment's setup is an account setting, not this slice's (say what it would need in #7). Protects: *guard*.
 
 ## Done
 
