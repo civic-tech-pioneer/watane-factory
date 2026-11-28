@@ -4,7 +4,7 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## In flight
 
-- [~] **JF1-1 · Plan and hand off** (watane step 6, the main line). In flight (cloud, builder claude, reviewer claude: this repository is not yet in the Codex `watane` environment, config.toml). Sketched 2026-11-28 by Deputy Paper on the human's JF1-ADOPT answer.
+- [~] **JF1-1 · Plan and hand off** (watane step 6, the main line). In flight (cloud, builder claude, reviewer codex: the repository joined the Codex `watane` environment 2026-11-28; routine `trig_0115fFChXSGujUeQtnujmzEk` 07:35 UTC). Sketched 2026-11-28 by Deputy Paper on the human's JF1-ADOPT answer.
   Story: Alice installs the factory mod (slug `factory`) in watane and uses its two pages, Planning and Foreman, to dispatch one real slice's brief as a versioned snapshot, preview it, import it and find it again after a reload.
   First task: adopt the design. Copy watane `spec/design/factory/VISION.md`, `FUNCTIONAL.md` and `TECHNICAL.md` (at watane main) into `spec/` here with the spec-adopt skill, so the chain in config.toml exists; watane's copy becomes a pointer in a later watane slice, not this one.
   Outcomes (FUNCTIONAL JF1 outcome 1, TECHNICAL 1.1), each checked by a user-sim in the installed mod on watane-dev's real host:
@@ -23,7 +23,7 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Human answers
 
-- 2026-11-28 (to Deputy Paper, JF1-ADOPT): adopt this repository into the collection; the mod's slug is `factory`, signed with the human's own maker identity (as for the other watane-mods). The human adds this repository to the Codex `watane` environment; until then both teams are Claude.
+- 2026-11-28 (to Deputy Paper, JF1-ADOPT): adopt this repository into the collection; the mod's slug is `factory`, signed with the human's own maker identity (as for the other watane-mods). On the human's request Deputy Paper added this repository to the Codex `watane` environment (2026-11-28).
 
 ## Waiting on the human
 

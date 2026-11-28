@@ -15,7 +15,7 @@ cloud_env = "env_01KZVAm2cjSpN4wbfAFeQNPD"
 # The Codex Cloud environment that Codex teams run in: its name in the environment picker of
 # chatgpt.com/codex (the deputy dispatches through its browser pane; deputy skill, section 4c). It must hold
 # this repository. Leave it out and both teams of a cloud slice are Claude.
-# codex_env = "watane"  (add once the human has added this repository to the Codex `watane` environment)
+codex_env = "watane"
 
 # The model a Claude team runs on.
 foreman_model = "claude-opus-5-5"
