@@ -29,7 +29,9 @@
      "active-attempt": null,
      "evidence": [],
      "active-evidence": null,
-     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S173."
+     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S173.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -64,7 +66,9 @@
      "active-attempt": null,
      "evidence": [],
      "active-evidence": null,
-     "reason": null
+     "reason": null,
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -98,13 +102,17 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 1,
      "evidence": [],
      "active-evidence": null,
-     "reason": null
+     "reason": null,
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -172,13 +180,17 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 1,
      "evidence": [],
      "active-evidence": null,
-     "reason": "Record the PR observation, its diff and the required checks."
+     "reason": "Record the PR observation, its diff and the required checks.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -473,13 +485,17 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 1,
      "evidence": [],
      "active-evidence": null,
-     "reason": "Record the PR observation, its diff and the required checks."
+     "reason": "Record the PR observation, its diff and the required checks.",
+     "active-review": null,
+     "merge": null
     }
    ]
   },
@@ -540,7 +556,9 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 1,
@@ -575,7 +593,9 @@
       }
      ],
      "active-evidence": 1,
-     "reason": "Pending checks: `factory-ci`."
+     "reason": "Pending checks: `factory-ci`.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -636,7 +656,9 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 1,
@@ -699,7 +721,9 @@
       }
      ],
      "active-evidence": 2,
-     "reason": "Check `factory-ci` failed: macOS gate red."
+     "reason": "Check `factory-ci` failed: macOS gate red.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -760,7 +784,9 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 1,
@@ -823,7 +849,9 @@
       }
      ],
      "active-evidence": 2,
-     "reason": "Check `factory-ci` failed: macOS gate red."
+     "reason": "Check `factory-ci` failed: macOS gate red.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -884,7 +912,9 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 1,
@@ -975,7 +1005,9 @@
       }
      ],
      "active-evidence": 3,
-     "reason": null
+     "reason": "Start the review of evidence revision 3.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -1126,7 +1158,9 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 1,
@@ -1217,7 +1251,9 @@
       }
      ],
      "active-evidence": 3,
-     "reason": null
+     "reason": "Start the review of evidence revision 3.",
+     "active-review": null,
+     "merge": null
     }
    ]
   },
@@ -1251,7 +1287,9 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": null,
@@ -1342,7 +1380,9 @@
       }
      ],
      "active-evidence": null,
-     "reason": "Start an implementer attempt."
+     "reason": "Start an implementer attempt.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -1376,12 +1416,16 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 2,
@@ -1472,7 +1516,9 @@
       }
      ],
      "active-evidence": null,
-     "reason": null
+     "reason": null,
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -1506,12 +1552,16 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 2,
@@ -1602,7 +1652,9 @@
       }
      ],
      "active-evidence": null,
-     "reason": "Record the PR observation, its diff and the required checks."
+     "reason": "Record the PR observation, its diff and the required checks.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -1663,12 +1715,16 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 2,
@@ -1787,7 +1843,9 @@
       }
      ],
      "active-evidence": 4,
-     "reason": null
+     "reason": "Start the review of evidence revision 4.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -1835,12 +1893,16 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 2,
@@ -1974,7 +2036,9 @@
       }
      ],
      "active-evidence": 5,
-     "reason": null
+     "reason": "Start the review of evidence revision 5.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -2008,12 +2072,16 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 2,
@@ -2147,7 +2215,9 @@
       }
      ],
      "active-evidence": 5,
-     "reason": null
+     "reason": null,
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -2217,12 +2287,16 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 2,
@@ -2356,7 +2430,9 @@
       }
      ],
      "active-evidence": 5,
-     "reason": null
+     "reason": null,
+     "active-review": null,
+     "merge": null
     }
    ]
   }

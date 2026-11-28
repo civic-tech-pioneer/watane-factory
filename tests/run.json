@@ -34,7 +34,9 @@
      "active-attempt": null,
      "evidence": [],
      "active-evidence": null,
-     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S173."
+     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S173.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -115,7 +117,9 @@
      "active-attempt": null,
      "evidence": [],
      "active-evidence": null,
-     "reason": null
+     "reason": null,
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -164,7 +168,9 @@
      "active-attempt": null,
      "evidence": [],
      "active-evidence": null,
-     "reason": null
+     "reason": null,
+     "active-review": null,
+     "merge": null
     }
    ]
   },
@@ -216,13 +222,17 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 1,
      "evidence": [],
      "active-evidence": null,
-     "reason": null
+     "reason": null,
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -275,13 +285,17 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 1,
      "evidence": [],
      "active-evidence": null,
-     "reason": "Record the PR observation, its diff and the required checks."
+     "reason": "Record the PR observation, its diff and the required checks.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -333,13 +347,17 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": null,
      "evidence": [],
      "active-evidence": null,
-     "reason": "Start an implementer attempt."
+     "reason": "Start an implementer attempt.",
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -391,18 +409,24 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 2,
      "evidence": [],
      "active-evidence": null,
-     "reason": null
+     "reason": null,
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -454,18 +478,24 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 2,
      "evidence": [],
      "active-evidence": null,
-     "reason": null
+     "reason": null,
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -526,18 +556,24 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in"
+       "backend": "stand-in",
+       "evidence": null,
+       "review": null
       }
      ],
      "active-attempt": 2,
      "evidence": [],
      "active-evidence": null,
-     "reason": null
+     "reason": null,
+     "active-review": null,
+     "merge": null
     }
    ]
   },

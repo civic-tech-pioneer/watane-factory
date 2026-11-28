@@ -21,8 +21,19 @@ interface planning {
   /// duplicate-key, unknown-key, missing-field, invalid-field; Foreman adds open-decisions,
   /// not-yet and no-run.
   record problem { code: string, message: string }
-  /// One exported snapshot: its number (from 1) and its canonical text.
-  record dispatched-snapshot { number: u32, text: string }
+  /// Alice's receipt of a merge: the PR, the head she approved and the merge commit it produced, as
+  /// separate fields even when equal; `observed-at` is the page's time.
+  record merge-receipt {
+    repository: string,
+    number: s64,
+    approved-head: string,
+    merge-commit: string,
+    observed-at: string,
+  }
+  /// The merged run Alice recorded for a dispatched snapshot, with its receipt.
+  record slice-result { run: string, receipt: merge-receipt }
+  /// One exported snapshot: its number (from 1), its canonical text, and its result once recorded.
+  record dispatched-snapshot { number: u32, text: string, %result: option<slice-result> }
 
   /// The draft; an empty one (version 1) before the first save.
   draft: func() -> snapshot;
@@ -32,16 +43,31 @@ interface planning {
   dispatch: func() -> result<dispatched-snapshot, problem>;
   /// Every exported snapshot, newest first.
   dispatches: func() -> list<dispatched-snapshot>;
+  /// Alice selects the merged run of a dispatched snapshot and records it as its result. Refusals:
+  /// no-dispatch, no-run, not-merged, mismatch, recorded.
+  record-result: func(number: u32, run: string) -> result<dispatched-snapshot, problem>;
 }
 
 /// The Foreman page: preview and import a pasted snapshot as a run, and take the run through
-/// building and checking (TECHNICAL 1.1, 1.2).
+/// building, checking, review and merge (TECHNICAL 1.1, 1.2).
 interface foreman {
-  use planning.{snapshot, problem};
-  enum run-state { dispatched, building, checking, abandoned }
-  /// An implementer attempt. JF1-2a has only the stand-in (`backend` "stand-in"), for tests and dev
-  /// previews; JF1-2b replaces it with a session.
-  record attempt { number: u32, role: string, backend: string }
+  use planning.{snapshot, problem, merge-receipt};
+  enum run-state { dispatched, building, checking, reviewing, ready, merged, abandoned }
+  enum verdict { approve, request-changes }
+  /// One finding of a review: its location, or none for the whole slice, and its reason.
+  record finding { location: option<string>, reason: string }
+  /// A review's verdict and findings, as Alice transcribed and confirmed them.
+  record review { verdict: verdict, findings: list<finding> }
+  /// An attempt: `role` implementer or reviewer. JF1-2a and JF1-3a have only stand-ins (`backend`
+  /// "stand-in"), for tests and dev previews; JF1-2b and JF1-3b replace them with sessions. A review
+  /// attempt names the evidence revision it was started on, and its review once Alice confirmed it.
+  record attempt {
+    number: u32,
+    role: string,
+    backend: string,
+    evidence: option<u32>,
+    review: option<review>,
+  }
   enum outcome { pass, fail }
   /// A project-required check: a command or CI run reference and a short summary; no outcome is
   /// pending.
@@ -86,9 +112,13 @@ interface foreman {
     checkout: option<string>,
     attempts: list<attempt>,
     active-attempt: option<u32>,
-    /// Newest first.
+      /// Newest first.
     evidence: list<evidence>,
     active-evidence: option<u32>,
+    /// The latest review attempt on the active evidence revision: the decision input.
+    active-review: option<u32>,
+    /// Alice's merge receipt, once the run is merged.
+    merge: option<merge-receipt>,
     reason: option<string>,
   }
 
@@ -112,6 +142,14 @@ interface foreman {
   return-to-building: func(id: string, step: u32) -> result<run, problem>;
   /// At checking: the next evidence revision, or the run unchanged for the identical active bundle.
   record-evidence: func(id: string, step: u32, evidence: evidence-input) -> result<run, problem>;
+  /// The stand-in for the reviewer: a review attempt on the active, passing evidence revision, no
+  /// session. Test and dev only. At Reviewing or Ready it supersedes the older attempt.
+  stand-in-review: func(id: string, step: u32) -> result<run, problem>;
+  /// Alice confirms the verdict and findings of the active review attempt. Approve: ready for
+  /// Alice; request changes: back to building. Refusals add no-evidence, not-passing, superseded.
+  confirm-review: func(id: string, step: u32, attempt: u32, review: review) -> result<run, problem>;
+  /// At ready: Alice's receipt of her merge, for the approved head and PR. The run is merged.
+  record-merge: func(id: string, step: u32, receipt: merge-receipt) -> result<run, problem>;
   /// Ends the run; it keeps its records.
   abandon: func(id: string, step: u32) -> result<run, problem>;
 }

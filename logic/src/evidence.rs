@@ -1,6 +1,8 @@
-//! Alice's evidence at checking: her PR observation, its diff and the project-required checks
-//! (TECHNICAL 1.2). It is input data (TECHNICAL 3, 4): every field is bounded and checked before
-//! anything is stored, and it cannot name a repository or source branch other than the snapshot's.
+//! Alice's evidence: her PR observation, its diff and the project-required checks at checking,
+//! her transcription of a review and her merge receipt (TECHNICAL 1.2). It is input data
+//! (TECHNICAL 3, 4): every field is bounded and checked before anything is stored, and it cannot
+//! name a repository or source branch other than the snapshot's, nor a receipt for another PR or
+//! head than the approved one.
 
 use crate::snapshot::{self, Problem, Snapshot};
 use serde::{Deserialize, Serialize};
@@ -269,6 +271,145 @@ fn checks(checks: &[Check], none_required: bool) -> Result<(), Problem> {
     Ok(())
 }
 
+/// The most findings of one review.
+pub const FINDINGS_LIMIT: usize = 100;
+/// The longest finding location, in bytes.
+pub const LOCATION_LIMIT: usize = 1_000;
+/// The longest finding reason, in bytes.
+pub const REASON_LIMIT: usize = 4_000;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Verdict {
+    Approve,
+    RequestChanges,
+}
+
+/// One finding: its location, or `None` for the whole slice, and its reason.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Finding {
+    pub location: Option<String>,
+    pub reason: String,
+}
+
+/// A review's verdict and findings, as Alice transcribed and confirmed them.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Review {
+    pub verdict: Verdict,
+    pub findings: Vec<Finding>,
+}
+
+/// Checks Alice's transcription of a review before anything is stored. The first problem is the
+/// answer. A request for changes names at least one finding.
+pub fn check_review(review: &Review) -> Result<(), Problem> {
+    let findings = &review.findings;
+    if findings.len() > FINDINGS_LIMIT {
+        return Err(Problem::invalid(
+            "findings",
+            &format!(
+                "holds {} findings; the limit is {FINDINGS_LIMIT}",
+                findings.len()
+            ),
+        ));
+    }
+    if review.verdict == Verdict::RequestChanges && findings.is_empty() {
+        return Err(Problem::invalid(
+            "findings",
+            "is empty: a request for changes names at least one finding",
+        ));
+    }
+    for (i, f) in findings.iter().enumerate() {
+        let at = |field: &str| format!("findings[{}].{field}", i + 1);
+        if let Some(location) = &f.location {
+            if location.trim().is_empty() {
+                return Err(Problem::invalid(
+                    &at("location"),
+                    "must not be empty: leave it out for the whole slice",
+                ));
+            }
+            if location.len() > LOCATION_LIMIT {
+                return Err(Problem::invalid(&at("location"), "is longer than 1000 bytes"));
+            }
+        }
+        if f.reason.trim().is_empty() {
+            return Err(Problem::invalid(&at("reason"), "must not be empty"));
+        }
+        if f.reason.len() > REASON_LIMIT {
+            return Err(Problem::invalid(&at("reason"), "is longer than 4000 bytes"));
+        }
+    }
+    Ok(())
+}
+
+/// Alice's receipt of her merge. The repository is kept in the snapshot's spelling, the object
+/// IDs in lowercase; the approved head and the merge commit are separate fields, even when equal.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Receipt {
+    pub repository: String,
+    pub number: i64,
+    pub approved_head: String,
+    pub merge_commit: String,
+    pub observed_at: String,
+}
+
+/// Checks a receipt against the run's snapshot and the approved evidence revision: the same
+/// repository, PR and head. The first problem is the answer. Gives the receipt normalized.
+pub fn check_receipt(
+    receipt: &Receipt,
+    snapshot: &Snapshot,
+    approved: &Evidence,
+) -> Result<Receipt, Problem> {
+    let project = &snapshot.project;
+    snapshot::project(&receipt.repository, "repository")?;
+    if !receipt.repository.eq_ignore_ascii_case(project) {
+        return Err(Problem::invalid(
+            "repository",
+            &format!("must be the snapshot's project, {project}"),
+        ));
+    }
+    let o = &approved.observation;
+    if receipt.number != o.number {
+        return Err(Problem::invalid(
+            "number",
+            &format!("must be the approved PR, #{}", o.number),
+        ));
+    }
+    let head = snapshot::object_id(&receipt.approved_head, "approved-head")?;
+    if head != o.head {
+        return Err(Problem::invalid(
+            "approved-head",
+            &format!(
+                "must be the head approved at evidence revision {}, {}: record a new observation \
+                 for another head",
+                approved.revision, o.head
+            ),
+        ));
+    }
+    let merge = snapshot::object_id(&receipt.merge_commit, "merge-commit")?;
+    if merge.len() != snapshot.base.len() {
+        return Err(Problem::invalid(
+            "merge-commit",
+            &format!(
+                "must use the run's object format ({} hexadecimal digits, as `base`)",
+                snapshot.base.len()
+            ),
+        ));
+    }
+    if receipt.observed_at.trim().is_empty() {
+        return Err(Problem::invalid("observed-at", "must not be empty"));
+    }
+    if receipt.observed_at.len() > TIME_LIMIT {
+        return Err(Problem::invalid("observed-at", "is longer than 64 bytes"));
+    }
+    Ok(Receipt {
+        repository: project.clone(),
+        number: o.number,
+        approved_head: head,
+        merge_commit: merge,
+        observed_at: receipt.observed_at.clone(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -434,5 +575,69 @@ mod tests {
         let mut i = input();
         i.checks[0].summary = "fine".into();
         assert!(!a.same(&check(&i, &snap(), None).unwrap()));
+    }
+
+    fn finding(location: Option<&str>, reason: &str) -> Finding {
+        Finding {
+            location: location.map(Into::into),
+            reason: reason.into(),
+        }
+    }
+
+    #[test]
+    fn s174_1_ac3_a_review_is_checked_in_order() {
+        let ok = |verdict, findings| check_review(&Review { verdict, findings });
+        assert!(ok(Verdict::Approve, vec![]).is_ok());
+        assert!(ok(Verdict::RequestChanges, vec![finding(None, "whole slice")]).is_ok());
+        let cases = [
+            (Verdict::RequestChanges, vec![], "`findings` is empty: a request for changes names at least one finding"),
+            (Verdict::Approve, vec![finding(None, "x"); FINDINGS_LIMIT + 1], "`findings` holds 101 findings; the limit is 100"),
+            (Verdict::Approve, vec![finding(None, "x"), finding(Some(" "), "y")],
+             "`findings[2].location` must not be empty: leave it out for the whole slice"),
+            (Verdict::Approve, vec![finding(Some(&"l".repeat(1001)), "y")], "`findings[1].location` is longer than 1000 bytes"),
+            (Verdict::Approve, vec![finding(Some("a.rs:1"), "\n")], "`findings[1].reason` must not be empty"),
+            (Verdict::Approve, vec![finding(None, &"r".repeat(4001))], "`findings[1].reason` is longer than 4000 bytes"),
+        ];
+        for (verdict, findings, message) in cases {
+            let p = ok(verdict, findings).unwrap_err();
+            assert_eq!((p.code.as_str(), p.message.as_str()), ("invalid-field", message));
+        }
+    }
+
+    fn receipt() -> Receipt {
+        Receipt {
+            repository: "https://github.com/owner/repo".into(),
+            number: 7,
+            approved_head: "C".repeat(40),
+            merge_commit: "C".repeat(40),
+            observed_at: "2026-11-29T00:00:00Z".into(),
+        }
+    }
+
+    #[test]
+    fn s174_2_ac1_ac3_a_receipt_matches_the_approved_revision() {
+        let approved = check(&input(), &snap(), None).unwrap();
+        let r = check_receipt(&receipt(), &snap(), &approved).unwrap();
+        assert_eq!(r.repository, P);
+        assert_eq!((r.approved_head.as_str(), r.merge_commit.as_str()), (&*"c".repeat(40), &*"c".repeat(40)));
+        let cases: Vec<(Box<dyn FnOnce(&mut Receipt)>, &str)> = vec![
+            (Box::new(|r| r.repository = "https://github.com/a/b".into()),
+             "`repository` must be the snapshot's project, https://github.com/Owner/Repo"),
+            (Box::new(|r| r.number = 8), "`number` must be the approved PR, #7"),
+            (Box::new(|r| r.approved_head = "c0ffee".into()),
+             "`approved-head` must be a full commit object ID (40 or 64 hexadecimal digits)"),
+            (Box::new(|r| r.approved_head = "d".repeat(40)),
+             "`approved-head` must be the head approved at evidence revision 0, cccccccccccccccccccccccccccccccccccccccc: record a new observation for another head"),
+            (Box::new(|r| r.merge_commit = "e".repeat(64)),
+             "`merge-commit` must use the run's object format (40 hexadecimal digits, as `base`)"),
+            (Box::new(|r| r.observed_at = "".into()), "`observed-at` must not be empty"),
+            (Box::new(|r| r.observed_at = "t".repeat(65)), "`observed-at` is longer than 64 bytes"),
+        ];
+        for (f, message) in cases {
+            let mut r = receipt();
+            f(&mut r);
+            let p = check_receipt(&r, &snap(), &approved).unwrap_err();
+            assert_eq!((p.code.as_str(), p.message.as_str()), ("invalid-field", message));
+        }
     }
 }

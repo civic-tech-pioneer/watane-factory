@@ -90,7 +90,8 @@
    "returns": {
     "ok": {
      "number": 1,
-     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}"
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}",
+     "result": null
     }
    }
   },
@@ -145,7 +146,8 @@
    "returns": [
     {
      "number": 1,
-     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}"
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}",
+     "result": null
     }
    ]
   },
@@ -184,7 +186,9 @@
      "active-attempt": null,
      "reason": "The implementer cannot start: 1 decision is open. Settle every decision in Planning, then dispatch and import a new snapshot, and abandon this run.",
      "evidence": [],
-     "active-evidence": null
+     "active-evidence": null,
+     "active-review": null,
+     "merge": null
     }
    }
   },
@@ -244,7 +248,9 @@
      "active-attempt": null,
      "reason": "The implementer cannot start: 1 decision is open. Settle every decision in Planning, then dispatch and import a new snapshot, and abandon this run.",
      "evidence": [],
-     "active-evidence": null
+     "active-evidence": null,
+     "active-review": null,
+     "merge": null
     }
    ]
   }
