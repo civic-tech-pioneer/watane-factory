@@ -177,7 +177,12 @@
        }
       ]
      },
-     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}"
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}",
+     "step": 0,
+     "checkout": null,
+     "attempts": [],
+     "active-attempt": null,
+     "reason": "The implementer cannot start: 1 decision is open. Settle every decision in Planning, then dispatch and import a new snapshot, and abandon this run."
     }
    }
   },
@@ -230,7 +235,12 @@
        }
       ]
      },
-     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}"
+     "text": "{\n  \"version\": 1,\n  \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\",\n  \"slice\": \"JF1-1\",\n  \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"base\": \"c32ad56bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"branch\": \"slice/JF1-1\",\n  \"scope\": \"The factory mod.\",\n  \"acceptance\": [\n    \"Planning shows the fields.\",\n    \"Foreman previews.\"\n  ],\n  \"decisions\": [\n    {\n      \"status\": \"open\",\n      \"text\": \"Who provisions profiles?\"\n    }\n  ]\n}",
+     "step": 0,
+     "checkout": null,
+     "attempts": [],
+     "active-attempt": null,
+     "reason": "The implementer cannot start: 1 decision is open. Settle every decision in Planning, then dispatch and import a new snapshot, and abandon this run."
     }
    ]
   }

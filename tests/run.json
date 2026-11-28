@@ -1,0 +1,544 @@
+{
+ "steps": [
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}"
+   },
+   "returns": {
+    "ok": {
+     "id": "run-1",
+     "state": "dispatched",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-2a",
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S173",
+      "scope": "The run's evidence.",
+      "acceptance": [
+       "Alice records evidence."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "No session yet."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
+     "step": 0,
+     "checkout": null,
+     "attempts": [],
+     "active-attempt": null,
+     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S173."
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-attempt",
+   "args": {
+    "id": "run-1",
+    "step": 0
+   },
+   "returns": {
+    "err": {
+     "code": "no-checkout",
+     "message": "Confirm the dedicated checkout before an implementer attempt."
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-checkout",
+   "args": {
+    "id": "run-1",
+    "step": 0,
+    "path": "src/watane-factory"
+   },
+   "returns": {
+    "err": {
+     "code": "invalid-field",
+     "message": "`path` must be an absolute path (starting with /)"
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-checkout",
+   "args": {
+    "id": "run-1",
+    "step": 0,
+    "path": "/Users/alice/../bob"
+   },
+   "returns": {
+    "err": {
+     "code": "invalid-field",
+     "message": "`path` must not hold an empty, . or .. segment"
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-checkout",
+   "args": {
+    "id": "run-1",
+    "step": 0,
+    "path": "/Users/alice/src/watane-factory-S173"
+   },
+   "returns": {
+    "ok": {
+     "id": "run-1",
+     "state": "dispatched",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-2a",
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S173",
+      "scope": "The run's evidence.",
+      "acceptance": [
+       "Alice records evidence."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "No session yet."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
+     "step": 1,
+     "checkout": "/Users/alice/src/watane-factory-S173",
+     "attempts": [],
+     "active-attempt": null,
+     "reason": null
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-checkout",
+   "args": {
+    "id": "run-1",
+    "step": 0,
+    "path": "/elsewhere"
+   },
+   "returns": {
+    "err": {
+     "code": "stale",
+     "message": "This page showed run-1 at step 0; it is now at step 1. Reload and try again."
+    }
+   }
+  },
+  {
+   "call": "foreman.runs",
+   "returns": [
+    {
+     "id": "run-1",
+     "state": "dispatched",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-2a",
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S173",
+      "scope": "The run's evidence.",
+      "acceptance": [
+       "Alice records evidence."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "No session yet."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
+     "step": 1,
+     "checkout": "/Users/alice/src/watane-factory-S173",
+     "attempts": [],
+     "active-attempt": null,
+     "reason": null
+    }
+   ]
+  },
+  {
+   "call": "foreman.advance-to-checking",
+   "args": {
+    "id": "run-1",
+    "step": 1
+   },
+   "returns": {
+    "err": {
+     "code": "wrong-state",
+     "message": "run-1 is dispatched: it cannot advance to checking"
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-attempt",
+   "args": {
+    "id": "run-1",
+    "step": 1
+   },
+   "returns": {
+    "ok": {
+     "id": "run-1",
+     "state": "building",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-2a",
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S173",
+      "scope": "The run's evidence.",
+      "acceptance": [
+       "Alice records evidence."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "No session yet."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
+     "step": 2,
+     "checkout": "/Users/alice/src/watane-factory-S173",
+     "attempts": [
+      {
+       "number": 1,
+       "role": "implementer",
+       "backend": "stand-in"
+      }
+     ],
+     "active-attempt": 1,
+     "reason": null
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-checkout",
+   "args": {
+    "id": "run-1",
+    "step": 2,
+    "path": "/elsewhere"
+   },
+   "returns": {
+    "err": {
+     "code": "wrong-state",
+     "message": "run-1 is building: it cannot confirm the checkout"
+    }
+   }
+  },
+  {
+   "call": "foreman.advance-to-checking",
+   "args": {
+    "id": "run-1",
+    "step": 2
+   },
+   "returns": {
+    "ok": {
+     "id": "run-1",
+     "state": "checking",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-2a",
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S173",
+      "scope": "The run's evidence.",
+      "acceptance": [
+       "Alice records evidence."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "No session yet."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
+     "step": 3,
+     "checkout": "/Users/alice/src/watane-factory-S173",
+     "attempts": [
+      {
+       "number": 1,
+       "role": "implementer",
+       "backend": "stand-in"
+      }
+     ],
+     "active-attempt": 1,
+     "reason": null
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-attempt",
+   "args": {
+    "id": "run-1",
+    "step": 3
+   },
+   "returns": {
+    "err": {
+     "code": "wrong-state",
+     "message": "run-1 is checking: it cannot start an implementer attempt"
+    }
+   }
+  },
+  {
+   "call": "foreman.return-to-building",
+   "args": {
+    "id": "run-1",
+    "step": 3
+   },
+   "returns": {
+    "ok": {
+     "id": "run-1",
+     "state": "building",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-2a",
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S173",
+      "scope": "The run's evidence.",
+      "acceptance": [
+       "Alice records evidence."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "No session yet."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
+     "step": 4,
+     "checkout": "/Users/alice/src/watane-factory-S173",
+     "attempts": [
+      {
+       "number": 1,
+       "role": "implementer",
+       "backend": "stand-in"
+      }
+     ],
+     "active-attempt": null,
+     "reason": "Start an implementer attempt."
+    }
+   }
+  },
+  {
+   "call": "foreman.advance-to-checking",
+   "args": {
+    "id": "run-1",
+    "step": 4
+   },
+   "returns": {
+    "err": {
+     "code": "no-attempt",
+     "message": "Start an implementer attempt before advancing to checking."
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-attempt",
+   "args": {
+    "id": "run-1",
+    "step": 4
+   },
+   "returns": {
+    "ok": {
+     "id": "run-1",
+     "state": "building",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-2a",
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S173",
+      "scope": "The run's evidence.",
+      "acceptance": [
+       "Alice records evidence."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "No session yet."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
+     "step": 5,
+     "checkout": "/Users/alice/src/watane-factory-S173",
+     "attempts": [
+      {
+       "number": 1,
+       "role": "implementer",
+       "backend": "stand-in"
+      },
+      {
+       "number": 2,
+       "role": "implementer",
+       "backend": "stand-in"
+      }
+     ],
+     "active-attempt": 2,
+     "reason": null
+    }
+   }
+  },
+  {
+   "call": "foreman.abandon",
+   "args": {
+    "id": "run-1",
+    "step": 4
+   },
+   "returns": {
+    "err": {
+     "code": "stale",
+     "message": "This page showed run-1 at step 4; it is now at step 5. Reload and try again."
+    }
+   }
+  },
+  {
+   "call": "foreman.abandon",
+   "args": {
+    "id": "run-1",
+    "step": 5
+   },
+   "returns": {
+    "ok": {
+     "id": "run-1",
+     "state": "abandoned",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-2a",
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S173",
+      "scope": "The run's evidence.",
+      "acceptance": [
+       "Alice records evidence."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "No session yet."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
+     "step": 6,
+     "checkout": "/Users/alice/src/watane-factory-S173",
+     "attempts": [
+      {
+       "number": 1,
+       "role": "implementer",
+       "backend": "stand-in"
+      },
+      {
+       "number": 2,
+       "role": "implementer",
+       "backend": "stand-in"
+      }
+     ],
+     "active-attempt": 2,
+     "reason": null
+    }
+   }
+  },
+  {
+   "call": "foreman.abandon",
+   "args": {
+    "id": "run-1",
+    "step": 6
+   },
+   "returns": {
+    "err": {
+     "code": "terminal",
+     "message": "run-1 is abandoned"
+    }
+   }
+  },
+  {
+   "call": "foreman.stand-in-attempt",
+   "args": {
+    "id": "run-1",
+    "step": 6
+   },
+   "returns": {
+    "err": {
+     "code": "terminal",
+     "message": "run-1 is abandoned"
+    }
+   }
+  },
+  {
+   "call": "foreman.runs",
+   "returns": [
+    {
+     "id": "run-1",
+     "state": "abandoned",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-2a",
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S173",
+      "scope": "The run's evidence.",
+      "acceptance": [
+       "Alice records evidence."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "No session yet."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
+     "step": 6,
+     "checkout": "/Users/alice/src/watane-factory-S173",
+     "attempts": [
+      {
+       "number": 1,
+       "role": "implementer",
+       "backend": "stand-in"
+      },
+      {
+       "number": 2,
+       "role": "implementer",
+       "backend": "stand-in"
+      }
+     ],
+     "active-attempt": 2,
+     "reason": null
+    }
+   ]
+  },
+  {
+   "call": "foreman.abandon",
+   "args": {
+    "id": "run-2",
+    "step": 0
+   },
+   "returns": {
+    "err": {
+     "code": "no-run",
+     "message": "there is no run run-2"
+    }
+   }
+  },
+  {
+   "call": "planning.dispatches",
+   "returns": []
+  }
+ ]
+}

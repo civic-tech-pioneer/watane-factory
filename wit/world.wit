@@ -34,12 +34,29 @@ interface planning {
   dispatches: func() -> list<dispatched-snapshot>;
 }
 
-/// The Foreman page: preview and import a pasted snapshot as a run (TECHNICAL 1.1, 1.2).
+/// The Foreman page: preview and import a pasted snapshot as a run, and take the run through
+/// building and checking (TECHNICAL 1.1, 1.2).
 interface foreman {
   use planning.{snapshot, problem};
-  enum run-state { dispatched }
-  /// An imported run: its own id, its state, and its immutable copy of the snapshot.
-  record run { id: string, state: run-state, snapshot: snapshot, text: string }
+  enum run-state { dispatched, building, checking, abandoned }
+  /// An implementer attempt. JF1-2a has only the stand-in (`backend` "stand-in"), for tests and dev
+  /// previews; JF1-2b replaces it with a session.
+  record attempt { number: u32, role: string, backend: string }
+  /// An imported run: its own id, its state, and its immutable copy of the snapshot. `step` counts
+  /// its changes: every action names the step the page showed and is refused when it is older.
+  /// `checkout` is Alice's confirmed absolute path: local run data, in no snapshot. `reason` says
+  /// why the run waits, when it does.
+  record run {
+    id: string,
+    state: run-state,
+    snapshot: snapshot,
+    text: string,
+    step: u32,
+    checkout: option<string>,
+    attempts: list<attempt>,
+    active-attempt: option<u32>,
+    reason: option<string>,
+  }
 
   /// Parses pasted text and stores nothing.
   preview: func(text: string) -> result<snapshot, problem>;
@@ -47,8 +64,19 @@ interface foreman {
   %import: func(text: string) -> result<run, problem>;
   /// Every run, newest first.
   runs: func() -> list<run>;
-  /// Refused while any decision of the run is open; the start itself comes with JF1-2.
+  /// Refused while any decision of the run is open; the session itself comes with JF1-2b.
   start-implementer: func(id: string) -> result<_, problem>;
+  /// Alice confirms her dedicated checkout for a dispatched run. `code` of a refusal (each action):
+  /// no-run, stale, terminal, wrong-state, invalid-field, open-decisions, no-checkout, no-attempt.
+  confirm-checkout: func(id: string, step: u32, path: string) -> result<run, problem>;
+  /// The stand-in for the implementer: a usable attempt at once, no session. Test and dev only.
+  stand-in-attempt: func(id: string, step: u32) -> result<run, problem>;
+  /// From building, with an attempt, to checking.
+  advance-to-checking: func(id: string, step: u32) -> result<run, problem>;
+  /// From checking back to building: the next attempt and observation start afresh.
+  return-to-building: func(id: string, step: u32) -> result<run, problem>;
+  /// Ends the run; it keeps its records.
+  abandon: func(id: string, step: u32) -> result<run, problem>;
 }
 
 world factory {
