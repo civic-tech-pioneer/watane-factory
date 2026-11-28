@@ -6,7 +6,7 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ### S174: JF1-3a, review evidence, readiness and the merge receipt before a session exists (main line)
 
-Sketched 2026-11-29 by Deputy Scissors. Builder claude, reviewer codex: rule 3 says Codex (last two handed out: S173 claude, S172 codex), but the Codex `watane` environment still has no Cargo or watane-dev for this repository (S173's reason). spec-check b68faa7: J3 TECHNICAL 1.2 against FUNCTIONAL JF1 outcomes 4 and 5: ok (S173's run on 1.2 against VISION and 6 stands).
+Sketched 2026-11-29 by Deputy Scissors. Builder claude, reviewer codex: rule 3 says Codex (last two handed out: S173 claude, S172 codex), but the Codex `watane` environment still has no Cargo or watane-dev for this repository (S173's reason). In flight (cloud, builder claude, routine `trig_01KUwMYc7VNTK8PpH3k6ftad`, 23:04 UTC). spec-check b68faa7: J3 TECHNICAL 1.2 against FUNCTIONAL JF1 outcomes 4 and 5: ok (S173's run on 1.2 against VISION and 6 stands).
 
 Why now: JF1-3 waits on harness F only for the OpenAI review session; recording a review, readiness and Alice's merge do not. With S173 this completes the run record, so JF1-2b and JF1-3b only wire sessions.
 
