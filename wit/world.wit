@@ -1,0 +1,58 @@
+package mods:factory@0.1.0;
+
+/// The Planning page: Alice's draft of a slice sketch, and the snapshots she dispatched
+/// (TECHNICAL 1.1).
+interface planning {
+  enum decision-status { settled, open }
+  record decision { status: decision-status, text: string }
+  /// The version-1 sketch snapshot. Object IDs are full Git IDs (40 or 64 hex digits).
+  record snapshot {
+    version: u32,
+    project: string,
+    slice: string,
+    plan-revision: string,
+    base: string,
+    branch: string,
+    scope: string,
+    acceptance: list<string>,
+    decisions: list<decision>,
+  }
+  /// Why a snapshot was refused. `code`: too-large, malformed, unsupported-version,
+  /// duplicate-key, unknown-key, missing-field, invalid-field; Foreman adds open-decisions,
+  /// not-yet and no-run.
+  record problem { code: string, message: string }
+  /// One exported snapshot: its number (from 1) and its canonical text.
+  record dispatched-snapshot { number: u32, text: string }
+
+  /// The draft; an empty one (version 1) before the first save.
+  draft: func() -> snapshot;
+  /// Keeps the draft as given, also when it is not valid yet.
+  save-draft: func(draft: snapshot);
+  /// Checks the saved draft and exports it as a new snapshot.
+  dispatch: func() -> result<dispatched-snapshot, problem>;
+  /// Every exported snapshot, newest first.
+  dispatches: func() -> list<dispatched-snapshot>;
+}
+
+/// The Foreman page: preview and import a pasted snapshot as a run (TECHNICAL 1.1, 1.2).
+interface foreman {
+  use planning.{snapshot, problem};
+  enum run-state { dispatched }
+  /// An imported run: its own id, its state, and its immutable copy of the snapshot.
+  record run { id: string, state: run-state, snapshot: snapshot, text: string }
+
+  /// Parses pasted text and stores nothing.
+  preview: func(text: string) -> result<snapshot, problem>;
+  /// Parses pasted text again and stores it as a new run.
+  %import: func(text: string) -> result<run, problem>;
+  /// Every run, newest first.
+  runs: func() -> list<run>;
+  /// Refused while any decision of the run is open; the start itself comes with JF1-2.
+  start-implementer: func(id: string) -> result<_, problem>;
+}
+
+world factory {
+  import watane:host/state@0.1.0;
+  export planning;
+  export foreman;
+}

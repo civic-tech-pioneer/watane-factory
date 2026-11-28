@@ -1,2 +1,4 @@
 factory/runs/
 .claude/worktrees/
+logic.wasm
+logic/target/

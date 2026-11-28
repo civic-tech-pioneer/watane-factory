@@ -1,0 +1,15 @@
+body { font-family: system-ui, sans-serif; max-width: 48rem; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.4; }
+label { display: block; margin: 0.75rem 0; font-weight: 600; }
+label input, label textarea, li textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; font-weight: normal; }
+textarea { font-family: ui-monospace, monospace; }
+small { display: block; font-weight: normal; color: #555; }
+fieldset { margin: 0.75rem 0; }
+#decisions .text { width: 60%; }
+.problem { color: #a00; }
+.open-note { color: #8a4b00; font-weight: 600; }
+.status.open { color: #8a4b00; font-weight: 600; }
+.status.settled { color: #2a6a2a; }
+.fields dt { font-weight: 600; margin-top: 0.4rem; }
+.fields dd { margin-left: 1rem; overflow-wrap: anywhere; }
+.run { border-top: 1px solid #ccc; padding-top: 0.5rem; margin-top: 1rem; }
+nav { margin-bottom: 1rem; }

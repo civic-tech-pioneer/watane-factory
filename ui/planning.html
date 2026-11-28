@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory · Planning</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a href="index.html">Factory</a> · <strong>Planning</strong> · <a href="foreman.html">Foreman</a></nav>
+<h1>Planning</h1>
+<p>Check each field against the committed <code>factory/PLAN.md</code> before you dispatch. The draft is saved as you type.</p>
+<form id="draft">
+  <label>Project <input id="project" placeholder="https://github.com/owner/repo" autocomplete="off"></label>
+  <label>Plan revision <input id="plan-revision" autocomplete="off" placeholder="full commit ID">
+    <small>The full commit ID at which you read <code>factory/PLAN.md</code> (40 or 64 hex digits).</small></label>
+  <label>Slice <input id="slice" placeholder="JF1-1" autocomplete="off"></label>
+  <label>Base <input id="base" autocomplete="off" placeholder="full commit ID">
+    <small>The full commit ID from which you prepare the checkout.</small></label>
+  <label>Branch <input id="branch" placeholder="slice/JF1-1" autocomplete="off"></label>
+  <label>Scope <textarea id="scope" rows="4"></textarea>
+    <small>The allowed change and its limits.</small></label>
+  <label>Acceptance <textarea id="acceptance" rows="5"></textarea>
+    <small>One observable criterion per line; the line number is its ID.</small></label>
+  <fieldset>
+    <legend>Decisions</legend>
+    <ol id="decisions"></ol>
+    <button type="button" id="add-decision">Add decision</button>
+  </fieldset>
+  <button type="button" id="dispatch">Dispatch</button>
+  <p id="problem" class="problem" role="alert"></p>
+</form>
+<h2>Dispatched snapshots</h2>
+<p id="none">None yet.</p>
+<ol id="dispatches" reversed></ol>
+<script src="/watane.js"></script>
+<script src="planning.js"></script>
+</body>
+</html>

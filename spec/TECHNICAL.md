@@ -58,6 +58,23 @@ implementer start action is refused while any decision is open. Foreman
 shows the open decisions and asks Alice to dispatch and import a new
 snapshot with all decisions settled.
 
+The checks run in this order, and the first failure is the answer, as a
+problem with a stable `code` and a message that names the field (JF1-1):
+the size (`too-large`); one JSON object (`malformed`); `version` present
+(`missing-field`) and the integer `1` (`unsupported-version`, so a later
+version is named as such and not as unknown keys); then, at the top level
+and in each decision, a key given twice (`duplicate-key`), a key not in the
+table (`unknown-key`) and a missing key (`missing-field`); then each value
+in table order (`invalid-field`). Positions in messages are one-based, as
+the criterion IDs (`acceptance[2]`, `decisions[1].text`). A nonempty text
+is one with a character other than white space. A short branch name follows
+`git check-ref-format --branch`. Owner and repository of `project` follow
+GitHub's names: 1 to 39 letters, digits or inner hyphens; 1 to 100 letters,
+digits, `.`, `-` or `_`, not `.`, `..` or ending in `.git`. The exported
+text is the fields in table order as two-space indented JSON, and Planning
+applies the same checks to the draft before it exports. Foreman keeps the
+pasted text and the parsed fields of each run.
+
 ### 1.2 Run and evidence
 
 The run is durable mod state, separate from live page connections. It has a
