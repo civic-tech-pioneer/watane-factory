@@ -174,7 +174,8 @@
         "status": "starting",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,

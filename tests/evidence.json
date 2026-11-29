@@ -159,7 +159,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -247,7 +248,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -562,7 +564,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -643,7 +646,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -753,7 +757,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -891,7 +896,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -1029,7 +1035,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -1285,7 +1292,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -1424,7 +1432,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": null,
@@ -1571,7 +1580,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       },
       {
        "number": 2,
@@ -1588,7 +1598,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 2,
@@ -1727,7 +1738,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       },
       {
        "number": 2,
@@ -1744,7 +1756,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 2,
@@ -1910,7 +1923,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       },
       {
        "number": 2,
@@ -1927,7 +1941,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 2,
@@ -2108,7 +2123,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       },
       {
        "number": 2,
@@ -2125,7 +2141,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 2,
@@ -2307,7 +2324,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       },
       {
        "number": 2,
@@ -2324,7 +2342,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 2,
@@ -2542,7 +2561,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       },
       {
        "number": 2,
@@ -2559,7 +2579,8 @@
         "status": "usable",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 2,

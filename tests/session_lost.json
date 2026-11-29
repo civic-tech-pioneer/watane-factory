@@ -164,7 +164,8 @@
         "status": "starting",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -203,7 +204,8 @@
         "profile": "impl",
         "reason": "The kernel no longer knows session s1 (last transcript index 0).",
         "status": "lost"
-       }
+       },
+       "excerpts": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory-S173",

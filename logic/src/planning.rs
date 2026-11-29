@@ -220,10 +220,10 @@ mod tests {
             checks: vec![],
             no_required_checks: true,
         };
-        foreman::record_evidence(&mut store, &id, 4, &input).unwrap();
-        foreman::stand_in_review(&mut store, &id, 5).unwrap();
+        foreman::record_evidence(&mut store, &mut crate::session::Fake::default(), &id, 4, &input).unwrap();
+        foreman::usable_review(&mut store, &id, 5);
         let approve = Review { verdict: Verdict::Approve, findings: vec![] };
-        foreman::confirm_review(&mut store, &id, 6, 2, &approve).unwrap();
+        foreman::confirm_review(&mut store, &id, 7, 2, &approve).unwrap();
         let receipt = Receipt {
             repository: "https://github.com/a/b".into(),
             number: 5,
@@ -231,7 +231,7 @@ mod tests {
             merge_commit: "e".repeat(40),
             observed_at: "t2".into(),
         };
-        foreman::record_merge(&mut store, &id, 7, &receipt).unwrap();
+        foreman::record_merge(&mut store, &id, 8, &receipt).unwrap();
         // Another dispatch of another sketch does not match the run.
         save_draft(&mut store, &Snapshot { scope: "Other.".into(), ..sketch() });
         dispatch(&mut store).unwrap();

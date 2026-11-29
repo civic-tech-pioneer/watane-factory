@@ -341,6 +341,31 @@ pub fn check_review(review: &Review) -> Result<(), Problem> {
     Ok(())
 }
 
+/// The most excerpts Alice adds to one review attempt.
+pub const EXCERPTS_LIMIT: usize = 16;
+
+/// Checks an excerpt Alice adds to a review before anything is stored, the first problem being the
+/// answer: it refers to the reviewed head (compared in lowercase), its text is nonempty, and the
+/// attempt holds fewer than 16. Gives the head as the revision holds it.
+pub fn check_excerpt(head: &str, text: &str, reviewed: &str, held: usize) -> Result<String, Problem> {
+    if head.to_ascii_lowercase() != reviewed {
+        return Err(Problem::invalid(
+            "head",
+            &format!("must be the reviewed head {reviewed}: an excerpt refers to the same head"),
+        ));
+    }
+    if text.trim().is_empty() {
+        return Err(Problem::invalid("text", "must not be empty"));
+    }
+    if held >= EXCERPTS_LIMIT {
+        return Err(Problem::invalid(
+            "excerpts",
+            &format!("already holds {held} excerpts; the limit is {EXCERPTS_LIMIT}"),
+        ));
+    }
+    Ok(reviewed.into())
+}
+
 /// Alice's receipt of her merge. The repository is kept in the snapshot's spelling, the object
 /// IDs in lowercase; the approved head and the merge commit are separate fields, even when equal.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

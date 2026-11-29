@@ -174,7 +174,8 @@
         "status": "starting",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -213,7 +214,8 @@
         "profile": "impl",
         "reason": "The folder consent was denied (consent-refused(workspace:local/claude-code:/Users/alice/src/watane-factory-S173)): allow the checkout when the host asks, then start a new attempt.",
         "status": "failed"
-       }
+       },
+       "excerpts": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory-S173",
@@ -273,7 +275,8 @@
         "profile": "impl",
         "reason": "The folder consent was denied (consent-refused(workspace:local/claude-code:/Users/alice/src/watane-factory-S173)): allow the checkout when the host asks, then start a new attempt.",
         "status": "failed"
-       }
+       },
+       "excerpts": []
       },
       {
        "backend": "claude",
@@ -290,7 +293,8 @@
         "profile": "impl",
         "reason": null,
         "status": "starting"
-       }
+       },
+       "excerpts": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory-S173",
