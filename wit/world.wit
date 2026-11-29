@@ -196,7 +196,11 @@ interface foreman {
 
 world factory {
   import watane:host/state@0.1.0;
+  import watane:host/streams@0.1.0;
   import mods:agent/sessions@0.1.0;
   export planning;
   export foreman;
+  /// The kernel's owner stream of a live implementer session (S176-5): its items are taken and
+  /// dropped (the page reads the transcript by index); `ended` marks it for the next sync.
+  export watane:host/stream-sink@0.1.0;
 }

@@ -27,7 +27,10 @@
    "interrupt": {
     "ok": null
    },
-   "cancel": null
+   "cancel": null,
+   "attach": {
+    "ok": "st1"
+   }
   }
  },
  "steps": [

@@ -378,12 +378,23 @@ Resuming a session or replaying a stream does not repeat a repository
 action.
 
 As built in JF1-2b (S176): the foreman uses `profiles`, `check`,
-`start-in-folder`, `list`, `read`, `answer`, `interrupt` and `cancel`
-(§1.2). It does not use `attach`: a live owner stream would need the mod to
-export `stream-sink` and forward the items to its page, a surface beyond
-the grants of §4; the page reads by index and polls instead, which recovers
-after a reload by the same path. `say` (more work in the same session) is
-later. In JF1, the profile Alice authorized is a file-tools profile (Deputy
+`start-in-folder`, `list`, `read`, `attach`, `answer`, `interrupt` and
+`cancel` (§1.2). The kernel opens a Claude ask for its owner only while the
+owner holds the session's live stream; with none it denies the ask
+`no-owner` at once (harness §9.6; found on the real host, S176-5). So
+`sync-implementer` attaches once the session is live, after its cursor
+(paging past `behind`), keeps the stream id with the attempt (local run
+data, not in the page's record), and attaches again when the host ended that
+stream; once the session is not live it cancels the stream. The mod exports
+`watane:host/stream-sink` and imports `watane:host/streams`, neither of which
+asks a grant (host §19.2). It takes each item and drops it: the page still
+reads the transcript by index and polls, which recovers after a reload by the
+same path. `stream-sink.ended` writes only the key `stream-ended/<id>`, for an
+id of at most 64 bytes. The factory answers no `offers` collect, so the
+kernel's collect never calls it and the W34 cycle (`agent -> factory ->
+agent`) cannot arise. `say` (more work in the same session) is later. A
+profile Alice allows must ask (`"ask": true`, harness §4.1): without it the
+host denies every tool ask and Foreman shows none. In JF1, the profile Alice authorized is a file-tools profile (Deputy
 decision of 2026-11-29: no shell path yet), so the implementer edits but
 does not run tests.
 
@@ -437,7 +448,7 @@ treats untrusted input:
 
 | Boundary | Files |
 |---|---|
-| The mod's grants: each import of the world asks Alice for one; JF1-1 imports only `watane:host/state`, JF1-2b adds `mods:agent/sessions` (the agent kernel; its sessions start under the profiles Alice allows the mod, §2) | `wit/world.wit`, `wit/deps/`, `deps.json` |
+| The mod's grants: each import of the world asks Alice for one; JF1-1 imports only `watane:host/state`, JF1-2b adds `mods:agent/sessions` (the agent kernel; its sessions start under the profiles Alice allows the mod, §2) and `watane:host/streams` with the export `watane:host/stream-sink` (the kernel's owner stream, §2; no grant) | `wit/world.wit`, `wit/deps/`, `deps.json`, `logic/src/lib.rs` (the `stream-sink` export) |
 | No network reach: no `[http]` hosts; the `repository` claim | `mod.toml` |
 | Pasted snapshot text is input data: it is bounded and checked before anything is stored, and cannot widen a run (§1.1) | `logic/src/snapshot.rs` |
 | The agent kernel's answers are input data: profiles, refusals, session ids, backends, turn JSON and transcript entries are bounded before anything is stored (a session id and a backend at most 64 bytes, at most 64 asks of at most 256 bytes, a reason cut at 1,000 bytes; otherwise the attempt is failed as unreadable), and none can change a run's checkout, profile or request key; transcript entries are only passed to the page (§1.2, JF1-2b) | `logic/src/session.rs` |

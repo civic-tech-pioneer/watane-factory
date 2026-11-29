@@ -254,12 +254,13 @@ pub fn sync_implementer(
     id: &str,
     step: u32,
 ) -> Result<Run, Problem> {
-    act(store, id, step, |_, _, run| {
+    act(store, id, step, |store, _, run| {
         in_state(run, &[State::Building], "sync the implementer")?;
         let checkout = run.checkout.clone().unwrap_or_default();
         let brief = session::brief(&run.snapshot, &checkout);
         let s = active_session(run)?;
-        session::sync(kernel, s, &brief, &checkout);
+        let ended = stream_ended(store, s);
+        session::sync(kernel, s, &brief, &checkout, ended);
         Ok(())
     })
 }
@@ -337,7 +338,7 @@ pub fn interrupt_implementer(
     id: &str,
     step: u32,
 ) -> Result<Run, Problem> {
-    act(store, id, step, |_, _, run| {
+    act(store, id, step, |store, _, run| {
         in_state(run, &[State::Building], "interrupt the implementer")?;
         let checkout = run.checkout.clone().unwrap_or_default();
         let brief = session::brief(&run.snapshot, &checkout);
@@ -346,7 +347,8 @@ pub fn interrupt_implementer(
         kernel
             .interrupt(&session_id)
             .map_err(|e| problem("kernel", session::words(&e)))?;
-        session::sync(kernel, s, &brief, &checkout);
+        let ended = stream_ended(store, s);
+        session::sync(kernel, s, &brief, &checkout, ended);
         Ok(())
     })
 }
@@ -358,15 +360,29 @@ pub fn stop_implementer(
     id: &str,
     step: u32,
 ) -> Result<Run, Problem> {
-    act(store, id, step, |_, _, run| {
+    act(store, id, step, |store, _, run| {
         in_state(run, &[State::Building], "stop the implementer")?;
         let s = working_session(run)?;
         kernel.cancel(s.id.as_deref().expect("a working session has an id"));
         s.status = session::Status::Stopped;
         s.reason = Some("Stopped by Alice.".into());
         s.asks.clear();
+        let ended = stream_ended(store, s);
+        session::hold_stream(kernel, s, ended);
         Ok(())
     })
+}
+
+/// The key that the mod's `stream-sink.ended` writes for an owner stream that ended.
+pub fn ended_key(stream: &str) -> String {
+    format!("stream-ended/{stream}")
+}
+
+/// Whether the owner stream the session holds has ended (the host said so to `stream-sink`).
+fn stream_ended(store: &dyn Store, s: &Session) -> bool {
+    s.stream
+        .as_deref()
+        .is_some_and(|st| store.get(&ended_key(st)).is_some())
 }
 
 fn no_session(run: &Run) -> Problem {

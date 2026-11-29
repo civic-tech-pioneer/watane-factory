@@ -130,6 +130,30 @@ impl session::Kernel for Agent {
     fn cancel(&mut self, id: &str) {
         ks::cancel(id)
     }
+    fn attach(&mut self, id: &str, after: u64) -> Result<String, session::KernelError> {
+        match ks::attach(id, after, "{}") {
+            Err(ks::Error::Behind(through)) if through > after => {
+                ks::attach(id, through, "{}").map_err(kernel_error)
+            }
+            other => other.map_err(kernel_error),
+        }
+    }
+    fn release(&mut self, stream: &str) {
+        watane::host::streams::cancel(stream)
+    }
+}
+
+/// The owner streams the foreman holds: each item is taken and dropped, since the page reads the
+/// transcript by index; an ended stream is marked for the next sync to attach again.
+impl exports::watane::host::stream_sink::Guest for Mod {
+    fn items(_s: String, _items: Vec<watane::host::streams::Item>) -> watane::host::streams::SinkOutcome {
+        watane::host::streams::SinkOutcome::Taken
+    }
+    fn ended(s: String, _outcome: watane::host::streams::Outcome) {
+        if !s.is_empty() && s.len() <= session::ID_LIMIT {
+            state::put(&foreman::ended_key(&s), b"1");
+        }
+    }
 }
 
 impl wp::Guest for Mod {

@@ -68,6 +68,12 @@ pub trait Kernel {
     ) -> Result<(), KernelError>;
     fn interrupt(&mut self, session: &str) -> Result<(), KernelError>;
     fn cancel(&mut self, session: &str);
+    /// Opens the owner's live stream of the session after index `after` (paging past a `behind`)
+    /// and returns its id. While it is open the kernel sends tool asks to the owner; without it
+    /// it denies each one `no-owner` (harness 9.6).
+    fn attach(&mut self, session: &str, after: u64) -> Result<String, KernelError>;
+    /// Ends this mod's own stream (`streams.cancel`).
+    fn release(&mut self, stream: &str);
 }
 
 /// The status of an implementer session as the foreman last recorded it.
@@ -119,6 +125,10 @@ pub struct Session {
     #[serde(default)]
     pub asks: Vec<String>,
     pub reason: Option<String>,
+    /// The owner stream the foreman holds while the session is live (S176-5): local run data, not
+    /// in the WIT record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stream: Option<String>,
 }
 
 impl Session {
@@ -132,6 +142,7 @@ impl Session {
             status: Status::Starting,
             asks: Vec::new(),
             reason: None,
+            stream: None,
         }
     }
 }
@@ -215,9 +226,50 @@ fn unreadable(s: &mut Session, what: &str) {
     );
 }
 
-/// Sends a pending start with its stored key, then refreshes a live session from the kernel: its
-/// backend, its turn and the transcript cursor. A session that is not live stays as it is.
-pub fn sync(kernel: &mut impl Kernel, s: &mut Session, brief: &str, folder: &str) {
+/// Sends a pending start with its stored key, refreshes a live session from the kernel (its
+/// backend, its turn and the transcript cursor), and holds the session's owner stream while it is
+/// live: attached when none is held or the held one ended (`ended`), released once the session is
+/// not live. A session that is not live stays as it is.
+pub fn sync(kernel: &mut impl Kernel, s: &mut Session, brief: &str, folder: &str, ended: bool) {
+    refresh(kernel, s, brief, folder);
+    hold_stream(kernel, s, ended);
+}
+
+/// The owner stream of a live session (harness 9.4, 9.6): without one the kernel denies every tool
+/// ask `no-owner`, so Alice would never see it.
+pub fn hold_stream(kernel: &mut impl Kernel, s: &mut Session, ended: bool) {
+    if !s.status.live() {
+        if let Some(stream) = s.stream.take() {
+            if !ended {
+                kernel.release(&stream);
+            }
+        }
+        return;
+    }
+    let Some(id) = s.id.clone() else { return };
+    if s.stream.is_some() && !ended {
+        return;
+    }
+    s.stream = None;
+    match kernel.attach(&id, s.cursor) {
+        Ok(stream) if !stream.is_empty() && stream.len() <= ID_LIMIT => s.stream = Some(stream),
+        Ok(_) => {
+            if s.reason.is_none() {
+                s.reason = Some("The kernel's stream id is unreadable: tool asks are denied until the next sync attaches.".into());
+            }
+        }
+        Err(e) => {
+            if s.reason.is_none() {
+                s.reason = Some(cut(&format!(
+                    "The kernel refused the session's stream ({}): tool asks are denied until the next sync attaches.",
+                    words(&e)
+                )));
+            }
+        }
+    }
+}
+
+fn refresh(kernel: &mut impl Kernel, s: &mut Session, brief: &str, folder: &str) {
     if s.status == Status::Starting && s.id.is_none() {
         match kernel.start_in_folder(&s.key, &s.profile, OVERLAY, brief, folder) {
             Ok(id) if !id.is_empty() && id.len() <= ID_LIMIT => {
@@ -396,6 +448,9 @@ pub struct Fake {
     pub interrupts: Vec<String>,
     pub cancels: Vec<String>,
     pub answer: Option<KernelError>,
+    pub attaches: Vec<(String, u64)>,
+    pub releases: Vec<String>,
+    pub attach: Option<KernelError>,
 }
 
 #[cfg(test)]
@@ -480,6 +535,16 @@ impl Kernel for Fake {
     fn cancel(&mut self, session: &str) {
         self.cancels.push(session.into());
     }
+    fn attach(&mut self, session: &str, after: u64) -> Result<String, KernelError> {
+        self.attaches.push((session.into(), after));
+        match &self.attach {
+            Some(e) => Err(e.clone()),
+            None => Ok(format!("st{}", self.attaches.len())),
+        }
+    }
+    fn release(&mut self, stream: &str) {
+        self.releases.push(stream.into());
+    }
 }
 
 #[cfg(test)]
@@ -515,7 +580,7 @@ mod tests {
     fn s176_1_ac3_a_pending_start_is_sent_with_its_key_then_refreshed() {
         let mut k = Fake::claude(DONE);
         let mut s = started();
-        sync(&mut k, &mut s, "[]", "/c");
+        sync(&mut k, &mut s, "[]", "/c", false);
         assert_eq!(
             k.starts,
             [("run-1/attempt-1".into(), "impl".into(), "{}".into(), "/c".into())]
@@ -526,7 +591,7 @@ mod tests {
         );
         let before = s.clone();
         k.turn(r#"{"state":"running","since":1}"#);
-        sync(&mut k, &mut s, "[]", "/c");
+        sync(&mut k, &mut s, "[]", "/c", false);
         assert_eq!((s, k.starts.len()), (before, 1), "usable is not refreshed again");
     }
 
@@ -535,7 +600,7 @@ mod tests {
         let mut k = Fake::claude(DONE);
         k.start = Some(Err(KernelError::Other("busy".into())));
         let mut s = started();
-        sync(&mut k, &mut s, "[]", "/c");
+        sync(&mut k, &mut s, "[]", "/c", false);
         assert_eq!(s.status, Status::Failed);
         assert_eq!(s.reason.as_deref(), Some("The kernel refused the start: busy."));
         assert_eq!(s.id, None);
@@ -580,6 +645,48 @@ mod tests {
         assert!(pending.2.unwrap().contains("folder /c"));
     }
 
+    /// S176-5 on the real host: without a live owner stream the kernel denies every Claude ask
+    /// `no-owner` (harness 9.6), so a live session holds one, attached once, again after it
+    /// ended, and released when the session is no longer live.
+    #[test]
+    fn s176_5_a_live_session_holds_its_owner_stream() {
+        let running = r#"{"state":"running","since":1}"#;
+        let mut k = Fake::claude(running);
+        let mut s = started();
+        sync(&mut k, &mut s, "[]", "/c", false);
+        assert_eq!(s.status, Status::Running);
+        assert_eq!(k.attaches, vec![("s1".to_string(), 7)]);
+        assert_eq!(s.stream.as_deref(), Some("st1"));
+        sync(&mut k, &mut s, "[]", "/c", false);
+        assert_eq!(k.attaches.len(), 1, "a held stream is not attached again");
+        sync(&mut k, &mut s, "[]", "/c", true);
+        assert_eq!(k.attaches.len(), 2, "an ended stream is attached again");
+        assert_eq!(s.stream.as_deref(), Some("st2"));
+        assert!(k.releases.is_empty());
+        k.turn(DONE);
+        sync(&mut k, &mut s, "[]", "/c", false);
+        assert_eq!(s.status, Status::Usable);
+        assert_eq!(k.releases, vec!["st2".to_string()]);
+        assert_eq!(s.stream, None);
+        sync(&mut k, &mut s, "[]", "/c", false);
+        assert_eq!(k.attaches.len(), 2, "a session that is not live attaches nothing");
+    }
+
+    #[test]
+    fn s176_5_a_refused_stream_is_named_and_tried_again() {
+        let mut k = Fake::claude(r#"{"state":"running","since":1}"#);
+        k.attach = Some(KernelError::Other("not-owner".into()));
+        let mut s = started();
+        sync(&mut k, &mut s, "[]", "/c", false);
+        assert_eq!(s.status, Status::Running);
+        assert_eq!(s.stream, None);
+        assert!(s.reason.as_deref().unwrap().contains("not-owner"), "{:?}", s.reason);
+        k.attach = None;
+        sync(&mut k, &mut s, "[]", "/c", false);
+        assert_eq!(s.stream.as_deref(), Some("st2"));
+        assert_eq!(s.reason, None);
+    }
+
     /// S176-5 on the real host (kernel 950f2dac, watane 094804b8): a refused workspace consent
     /// ends the provider stream, so the turn is `failed {error: provider-ended, cause}` and the
     /// consent is in `cause` (harness 9.3, record.rs `Stop::Failed`).
@@ -605,7 +712,7 @@ mod tests {
         s.id = Some("s9".into());
         s.status = Status::Running;
         s.cursor = 3;
-        sync(&mut k, &mut s, "[]", "/c");
+        sync(&mut k, &mut s, "[]", "/c", false);
         assert_eq!(s.status, Status::Lost);
         assert_eq!(
             s.reason.as_deref(),
@@ -613,7 +720,7 @@ mod tests {
         );
         let mut s = started();
         k.sessions[0].backend = "openai".into();
-        sync(&mut k, &mut s, "[]", "/c");
+        sync(&mut k, &mut s, "[]", "/c", false);
         assert_eq!(s.status, Status::Failed);
         assert_eq!(s.backend.as_deref(), Some("openai"));
     }
@@ -651,7 +758,7 @@ mod tests {
         let mut k = Fake::claude(DONE);
         k.start = Some(Ok("s".repeat(65)));
         let mut s = started();
-        sync(&mut k, &mut s, "[]", "/c");
+        sync(&mut k, &mut s, "[]", "/c", false);
         assert_eq!((s.status, s.id.clone()), (Status::Failed, None));
         let many: Vec<String> = (0..65).map(|i| format!("a{i}")).collect();
         let text = json!({"state":"waiting","asks":many}).to_string();
@@ -661,12 +768,12 @@ mod tests {
         let mut k = Fake::claude(DONE);
         k.sessions[0].backend = "b".repeat(65);
         let mut s = started();
-        sync(&mut k, &mut s, "[]", "/c");
+        sync(&mut k, &mut s, "[]", "/c", false);
         assert_eq!((s.status, s.backend.clone()), (Status::Failed, None));
         let huge = json!({"state":"idle","stop":{"kind":"failed","error":"é".repeat(2000)}});
         let mut k = Fake::claude(&huge.to_string());
         let mut s = started();
-        sync(&mut k, &mut s, "[]", "/c");
+        sync(&mut k, &mut s, "[]", "/c", false);
         let reason = s.reason.unwrap();
         assert!(reason.len() <= REASON + "…".len(), "{}", reason.len());
     }
