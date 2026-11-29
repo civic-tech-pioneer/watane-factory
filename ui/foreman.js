@@ -3,7 +3,7 @@
 // OpenAI review session (JF1-3b) with the verdict she confirms, Ready for Alice and her merge receipt, or abandon.
 const $ = (id) => document.getElementById(id);
 const problem = $('problem');
-const show = (error) => { problem.textContent = error.message || String(error); };
+const show = (error) => { problem.textContent = error && error.code ? refusal(error) : (error && error.message) || String(error); };
 let previewed = null; // the text whose preview succeeded; Import works only for it
 
 function el(tag, text, className) {
@@ -119,13 +119,18 @@ function button(text, onClick, className) {
   return b;
 }
 
+// A refusal or call error as the page shows it: its code, then its message (S186-3 AC6).
+function refusal(e) {
+  return e.code ? `${e.code}: ${e.message}` : String(e.message);
+}
+
 // Calls an action of the run at the step the page showed; a refusal shows by the run.
 function act(run, answer, fn, args = {}) {
   answer.textContent = '';
   watane.call(`foreman.${fn}`, { id: run.id, step: run.step, ...args }).then((result) => {
-    if (result.err) answer.textContent = result.err.message;
+    if (result.err) answer.textContent = refusal(result.err);
     else readRuns();
-  }, (error) => { answer.textContent = error.message; });
+  }, (error) => { answer.textContent = refusal(error); });
 }
 
 function checkoutView(run, answer) {
@@ -215,7 +220,7 @@ function reviewInputView(run, a) {
       if (result.err) { out.textContent = `${result.err.code}: ${result.err.message}`; return; }
       loaded = true;
       out.textContent = result.ok;
-    }, (error) => { out.textContent = error.message; });
+    }, (error) => { out.textContent = refusal(error); });
   });
   box.append(out);
   return box;
@@ -250,12 +255,12 @@ function excerptsView(run, a, answer) {
       watane.call('foreman.add-excerpt', {
         id: run.id, step: run.step, attempt: a.number, head: draft.excerptHead, text: draft.excerptText,
       }).then((result) => {
-        if (result.err) { answer.textContent = result.err.message; return; }
+        if (result.err) { answer.textContent = refusal(result.err); return; }
         draft.excerptText = '';
         return watane.call('foreman.sync-review', { id: run.id, step: result.ok.step }).then((synced) => {
-          if (synced.err) answer.textContent = synced.err.message;
+          if (synced.err) answer.textContent = refusal(synced.err);
         });
-      }).then(readRuns, (error) => { answer.textContent = error.message; readRuns(); });
+      }).then(readRuns, (error) => { answer.textContent = refusal(error); readRuns(); });
     }));
     box.append(form);
   }
@@ -702,11 +707,11 @@ function startReviewView(run, answer) {
   box.append(button(run.state === 'checking' ? 'Start review' : 'Fresh review (supersedes the current attempt)', () => {
     answer.textContent = '';
     watane.call('foreman.start-review', { id: run.id, step: run.step, profile: draft.reviewProfile }).then((result) => {
-      if (result.err) { answer.textContent = result.err.message; return; }
+      if (result.err) { answer.textContent = refusal(result.err); return; }
       return watane.call('foreman.sync-review', { id: run.id, step: result.ok.step }).then((synced) => {
-        if (synced.err) answer.textContent = synced.err.message;
+        if (synced.err) answer.textContent = refusal(synced.err);
       });
-    }).then(readRuns, (error) => { answer.textContent = error.message; readRuns(); });
+    }).then(readRuns, (error) => { answer.textContent = refusal(error); readRuns(); });
   }));
   return box;
 }
@@ -737,11 +742,11 @@ function startView(run, answer) {
   box.append(button('Start the implementer', () => {
     answer.textContent = '';
     watane.call('foreman.start-implementer', { id: run.id, step: run.step, profile: draft.profile }).then((result) => {
-      if (result.err) { answer.textContent = result.err.message; return; }
+      if (result.err) { answer.textContent = refusal(result.err); return; }
       return watane.call('foreman.sync-implementer', { id: run.id, step: result.ok.step }).then((synced) => {
-        if (synced.err) answer.textContent = synced.err.message;
+        if (synced.err) answer.textContent = refusal(synced.err);
       });
-    }).then(readRuns, (error) => { answer.textContent = error.message; readRuns(); });
+    }).then(readRuns, (error) => { answer.textContent = refusal(error); readRuns(); });
   }));
   return box;
 }
