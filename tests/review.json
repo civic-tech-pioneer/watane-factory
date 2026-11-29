@@ -1,4 +1,38 @@
 {
+ "fakes": {
+  "mods:agent/sessions": {
+   "profiles": [
+    {
+     "name": "impl",
+     "backend": "claude",
+     "model": null
+    }
+   ],
+   "check": [],
+   "start-in-folder": {
+    "ok": "s1"
+   },
+   "list": {
+    "ok": [
+     {
+      "id": "s1",
+      "title": "",
+      "profile": "impl",
+      "backend": "claude",
+      "workspace": null,
+      "turn": "{\"state\":\"idle\",\"stop\":{\"kind\":\"completed\"}}",
+      "updated": 0
+     }
+    ]
+   },
+   "read": {
+    "ok": {
+     "entries": [],
+     "last": 3
+    }
+   }
+  }
+ },
  "steps": [
   {
    "call": "foreman.import",
@@ -15,24 +49,32 @@
    }
   },
   {
-   "call": "foreman.stand-in-attempt",
+   "call": "foreman.start-implementer",
    "args": {
     "id": "run-1",
-    "step": 1
+    "step": 1,
+    "profile": "impl"
    }
   },
   {
-   "call": "foreman.advance-to-checking",
+   "call": "foreman.sync-implementer",
    "args": {
     "id": "run-1",
     "step": 2
    }
   },
   {
-   "call": "foreman.stand-in-review",
+   "call": "foreman.advance-to-checking",
    "args": {
     "id": "run-1",
     "step": 3
+   }
+  },
+  {
+   "call": "foreman.stand-in-review",
+   "args": {
+    "id": "run-1",
+    "step": 4
    },
    "returns": {
     "err": {
@@ -45,7 +87,7 @@
    "call": "foreman.record-evidence",
    "args": {
     "id": "run-1",
-    "step": 3,
+    "step": 4,
     "evidence": {
      "observation": {
       "repository": "https://github.com/civic-tech-pioneer/watane-factory",
@@ -73,7 +115,7 @@
    "call": "foreman.stand-in-review",
    "args": {
     "id": "run-1",
-    "step": 4
+    "step": 5
    },
    "returns": {
     "err": {
@@ -86,7 +128,7 @@
    "call": "foreman.record-evidence",
    "args": {
     "id": "run-1",
-    "step": 4,
+    "step": 5,
     "evidence": {
      "observation": {
       "repository": "https://github.com/civic-tech-pioneer/watane-factory",
@@ -116,11 +158,21 @@
      "active-review": null,
      "attempts": [
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 1,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -192,7 +244,7 @@
       "version": 1
      },
      "state": "checking",
-     "step": 5,
+     "step": 6,
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
     }
    }
@@ -201,7 +253,7 @@
    "call": "foreman.record-merge",
    "args": {
     "id": "run-1",
-    "step": 5,
+    "step": 6,
     "receipt": {
      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
      "number": 21,
@@ -221,7 +273,7 @@
    "call": "foreman.stand-in-review",
    "args": {
     "id": "run-1",
-    "step": 5
+    "step": 6
    },
    "returns": {
     "ok": {
@@ -230,18 +282,29 @@
      "active-review": 2,
      "attempts": [
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 1,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
        "evidence": 2,
        "number": 2,
        "review": null,
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -313,7 +376,7 @@
       "version": 1
      },
      "state": "reviewing",
-     "step": 6,
+     "step": 7,
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
     }
    }
@@ -322,7 +385,7 @@
    "call": "foreman.confirm-review",
    "args": {
     "id": "run-1",
-    "step": 6,
+    "step": 7,
     "attempt": 2,
     "review": {
      "verdict": "request-changes",
@@ -340,7 +403,7 @@
    "call": "foreman.confirm-review",
    "args": {
     "id": "run-1",
-    "step": 6,
+    "step": 7,
     "attempt": 1,
     "review": {
      "verdict": "request-changes",
@@ -363,7 +426,7 @@
    "call": "foreman.confirm-review",
    "args": {
     "id": "run-1",
-    "step": 6,
+    "step": 7,
     "attempt": 2,
     "review": {
      "verdict": "request-changes",
@@ -382,11 +445,21 @@
      "active-review": null,
      "attempts": [
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 1,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -401,7 +474,8 @@
         ],
         "verdict": "request-changes"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -473,7 +547,7 @@
       "version": 1
      },
      "state": "building",
-     "step": 7,
+     "step": 8,
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
     }
    }
@@ -482,7 +556,7 @@
    "call": "foreman.record-evidence",
    "args": {
     "id": "run-1",
-    "step": 7,
+    "step": 8,
     "evidence": {
      "observation": {
       "repository": "https://github.com/civic-tech-pioneer/watane-factory",
@@ -513,24 +587,32 @@
    }
   },
   {
-   "call": "foreman.stand-in-attempt",
+   "call": "foreman.start-implementer",
    "args": {
     "id": "run-1",
-    "step": 7
+    "step": 8,
+    "profile": "impl"
+   }
+  },
+  {
+   "call": "foreman.sync-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 9
    }
   },
   {
    "call": "foreman.advance-to-checking",
    "args": {
     "id": "run-1",
-    "step": 8
+    "step": 10
    }
   },
   {
    "call": "foreman.record-evidence",
    "args": {
     "id": "run-1",
-    "step": 9,
+    "step": 11,
     "evidence": {
      "observation": {
       "repository": "https://github.com/civic-tech-pioneer/watane-factory",
@@ -560,11 +642,21 @@
      "active-review": null,
      "attempts": [
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 1,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -579,14 +671,25 @@
         ],
         "verdict": "request-changes"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 3,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-3",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -680,7 +783,7 @@
       "version": 1
      },
      "state": "checking",
-     "step": 10,
+     "step": 12,
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
     }
    }
@@ -689,14 +792,14 @@
    "call": "foreman.stand-in-review",
    "args": {
     "id": "run-1",
-    "step": 10
+    "step": 12
    }
   },
   {
    "call": "foreman.confirm-review",
    "args": {
     "id": "run-1",
-    "step": 11,
+    "step": 13,
     "attempt": 4,
     "review": {
      "verdict": "approve",
@@ -715,11 +818,21 @@
      "active-review": 4,
      "attempts": [
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 1,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -734,14 +847,25 @@
         ],
         "verdict": "request-changes"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 3,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-3",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -756,7 +880,8 @@
         ],
         "verdict": "approve"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -850,7 +975,7 @@
       "version": 1
      },
      "state": "ready",
-     "step": 12,
+     "step": 14,
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
     }
    }
@@ -859,7 +984,7 @@
    "call": "foreman.stand-in-review",
    "args": {
     "id": "run-1",
-    "step": 12
+    "step": 14
    },
    "returns": {
     "ok": {
@@ -868,11 +993,21 @@
      "active-review": 5,
      "attempts": [
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 1,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -887,14 +1022,25 @@
         ],
         "verdict": "request-changes"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 3,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-3",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -909,14 +1055,16 @@
         ],
         "verdict": "approve"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
        "backend": "stand-in",
        "evidence": 3,
        "number": 5,
        "review": null,
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -1010,7 +1158,7 @@
       "version": 1
      },
      "state": "reviewing",
-     "step": 13,
+     "step": 15,
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
     }
    }
@@ -1019,7 +1167,7 @@
    "call": "foreman.confirm-review",
    "args": {
     "id": "run-1",
-    "step": 12,
+    "step": 14,
     "attempt": 5,
     "review": {
      "verdict": "approve",
@@ -1034,7 +1182,7 @@
    "returns": {
     "err": {
      "code": "stale",
-     "message": "This page showed run-1 at step 12; it is now at step 13. Reload and try again."
+     "message": "This page showed run-1 at step 14; it is now at step 15. Reload and try again."
     }
    }
   },
@@ -1042,7 +1190,7 @@
    "call": "foreman.confirm-review",
    "args": {
     "id": "run-1",
-    "step": 13,
+    "step": 15,
     "attempt": 4,
     "review": {
      "verdict": "approve",
@@ -1065,7 +1213,7 @@
    "call": "foreman.record-evidence",
    "args": {
     "id": "run-1",
-    "step": 13,
+    "step": 15,
     "evidence": {
      "observation": {
       "repository": "https://github.com/civic-tech-pioneer/watane-factory",
@@ -1095,11 +1243,21 @@
      "active-review": null,
      "attempts": [
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 1,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -1114,14 +1272,25 @@
         ],
         "verdict": "request-changes"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 3,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-3",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -1136,14 +1305,16 @@
         ],
         "verdict": "approve"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
        "backend": "stand-in",
        "evidence": 3,
        "number": 5,
        "review": null,
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -1259,7 +1430,7 @@
       "version": 1
      },
      "state": "checking",
-     "step": 14,
+     "step": 16,
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
     }
    }
@@ -1268,7 +1439,7 @@
    "call": "foreman.confirm-review",
    "args": {
     "id": "run-1",
-    "step": 14,
+    "step": 16,
     "attempt": 5,
     "review": {
      "verdict": "approve",
@@ -1291,14 +1462,14 @@
    "call": "foreman.stand-in-review",
    "args": {
     "id": "run-1",
-    "step": 14
+    "step": 16
    }
   },
   {
    "call": "foreman.confirm-review",
    "args": {
     "id": "run-1",
-    "step": 15,
+    "step": 17,
     "attempt": 6,
     "review": {
      "verdict": "approve",
@@ -1317,11 +1488,21 @@
      "active-review": 6,
      "attempts": [
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 1,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -1336,14 +1517,25 @@
         ],
         "verdict": "request-changes"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 3,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-3",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -1358,14 +1550,16 @@
         ],
         "verdict": "approve"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
        "backend": "stand-in",
        "evidence": 3,
        "number": 5,
        "review": null,
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
        "backend": "stand-in",
@@ -1380,7 +1574,8 @@
         ],
         "verdict": "approve"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -1496,7 +1691,7 @@
       "version": 1
      },
      "state": "ready",
-     "step": 16,
+     "step": 18,
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
     }
    }
@@ -1505,7 +1700,7 @@
    "call": "foreman.record-evidence",
    "args": {
     "id": "run-1",
-    "step": 16,
+    "step": 18,
     "evidence": {
      "observation": {
       "repository": "https://github.com/civic-tech-pioneer/watane-factory",
@@ -1535,11 +1730,21 @@
      "active-review": 6,
      "attempts": [
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 1,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -1554,14 +1759,25 @@
         ],
         "verdict": "request-changes"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 3,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-3",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -1576,14 +1792,16 @@
         ],
         "verdict": "approve"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
        "backend": "stand-in",
        "evidence": 3,
        "number": 5,
        "review": null,
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
        "backend": "stand-in",
@@ -1598,7 +1816,8 @@
         ],
         "verdict": "approve"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -1714,7 +1933,7 @@
       "version": 1
      },
      "state": "ready",
-     "step": 16,
+     "step": 18,
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
     }
    }
@@ -1723,7 +1942,7 @@
    "call": "foreman.record-merge",
    "args": {
     "id": "run-1",
-    "step": 16,
+    "step": 18,
     "receipt": {
      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
      "number": 21,
@@ -1743,7 +1962,7 @@
    "call": "foreman.record-merge",
    "args": {
     "id": "run-1",
-    "step": 16,
+    "step": 18,
     "receipt": {
      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
      "number": 22,
@@ -1763,7 +1982,7 @@
    "call": "foreman.record-merge",
    "args": {
     "id": "run-1",
-    "step": 16,
+    "step": 18,
     "receipt": {
      "repository": "https://github.com/other/repo",
      "number": 21,
@@ -1783,7 +2002,7 @@
    "call": "foreman.record-merge",
    "args": {
     "id": "run-1",
-    "step": 16,
+    "step": 18,
     "receipt": {
      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
      "number": 21,
@@ -1799,11 +2018,21 @@
      "active-review": 6,
      "attempts": [
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 1,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -1818,14 +2047,25 @@
         ],
         "verdict": "request-changes"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 3,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-3",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -1840,14 +2080,16 @@
         ],
         "verdict": "approve"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
        "backend": "stand-in",
        "evidence": 3,
        "number": 5,
        "review": null,
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
        "backend": "stand-in",
@@ -1862,7 +2104,8 @@
         ],
         "verdict": "approve"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -1984,7 +2227,7 @@
       "version": 1
      },
      "state": "merged",
-     "step": 17,
+     "step": 19,
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
     }
    }
@@ -1993,7 +2236,7 @@
    "call": "foreman.abandon",
    "args": {
     "id": "run-1",
-    "step": 17
+    "step": 19
    },
    "returns": {
     "err": {
@@ -2011,11 +2254,21 @@
      "active-review": 6,
      "attempts": [
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 1,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -2030,14 +2283,25 @@
         ],
         "verdict": "request-changes"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
        "number": 3,
        "review": null,
-       "role": "implementer"
+       "role": "implementer",
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-3",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "backend": "stand-in",
@@ -2052,14 +2316,16 @@
         ],
         "verdict": "approve"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
        "backend": "stand-in",
        "evidence": 3,
        "number": 5,
        "review": null,
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       },
       {
        "backend": "stand-in",
@@ -2074,7 +2340,8 @@
         ],
         "verdict": "approve"
        },
-       "role": "reviewer"
+       "role": "reviewer",
+       "session": null
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -2196,7 +2463,7 @@
       "version": 1
      },
      "state": "merged",
-     "step": 17,
+     "step": 19,
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
     }
    ]

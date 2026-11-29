@@ -203,8 +203,8 @@ mod tests {
         let id = foreman::import(&mut store, &format!("  {}\n", d.text)).unwrap().id;
         assert_eq!(record_result(&mut store, 1, &id).unwrap_err().code, "not-merged");
         foreman::confirm_checkout(&mut store, &id, 0, "/c").unwrap();
-        foreman::stand_in_attempt(&mut store, &id, 1).unwrap();
-        foreman::advance_to_checking(&mut store, &id, 2).unwrap();
+        foreman::usable_attempt(&mut store, &id, 1);
+        foreman::advance_to_checking(&mut store, &id, 3).unwrap();
         let o = evidence::Observation {
             repository: "https://github.com/a/b".into(),
             number: 5,
@@ -220,10 +220,10 @@ mod tests {
             checks: vec![],
             no_required_checks: true,
         };
-        foreman::record_evidence(&mut store, &id, 3, &input).unwrap();
-        foreman::stand_in_review(&mut store, &id, 4).unwrap();
+        foreman::record_evidence(&mut store, &id, 4, &input).unwrap();
+        foreman::stand_in_review(&mut store, &id, 5).unwrap();
         let approve = Review { verdict: Verdict::Approve, findings: vec![] };
-        foreman::confirm_review(&mut store, &id, 5, 2, &approve).unwrap();
+        foreman::confirm_review(&mut store, &id, 6, 2, &approve).unwrap();
         let receipt = Receipt {
             repository: "https://github.com/a/b".into(),
             number: 5,
@@ -231,7 +231,7 @@ mod tests {
             merge_commit: "e".repeat(40),
             observed_at: "t2".into(),
         };
-        foreman::record_merge(&mut store, &id, 6, &receipt).unwrap();
+        foreman::record_merge(&mut store, &id, 7, &receipt).unwrap();
         // Another dispatch of another sketch does not match the run.
         save_draft(&mut store, &Snapshot { scope: "Other.".into(), ..sketch() });
         dispatch(&mut store).unwrap();

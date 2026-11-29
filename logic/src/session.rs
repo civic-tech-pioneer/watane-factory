@@ -1,0 +1,648 @@
+//! The implementer session through the agent kernel, `mods:agent@0.1.0/sessions` (TECHNICAL 1.2,
+//! 2): the kernel as the logic uses it, the brief sent as the session's first input, and the
+//! kernel's answers read as input data, bounded before anything is stored (TECHNICAL 4).
+
+use crate::snapshot::Snapshot;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+/// A profile as the kernel's `profiles()` lists it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProfileInfo {
+    pub name: String,
+    pub backend: String,
+    pub model: Option<String>,
+}
+
+/// One refusal of the kernel's `check` or `refused` error.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Refusal {
+    pub field: String,
+    pub reason: String,
+}
+
+/// A session of the kernel's owner-scoped `list`: its backend and its turn JSON (harness 9.3).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SessionInfo {
+    pub id: String,
+    pub backend: String,
+    pub turn: String,
+}
+
+/// A page of a transcript: the entries (JSON text) and the session's high-water index.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Page {
+    pub entries: Vec<String>,
+    pub last: u64,
+}
+
+/// A kernel error: `unknown-session` matters to the foreman; any other is shown in its words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum KernelError {
+    UnknownSession,
+    Other(String),
+}
+
+/// The calls of `mods:agent/sessions` the foreman makes; the mod's import in lib.rs, a fake in
+/// unit tests.
+pub trait Kernel {
+    fn profiles(&self) -> Vec<ProfileInfo>;
+    fn check(&self, profile: &str, overlay: &str) -> Vec<Refusal>;
+    fn start_in_folder(
+        &mut self,
+        key: &str,
+        profile: &str,
+        overlay: &str,
+        input: &str,
+        folder: &str,
+    ) -> Result<String, KernelError>;
+    /// The session in the caller's owner-scoped list, if it is there.
+    fn find(&self, session: &str) -> Result<Option<SessionInfo>, KernelError>;
+    fn read(&self, session: &str, after: u64, max: u32) -> Result<Page, KernelError>;
+    fn answer(
+        &mut self,
+        session: &str,
+        key: &str,
+        ask: &str,
+        decision: &str,
+    ) -> Result<(), KernelError>;
+    fn interrupt(&mut self, session: &str) -> Result<(), KernelError>;
+    fn cancel(&mut self, session: &str);
+}
+
+/// The status of an implementer session as the foreman last recorded it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Status {
+    /// The start and its key are stored; the session id is not known yet.
+    Starting,
+    Running,
+    /// A tool ask is open.
+    Waiting,
+    /// The turn completed.
+    Usable,
+    /// Interrupted, stopped at a limit, or stopped by Alice.
+    Stopped,
+    Failed,
+    /// The kernel no longer knows the session, or a restart left it unknown.
+    Lost,
+}
+
+impl Status {
+    /// Starting, running or waiting: not reconciled, or live.
+    pub fn live(self) -> bool {
+        matches!(self, Status::Starting | Status::Running | Status::Waiting)
+    }
+
+    pub fn word(self) -> &'static str {
+        match self {
+            Status::Starting => "starting",
+            Status::Running => "running",
+            Status::Waiting => "waiting",
+            Status::Usable => "usable",
+            Status::Stopped => "stopped",
+            Status::Failed => "failed",
+            Status::Lost => "lost",
+        }
+    }
+}
+
+/// The session of an implementer attempt.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Session {
+    pub profile: String,
+    pub key: String,
+    pub id: Option<String>,
+    pub backend: Option<String>,
+    pub cursor: u64,
+    pub status: Status,
+    #[serde(default)]
+    pub asks: Vec<String>,
+    pub reason: Option<String>,
+}
+
+impl Session {
+    pub fn new(profile: &str, key: String) -> Session {
+        Session {
+            profile: profile.into(),
+            key,
+            id: None,
+            backend: None,
+            cursor: 0,
+            status: Status::Starting,
+            asks: Vec::new(),
+            reason: None,
+        }
+    }
+}
+
+/// The overlay of every start: none, the profile as Alice authorized it.
+pub const OVERLAY: &str = "{}";
+/// The backend an implementer runs on (TECHNICAL 2).
+pub const BACKEND: &str = "claude";
+/// Bounds on the kernel's answers (TECHNICAL 4): a session id (harness 9.3), a backend or profile
+/// name, the open asks of a session (harness 9.3) and an ask id; a reason is cut at `REASON`.
+pub const ID_LIMIT: usize = 64;
+pub const NAME_LIMIT: usize = 64;
+pub const ASKS_LIMIT: usize = 64;
+pub const ASK_LIMIT: usize = 256;
+pub const REASON: usize = 1000;
+
+/// The profiles the kernel lets this mod use on the Claude backend, in the kernel's order.
+pub fn claude_profiles(kernel: &impl Kernel) -> Vec<ProfileInfo> {
+    kernel
+        .profiles()
+        .into_iter()
+        .filter(|p| p.backend == BACKEND)
+        .collect()
+}
+
+/// The first input: one ACP text block with the build brief (TECHNICAL 1.2). It starts with a
+/// letter, never with `/` (a slash command, which the kernel refuses).
+pub fn brief(s: &Snapshot, checkout: &str) -> String {
+    let mut text = format!(
+        "You are the implementer of slice {} of {}.\n\
+         Work in the folder {checkout}: a checkout of base {} on branch {}.\n\
+         Do not push, merge or publish; Alice reviews and applies your diff.\n\n\
+         Scope:\n{}\n\nAcceptance criteria:\n",
+        s.slice, s.project, s.base, s.branch, s.scope
+    );
+    for (i, a) in s.acceptance.iter().enumerate() {
+        text.push_str(&format!("{}. {a}\n", i + 1));
+    }
+    if !s.decisions.is_empty() {
+        text.push_str("\nDecisions:\n");
+        for (i, d) in s.decisions.iter().enumerate() {
+            text.push_str(&format!("{}. {}\n", i + 1, d.text));
+        }
+    }
+    json!([{"type": "text", "text": text}]).to_string()
+}
+
+/// The kernel's words for an error.
+pub fn words(e: &KernelError) -> String {
+    match e {
+        KernelError::UnknownSession => "unknown-session".into(),
+        KernelError::Other(w) => cut(w),
+    }
+}
+
+/// `s` cut at `REASON` bytes, on a character boundary.
+pub fn cut(s: &str) -> String {
+    if s.len() <= REASON {
+        return s.into();
+    }
+    let mut end = REASON;
+    while !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}…", &s[..end])
+}
+
+fn set(s: &mut Session, status: Status, reason: Option<String>) {
+    s.status = status;
+    s.reason = reason.map(|r| cut(&r));
+    if status != Status::Waiting {
+        s.asks.clear();
+    }
+}
+
+fn unreadable(s: &mut Session, what: &str) {
+    set(
+        s,
+        Status::Failed,
+        Some(format!("The kernel's {what} is unreadable.")),
+    );
+}
+
+/// Sends a pending start with its stored key, then refreshes a live session from the kernel: its
+/// backend, its turn and the transcript cursor. A session that is not live stays as it is.
+pub fn sync(kernel: &mut impl Kernel, s: &mut Session, brief: &str, folder: &str) {
+    if s.status == Status::Starting && s.id.is_none() {
+        match kernel.start_in_folder(&s.key, &s.profile, OVERLAY, brief, folder) {
+            Ok(id) if !id.is_empty() && id.len() <= ID_LIMIT => {
+                s.id = Some(id);
+                s.status = Status::Running;
+            }
+            Ok(_) => return unreadable(s, "session id"),
+            Err(e) => {
+                return set(
+                    s,
+                    Status::Failed,
+                    Some(format!("The kernel refused the start: {}.", words(&e))),
+                );
+            }
+        }
+    }
+    if !s.status.live() {
+        return;
+    }
+    let Some(id) = s.id.clone() else { return };
+    let gone = |s: &mut Session| {
+        let cursor = s.cursor;
+        set(
+            s,
+            Status::Lost,
+            Some(format!(
+                "The kernel no longer knows session {id} (last transcript index {cursor})."
+            )),
+        )
+    };
+    match kernel.find(&id) {
+        Ok(None) | Err(KernelError::UnknownSession) => return gone(s),
+        Err(e) => s.reason = Some(cut(&format!("The kernel's list failed: {}.", words(&e)))),
+        Ok(Some(info)) => {
+            if info.backend.is_empty() || info.backend.len() > NAME_LIMIT {
+                return unreadable(s, "backend");
+            }
+            s.backend = Some(info.backend.clone());
+            if info.backend != BACKEND {
+                return set(
+                    s,
+                    Status::Failed,
+                    Some(format!(
+                        "Session {id} runs on backend {}, not {BACKEND}.",
+                        info.backend
+                    )),
+                );
+            }
+            match turn(&info.turn) {
+                Some((status, asks, reason)) => {
+                    set(s, status, reason);
+                    s.asks = asks;
+                }
+                None => return unreadable(s, "turn state"),
+            }
+        }
+    }
+    match kernel.read(&id, s.cursor, 1) {
+        Ok(page) if page.last > s.cursor => s.cursor = page.last,
+        Err(KernelError::UnknownSession) => gone(s),
+        _ => {}
+    }
+}
+
+type Turn = (Status, Vec<String>, Option<String>);
+
+/// The kernel's turn JSON (harness 9.3) as a status, the open asks and a reason; `None` when it is
+/// unreadable.
+pub fn turn(text: &str) -> Option<Turn> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    let text_of = |v: &Value| match v {
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    };
+    Some(match v.get("state")?.as_str()? {
+        "running" => {
+            let consent = v
+                .get("activity")
+                .filter(|a| a.get("kind").and_then(Value::as_str) == Some("consent"));
+            let reason = consent.map(|a| {
+                format!(
+                    "The host asks for your consent ({}): answer it in the app.",
+                    a.get("what").map(text_of).unwrap_or_default()
+                )
+            });
+            (Status::Running, Vec::new(), reason)
+        }
+        "paused" => (
+            Status::Running,
+            Vec::new(),
+            Some("The session is paused at a usage limit; it resumes on its own.".into()),
+        ),
+        "waiting" => {
+            let asks = v.get("asks")?.as_array()?;
+            if asks.len() > ASKS_LIMIT {
+                return None;
+            }
+            let asks = asks
+                .iter()
+                .map(|a| {
+                    a.as_str()
+                        .filter(|a| !a.is_empty() && a.len() <= ASK_LIMIT)
+                        .map(String::from)
+                })
+                .collect::<Option<Vec<_>>>()?;
+            (Status::Waiting, asks, None)
+        }
+        "idle" => {
+            let stop = v.get("stop")?;
+            match stop.get("kind")?.as_str()? {
+                "completed" => (Status::Usable, Vec::new(), None),
+                "interrupted" => (
+                    Status::Stopped,
+                    Vec::new(),
+                    Some("The turn was interrupted.".into()),
+                ),
+                "stopped" => (
+                    Status::Stopped,
+                    Vec::new(),
+                    Some(format!(
+                        "The turn stopped at its {} limit.",
+                        stop.get("limit").map(text_of).unwrap_or_default()
+                    )),
+                ),
+                "failed" => {
+                    let error = stop.get("error").map(text_of).unwrap_or_default();
+                    let reason = if error.contains("consent-refused") {
+                        format!(
+                            "The folder consent was denied ({error}): allow the checkout when \
+                             the host asks, then start a new attempt."
+                        )
+                    } else {
+                        format!("The turn failed: {error}.")
+                    };
+                    (Status::Failed, Vec::new(), Some(reason))
+                }
+                _ => return None,
+            }
+        }
+        "unknown" => (
+            Status::Lost,
+            Vec::new(),
+            Some("watane restarted during the turn: the session's state is unknown.".into()),
+        ),
+        "resume-lost" => (
+            Status::Lost,
+            Vec::new(),
+            Some("Claude could not resume the session.".into()),
+        ),
+        _ => return None,
+    })
+}
+
+/// A completed turn, for unit tests.
+#[cfg(test)]
+pub const DONE: &str = r#"{"state":"idle","stop":{"kind":"completed"},"seconds":3}"#;
+
+/// A fake kernel for unit tests: it records the starts, answers, interrupts and cancels it gets.
+#[cfg(test)]
+#[derive(Default)]
+pub struct Fake {
+    pub profiles: Vec<ProfileInfo>,
+    pub refusals: Vec<Refusal>,
+    pub start: Option<Result<String, KernelError>>,
+    pub sessions: Vec<SessionInfo>,
+    pub last: u64,
+    pub starts: Vec<(String, String, String, String)>,
+    pub answers: Vec<(String, String, String, String)>,
+    pub interrupts: Vec<String>,
+    pub cancels: Vec<String>,
+    pub answer: Option<KernelError>,
+}
+
+#[cfg(test)]
+impl Fake {
+    /// One Claude profile `impl`, a start that gives `s1`, and `s1` with this turn.
+    pub fn claude(turn: &str) -> Fake {
+        Fake {
+            profiles: vec![ProfileInfo {
+                name: "impl".into(),
+                backend: "claude".into(),
+                model: None,
+            }],
+            start: Some(Ok("s1".into())),
+            sessions: vec![SessionInfo {
+                id: "s1".into(),
+                backend: "claude".into(),
+                turn: turn.into(),
+            }],
+            last: 7,
+            ..Fake::default()
+        }
+    }
+
+    pub fn turn(&mut self, turn: &str) {
+        self.sessions[0].turn = turn.into();
+    }
+}
+
+#[cfg(test)]
+impl Kernel for Fake {
+    fn profiles(&self) -> Vec<ProfileInfo> {
+        self.profiles.clone()
+    }
+    fn check(&self, _: &str, _: &str) -> Vec<Refusal> {
+        self.refusals.clone()
+    }
+    fn start_in_folder(
+        &mut self,
+        key: &str,
+        profile: &str,
+        overlay: &str,
+        _input: &str,
+        folder: &str,
+    ) -> Result<String, KernelError> {
+        self.starts
+            .push((key.into(), profile.into(), overlay.into(), folder.into()));
+        self.start.clone().expect("the fake was given no start")
+    }
+    fn find(&self, session: &str) -> Result<Option<SessionInfo>, KernelError> {
+        Ok(self.sessions.iter().find(|s| s.id == session).cloned())
+    }
+    fn read(&self, session: &str, after: u64, _: u32) -> Result<Page, KernelError> {
+        if !self.sessions.iter().any(|s| s.id == session) {
+            return Err(KernelError::UnknownSession);
+        }
+        Ok(Page {
+            entries: (after + 1..=self.last)
+                .map(|i| format!(r#"{{"v":1,"i":{i},"kind":"message"}}"#))
+                .collect(),
+            last: self.last,
+        })
+    }
+    fn answer(
+        &mut self,
+        session: &str,
+        key: &str,
+        ask: &str,
+        decision: &str,
+    ) -> Result<(), KernelError> {
+        if let Some(e) = &self.answer {
+            return Err(e.clone());
+        }
+        self.answers
+            .push((session.into(), key.into(), ask.into(), decision.into()));
+        Ok(())
+    }
+    fn interrupt(&mut self, session: &str) -> Result<(), KernelError> {
+        self.interrupts.push(session.into());
+        self.turn(r#"{"state":"idle","stop":{"kind":"interrupted"}}"#);
+        Ok(())
+    }
+    fn cancel(&mut self, session: &str) {
+        self.cancels.push(session.into());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn started() -> Session {
+        Session::new("impl", "run-1/attempt-1".into())
+    }
+
+    #[test]
+    fn s176_1_ac1_only_claude_profiles_in_the_kernels_order() {
+        let mut k = Fake::claude(DONE);
+        k.profiles.insert(
+            0,
+            ProfileInfo {
+                name: "rev".into(),
+                backend: "openai".into(),
+                model: Some("m".into()),
+            },
+        );
+        k.profiles.push(ProfileInfo {
+            name: "b".into(),
+            backend: "claude".into(),
+            model: Some("opus".into()),
+        });
+        let names: Vec<_> = claude_profiles(&k).into_iter().map(|p| p.name).collect();
+        assert_eq!(names, ["impl", "b"]);
+        assert!(claude_profiles(&Fake::default()).is_empty());
+    }
+
+    #[test]
+    fn s176_1_ac3_a_pending_start_is_sent_with_its_key_then_refreshed() {
+        let mut k = Fake::claude(DONE);
+        let mut s = started();
+        sync(&mut k, &mut s, "[]", "/c");
+        assert_eq!(
+            k.starts,
+            [("run-1/attempt-1".into(), "impl".into(), "{}".into(), "/c".into())]
+        );
+        assert_eq!(
+            (s.id.as_deref(), s.backend.as_deref(), s.status, s.cursor),
+            (Some("s1"), Some("claude"), Status::Usable, 7)
+        );
+        let before = s.clone();
+        k.turn(r#"{"state":"running","since":1}"#);
+        sync(&mut k, &mut s, "[]", "/c");
+        assert_eq!((s, k.starts.len()), (before, 1), "usable is not refreshed again");
+    }
+
+    #[test]
+    fn s176_1_ac3_a_refused_start_fails_with_the_kernels_words() {
+        let mut k = Fake::claude(DONE);
+        k.start = Some(Err(KernelError::Other("busy".into())));
+        let mut s = started();
+        sync(&mut k, &mut s, "[]", "/c");
+        assert_eq!(s.status, Status::Failed);
+        assert_eq!(s.reason.as_deref(), Some("The kernel refused the start: busy."));
+        assert_eq!(s.id, None);
+    }
+
+    #[test]
+    fn s176_1_ac3_the_turn_maps_to_a_status() {
+        let cases = [
+            (r#"{"state":"running","since":1}"#, Status::Running),
+            (r#"{"state":"paused","until":5}"#, Status::Running),
+            (r#"{"state":"waiting","asks":["a1","a2"]}"#, Status::Waiting),
+            (DONE, Status::Usable),
+            (r#"{"state":"idle","stop":{"kind":"interrupted"}}"#, Status::Stopped),
+            (r#"{"state":"idle","stop":{"kind":"stopped","limit":"max-turns"}}"#, Status::Stopped),
+            (r#"{"state":"idle","stop":{"kind":"failed","error":"provider-ended"}}"#, Status::Failed),
+            (r#"{"state":"unknown"}"#, Status::Lost),
+            (r#"{"state":"resume-lost"}"#, Status::Lost),
+        ];
+        for (text, status) in cases {
+            assert_eq!(turn(text).map(|t| t.0), Some(status), "{text}");
+        }
+        assert_eq!(
+            turn(r#"{"state":"waiting","asks":["a1","a2"]}"#).unwrap().1,
+            ["a1", "a2"]
+        );
+        for bad in ["", "{", "[]", r#"{"state":"sleeping"}"#, r#"{"state":"idle","stop":{}}"#] {
+            assert_eq!(turn(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn s176_1_ac3_a_denied_folder_consent_is_named() {
+        let t = turn(
+            r#"{"state":"idle","stop":{"kind":"failed","error":"consent-refused(workspace:/c)"}}"#,
+        )
+        .unwrap();
+        assert_eq!(t.0, Status::Failed);
+        assert!(t.2.unwrap().starts_with("The folder consent was denied"));
+        let pending =
+            turn(r#"{"state":"running","since":1,"activity":{"kind":"consent","what":"folder /c"}}"#)
+                .unwrap();
+        assert!(pending.2.unwrap().contains("folder /c"));
+    }
+
+    #[test]
+    fn s176_1_ac3_a_session_gone_from_the_list_is_lost_and_another_backend_fails() {
+        let mut k = Fake::claude(DONE);
+        let mut s = started();
+        s.id = Some("s9".into());
+        s.status = Status::Running;
+        s.cursor = 3;
+        sync(&mut k, &mut s, "[]", "/c");
+        assert_eq!(s.status, Status::Lost);
+        assert_eq!(
+            s.reason.as_deref(),
+            Some("The kernel no longer knows session s9 (last transcript index 3).")
+        );
+        let mut s = started();
+        k.sessions[0].backend = "openai".into();
+        sync(&mut k, &mut s, "[]", "/c");
+        assert_eq!(s.status, Status::Failed);
+        assert_eq!(s.backend.as_deref(), Some("openai"));
+    }
+
+    #[test]
+    fn s176_1_ac4_the_brief_names_the_snapshot_and_checkout() {
+        let s: Snapshot = crate::snapshot::parse(&format!(
+            r#"{{"version":1,"project":"https://github.com/a/b","slice":"S1","plan_revision":"{a}",
+            "base":"{a}","branch":"s","scope":"the scope","acceptance":["one","two"],
+            "decisions":[{{"status":"settled","text":"d"}}]}}"#,
+            a = "a".repeat(40)
+        ))
+        .unwrap();
+        let input: Value = serde_json::from_str(&brief(&s, "/Users/alice/b")).unwrap();
+        assert_eq!(input[0]["type"], "text");
+        let text = input[0]["text"].as_str().unwrap();
+        assert!(!text.trim_start().starts_with('/'));
+        for part in [
+            "slice S1",
+            "https://github.com/a/b",
+            "/Users/alice/b",
+            &"a".repeat(40),
+            "branch s",
+            "the scope",
+            "1. one",
+            "2. two",
+            "1. d",
+        ] {
+            assert!(text.contains(part), "{part}");
+        }
+    }
+
+    #[test]
+    fn s176_1_ac11_unreadable_kernel_answers_fail_and_reasons_are_cut() {
+        let mut k = Fake::claude(DONE);
+        k.start = Some(Ok("s".repeat(65)));
+        let mut s = started();
+        sync(&mut k, &mut s, "[]", "/c");
+        assert_eq!((s.status, s.id.clone()), (Status::Failed, None));
+        let many: Vec<String> = (0..65).map(|i| format!("a{i}")).collect();
+        let text = json!({"state":"waiting","asks":many}).to_string();
+        assert_eq!(turn(&text), None);
+        let long = json!({"state":"waiting","asks":["a".repeat(257)]}).to_string();
+        assert_eq!(turn(&long), None);
+        let mut k = Fake::claude(DONE);
+        k.sessions[0].backend = "b".repeat(65);
+        let mut s = started();
+        sync(&mut k, &mut s, "[]", "/c");
+        assert_eq!((s.status, s.backend.clone()), (Status::Failed, None));
+        let huge = json!({"state":"idle","stop":{"kind":"failed","error":"é".repeat(2000)}});
+        let mut k = Fake::claude(&huge.to_string());
+        let mut s = started();
+        sync(&mut k, &mut s, "[]", "/c");
+        let reason = s.reason.unwrap();
+        assert!(reason.len() <= REASON + "…".len(), "{}", reason.len());
+    }
+}

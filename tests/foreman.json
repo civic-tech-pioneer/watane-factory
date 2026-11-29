@@ -176,7 +176,9 @@
   {
    "call": "foreman.start-implementer",
    "args": {
-    "id": "run-1"
+    "id": "run-1",
+    "step": 0,
+    "profile": "impl"
    },
    "returns": {
     "err": {
@@ -188,19 +190,23 @@
   {
    "call": "foreman.start-implementer",
    "args": {
-    "id": "run-2"
+    "id": "run-2",
+    "step": 0,
+    "profile": "impl"
    },
    "returns": {
     "err": {
-     "code": "not-yet",
-     "message": "Starting an implementer session is not available yet (slice JF1-2b)."
+     "code": "no-checkout",
+     "message": "Confirm the dedicated checkout before an implementer attempt."
     }
    }
   },
   {
    "call": "foreman.start-implementer",
    "args": {
-    "id": "run-7"
+    "id": "run-7",
+    "step": 0,
+    "profile": "impl"
    },
    "returns": {
     "err": {
