@@ -222,8 +222,8 @@ As built in JF1-2b (S176):
   session id yet), `running`, `waiting` (a tool ask is open), `usable`
   (the turn completed), `stopped` (interrupted, stopped at a limit, or by
   Alice), `failed`, `lost`. Starting, running and waiting are *live*. A
-  record of S173 or S174 has no `session`. Review attempts have none until
-  JF1-3b.
+  record of S173 or S174 has no `session`. Review attempts have one from
+  JF1-3b (below).
 - **Start, in two calls.** `implementer-profiles` lists the kernel's
   `profiles()` with backend `claude`, in its order: the profiles this mod
   may use (harness 9.1). `start-implementer(id, step, profile)` checks, after
@@ -283,7 +283,9 @@ As built in JF1-3a (S174):
   and Ready for Alice. The identical active bundle changes nothing; any
   other is the next revision and puts the run at Checking with no active
   review, which stops the review attempt on the older revision.
-- **Stand-in review.** Until JF1-3b there is no review session.
+- **Stand-in review.** Gone in JF1-3b (S186): a review attempt is a kernel
+  session (below); an S174 record's stand-in attempt still loads, and its
+  verdict can no longer be confirmed. Until then there was no review session.
   `stand-in-review` records a review attempt (`role` `reviewer`, backend
   `stand-in`, `evidence` the active revision), makes it the run's
   `active_review` (the latest attempt on the current revision, the
@@ -328,6 +330,54 @@ As built in JF1-3a (S174):
   `dispatch/<number>/result`: `run` and a copy of its `receipt`. The page
   offers the merged runs of the snapshot's slice and shows the snapshot
   done with its receipt.
+
+As built in JF1-3b (S186):
+
+- **Review session.** A review attempt has `backend` `openai`, its expected
+  backend, the `session` of an implementer attempt (above) and `excerpts`.
+  `reviewer-profiles` lists the kernel's `profiles()` with backend `openai`,
+  in its order. `start-review(id, step, profile)` works from Checking,
+  Reviewing and Ready and checks, after the guard of every action: an active
+  revision (`no-evidence`) that is passing (`not-passing`), the active review
+  not live (`unreconciled`), the profile among the listed ones (`no-profile`;
+  with none, the message says where Alice allows a tool-free OpenAI profile
+  with a model), the kernel's `check(profile, "{}")` (`refused`), then the
+  serialized input at most 262,144 bytes (`too-large`: nothing is cut or sent,
+  and Alice records a smaller slice or evidence package). It stores the exact
+  input under `run/<n>/review-input/<attempt>`, adds the attempt with status
+  starting and key `<run id>/attempt-<n>`, makes it `active_review` and puts
+  the run at Reviewing; it sends nothing. `review-input(id, attempt)` returns
+  that input. The input is one ACP text block: the snapshot's project, slice,
+  base, branch, scope, numbered criteria and decisions, the PR observation of
+  the revision (repository, number, target, source branch and repository,
+  head, time), each check or Alice's confirmed empty set, the whole diff, and
+  the request for a verdict and findings. It holds no checkout path.
+- **Sync.** `sync-review` at Reviewing sends the pending start, `start(key,
+  profile, "{}", input)` with no folder, then each unsent excerpt in order,
+  `say(session, "<run id>/attempt-<n>/excerpt-<k>", input)` (an error keeps it
+  unsent with the kernel's words, and sends no later one), then refreshes the
+  session as `sync-implementer` does, expecting backend `openai` and no
+  workspace (another backend or a workspace: failed). The reviewer holds no
+  owner stream, so the kernel denies any tool ask it makes (`by: kernel`,
+  harness 9.4); a waiting reviewer is named as asking for a tool its profile
+  should not have.
+- **Excerpts.** `add-excerpt(id, step, attempt, head, text)` on the active
+  review (`superseded` otherwise), whose session has an id and is live or
+  usable (`no-session`): `head` is the attempt's revision head, compared in
+  lowercase; `text` nonempty; at most 16 per attempt (`invalid-field`); the
+  serialized `say` input at most 262,144 bytes (`too-large`). It stores
+  `{head, text, sent: false}` and sends nothing.
+- **Stop and supersession.** `stop-review` cancels a running or waiting
+  review session (stopped, "Stopped by Alice."). A new evidence revision
+  cancels a live review session (stopped, "Superseded by evidence revision
+  <r>.") and is refused `unreconciled` while the review's start is not
+  reconciled; abandon is refused `unreconciled` while either active session is
+  live.
+- **Confirming.** `confirm-review` also needs the active review's session
+  usable, on backend `openai`, with every excerpt sent (`not-usable`), checked
+  after `superseded` and before the transcription. Alice reads the reply in
+  the transcript (`transcript`, by index) and transcribes it; the mod does not
+  parse it. A late reply stays with its attempt and revision.
 
 ## 2. Use the agent layer as written
 
@@ -402,6 +452,16 @@ host denies every tool ask and Foreman shows none. In JF1, the profile Alice aut
 decision of 2026-11-29: no shell path yet), so the implementer edits but
 does not run tests.
 
+As built in JF1-3b (S186): the reviewer uses `profiles`, `check`, `start`
+(no folder), `say` (Alice's excerpts), `list` (actual backend `openai`, no
+workspace), `read` and `cancel`. It does not `attach`: with no owner stream,
+the kernel denies every tool ask of the session (harness §9.4, `by:
+kernel`), which is the narrower outcome for a reviewer that has no tools. The
+mod cannot read a profile's tools (`profiles` lists names, backends and
+models), so the tool-free reach is the profile Alice allows (§5, factory
+profiles), and the page names it. An OpenAI profile needs a `model`
+(harness §9.2). The real run needs Alice's OpenAI sign-in on her host.
+
 The kernel and providers own the host calls under host §19 and
 agentic-harness §2.1. The current unchecked Claude provider calls only
 `claude-code.start` (harness §10). The host specifies
@@ -455,8 +515,8 @@ treats untrusted input:
 | The mod's grants: each import of the world asks Alice for one; JF1-1 imports only `watane:host/state`, JF1-2b adds `mods:agent/sessions` (the agent kernel; its sessions start under the profiles Alice allows the mod, §2) and `watane:host/streams` with the export `watane:host/stream-sink` (the kernel's owner stream, §2; no grant) | `wit/world.wit`, `wit/deps/`, `deps.json`, `logic/src/lib.rs` (the `stream-sink` export) |
 | No network reach: no `[http]` hosts; the `repository` claim | `mod.toml` |
 | Pasted snapshot text is input data: it is bounded and checked before anything is stored, and cannot widen a run (§1.1) | `logic/src/snapshot.rs` |
-| The agent kernel's answers are input data: profiles, refusals, session ids, backends, turn JSON and transcript entries are bounded before anything is stored (a session id and a backend at most 64 bytes, at most 64 asks of at most 256 bytes, a reason cut at 1,000 bytes; otherwise an unreadable session id fails the start, and an unreadable backend or turn of a known session keeps it live and unreconciled), and none can change a run's checkout, profile or request key; transcript entries are only passed to the page (§1.2, JF1-2b) | `logic/src/session.rs` |
-| Alice's evidence is input data: it is bounded and checked before anything is stored, and cannot name a repository or source branch other than the snapshot's, nor a merge receipt for another PR or head than the approved one (§1.2, §3). Each call is bounded; the run's cumulative growth from repeated authorized actions (evidence revisions, attempts, reviews) is not (accepted at JF1-2a's review, #19) | `logic/src/evidence.rs` |
+| The agent kernel's answers are input data: profiles, refusals, session ids, backends, turn JSON and transcript entries are bounded before anything is stored, for the implementer's and the reviewer's sessions alike (JF1-3b) (a session id and a backend at most 64 bytes, at most 64 asks of at most 256 bytes, a reason cut at 1,000 bytes; otherwise an unreadable session id fails the start, and an unreadable backend or turn of a known session keeps it live and unreconciled), and none can change a run's checkout, profile or request key; transcript entries are only passed to the page (§1.2, JF1-2b) | `logic/src/session.rs` |
+| Alice's evidence is input data: it is bounded and checked before anything is stored, and cannot name a repository or source branch other than the snapshot's, nor a merge receipt for another PR or head than the approved one, nor a review excerpt for another head than the reviewed one (§1.2, §3; excerpts from JF1-3b). Each call is bounded; the run's cumulative growth from repeated authorized actions (evidence revisions, attempts, reviews) is not (accepted at JF1-2a's review, #19) | `logic/src/evidence.rs` |
 | Accepted risk: the kernel's owner-scoped `list` is paged at most 16 pages of 64, so a session beyond its first 1,024 entries reads as lost, which lets a new attempt start beside it; it needs an unusually large session history (accepted at S176's review r1, #28) | `logic/src/lib.rs` (`find`) |
 
 W39 and the confirmation floor apply. Ordinary mod grants and
@@ -509,7 +569,7 @@ human's veto. The table records what remains open.
 | C · N5, implementer shell | The Claude shell option needs a shell-capable provider path to `claude-code-shell.start`, the `claude-code-shell` grant on the provider mod, and a human decision on V27. V27 found that allowlisted names can resolve to local addresses (harness §§4.2, 14, 16). With shell network closed, Alice may have to prefetch dependencies or run checks herself. `codex app-server` would be a third native process kind and needs a host contract and implementation for account, protocol, grants, sandbox and recovery. A file-tools-only Claude implementer could use the current `claude-code` provider without waiting for an N5 shell choice or V27. It would still need factory profiles and the E/F sequence, and could edit files but could not run or iterate on tests itself. | Compare the harness's Claude shell recommendation with the smaller file-tools-only option when selecting the first real slice. Leave the provider path, provider grant and V27 prerequisites open. |
 | C · E/F sequencing | Harness §17 orders E before F. [Harness PLAN, Done (S127)](https://github.com/civic-tech-pioneer/agentic-harness/blob/5082f2095c3167a6fc71d8bfba73973549b6fa18/factory/PLAN.md#done) records E complete ([PR #56](https://github.com/civic-tech-pioneer/agentic-harness/pull/56), merged 2026-11-26). | Keep that sequence. JF1 session work still waits for F's factory profiles. |
 | C · Update and authority | Propose source changes, then have Alice review, merge, publish or select the release, and install through the ordinary path. This costs explicit actions and works with existing controls. A richer update proposal could use the normal manager request path where available, but needs a separate authority review. Unattended activation or widening would change the confirmation boundary. Door H changes this row: the pages are released together, so an update changes both, and one candidate's grants cover both pages. | Use ordinary updates with explicit human control. Defer any manager grant. Keep an old release available through normal package mechanisms where possible. |
-| C · V7 statements and sequencing | Local notes and GitHub evidence suffice to exercise the draft journey but carry GitHub's trust and availability assumptions. Portable signed statements would let another person verify the slice intent and scope, reviewer verdict at a head, owner merge decision, and release provenance and requested authority against a chosen signer. This requires decisions about signers, visibility, subject identity, supersession and withdrawal. Requiring all statements first delays the real journey but avoids a migration from local evidence. | Agree which statements step 6 requires before building, and whether a supervised GitHub-backed first cut can precede them under VISION. Prefer explicit subject and revision identities and signatures made by people through approved controls. Until the human agrees, the V7 dependency stands. Never publish transcripts or credentials as statements by default. |
+| C · V7 statements and sequencing | Local notes and GitHub evidence suffice to exercise the draft journey but carry GitHub's trust and availability assumptions. Portable signed statements would let another person verify the slice intent and scope, reviewer verdict at a head, owner merge decision, and release provenance and requested authority against a chosen signer. This requires decisions about signers, visibility, subject identity, supersession and withdrawal. Requiring all statements first delays the real journey but avoids a migration from local evidence. | **Answered 2026-11-29 by the human for JF1-3: (a), spec-change.** A supervised first cut on GitHub evidence precedes the V7 statements: Alice carries the PR, head, checks and review by hand, and her merge is a local receipt bound to the head (§1.2). The signed statements (slice intent and scope, reviewer verdict at a head, owner merge decision, release provenance and requested authority) come in a later slice, before JF2 completes step 6; their signers, visibility, subject identity, supersession and withdrawal stay open. JF1-3 signs and publishes no statement. Prefer explicit subject and revision identities and signatures made by people through approved controls. Never publish transcripts or credentials as statements by default. Undo: a migration of the local receipts to statements. |
 
 The V7 here is watane's vision goal. The harness's stage E probe also
 called V7 measures judge latency and remains a separate prerequisite
