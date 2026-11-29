@@ -1,7 +1,9 @@
-//! The implementer session through the agent kernel, `mods:agent@0.1.0/sessions` (TECHNICAL 1.2,
-//! 2): the kernel as the logic uses it, the brief sent as the session's first input, and the
-//! kernel's answers read as input data, bounded before anything is stored (TECHNICAL 4).
+//! The implementer and review sessions through the agent kernel, `mods:agent@0.1.0/sessions`
+//! (TECHNICAL 1.2, 2): the kernel as the logic uses it, the brief and the review input sent as a
+//! session's first input, and the kernel's answers read as input data, bounded before anything is
+//! stored (TECHNICAL 4).
 
+use crate::evidence::{Evidence, Outcome};
 use crate::snapshot::Snapshot;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -26,6 +28,8 @@ pub struct Refusal {
 pub struct SessionInfo {
     pub id: String,
     pub backend: String,
+    /// The session's workspace folder, if it has one; a reviewer has none.
+    pub workspace: Option<String>,
     pub turn: String,
 }
 
@@ -48,6 +52,14 @@ pub enum KernelError {
 pub trait Kernel {
     fn profiles(&self) -> Vec<ProfileInfo>;
     fn check(&self, profile: &str, overlay: &str) -> Vec<Refusal>;
+    /// A session without a folder: the reviewer's (TECHNICAL 2).
+    fn start(
+        &mut self,
+        key: &str,
+        profile: &str,
+        overlay: &str,
+        input: &str,
+    ) -> Result<String, KernelError>;
     fn start_in_folder(
         &mut self,
         key: &str,
@@ -68,6 +80,8 @@ pub trait Kernel {
     ) -> Result<(), KernelError>;
     fn interrupt(&mut self, session: &str) -> Result<(), KernelError>;
     fn cancel(&mut self, session: &str);
+    /// More input for the session under its request key: an excerpt Alice adds to a review.
+    fn say(&mut self, session: &str, key: &str, input: &str) -> Result<u64, KernelError>;
     /// Opens the owner's live stream of the session after index `after` (paging past a `behind`)
     /// and returns its id. While it is open the kernel sends tool asks to the owner; without it
     /// it denies each one `no-owner` (harness 9.6).
@@ -151,6 +165,10 @@ impl Session {
 pub const OVERLAY: &str = "{}";
 /// The backend an implementer runs on (TECHNICAL 2).
 pub const BACKEND: &str = "claude";
+/// The backend a reviewer runs on: the other vendor (TECHNICAL 2).
+pub const REVIEW_BACKEND: &str = "openai";
+/// The longest serialized input of one call (harness 9.3: `too-large(262144)`).
+pub const INPUT_LIMIT: usize = 262_144;
 /// Bounds on the kernel's answers (TECHNICAL 4): a session id (harness 9.3), a backend or profile
 /// name, the open asks of a session (harness 9.3) and an ask id; a reason is cut at `REASON`.
 pub const ID_LIMIT: usize = 64;
@@ -161,10 +179,19 @@ pub const REASON: usize = 1000;
 
 /// The profiles the kernel lets this mod use on the Claude backend, in the kernel's order.
 pub fn claude_profiles(kernel: &impl Kernel) -> Vec<ProfileInfo> {
+    profiles_on(kernel, BACKEND)
+}
+
+/// The profiles the kernel lets this mod use on the OpenAI backend, in the kernel's order.
+pub fn openai_profiles(kernel: &impl Kernel) -> Vec<ProfileInfo> {
+    profiles_on(kernel, REVIEW_BACKEND)
+}
+
+fn profiles_on(kernel: &impl Kernel, backend: &str) -> Vec<ProfileInfo> {
     kernel
         .profiles()
         .into_iter()
-        .filter(|p| p.backend == BACKEND)
+        .filter(|p| p.backend == backend)
         .collect()
 }
 
@@ -187,6 +214,68 @@ pub fn brief(s: &Snapshot, checkout: &str) -> String {
             text.push_str(&format!("{}. {}\n", i + 1, d.text));
         }
     }
+    json!([{"type": "text", "text": text}]).to_string()
+}
+
+/// The reviewer's first input: one ACP text block with the frozen brief, the PR observation, the
+/// diff and the checks of one evidence revision, and the request for a verdict and findings
+/// (TECHNICAL 2). It holds no checkout path, and starts with a letter.
+pub fn review_input(s: &Snapshot, e: &Evidence) -> String {
+    let o = &e.observation;
+    let mut text = format!(
+        "You are the independent reviewer of slice {} of {}, on another vendor than its \
+         implementer. You have no checkout and no tools: review only the evidence below, which \
+         Alice recorded by hand. Do not ask to run anything.\n\n\
+         Base {}, branch {}.\n\nScope:\n{}\n\nAcceptance criteria:\n",
+        s.slice, s.project, s.base, s.branch, s.scope
+    );
+    for (i, a) in s.acceptance.iter().enumerate() {
+        text.push_str(&format!("{}. {a}\n", i + 1));
+    }
+    if !s.decisions.is_empty() {
+        text.push_str("\nDecisions:\n");
+        for (i, d) in s.decisions.iter().enumerate() {
+            text.push_str(&format!("{}. {}\n", i + 1, d.text));
+        }
+    }
+    text.push_str(&format!(
+        "\nEvidence revision {}: PR #{} of {} into {}, from branch {} of {}, at head {} \
+         (observed {}).\n\nRequired checks at that head:\n",
+        e.revision, o.number, o.repository, o.target, o.source, o.source_repository, o.head,
+        o.observed_at
+    ));
+    if e.checks.is_empty() {
+        text.push_str("Alice confirmed that the project requires no checks.\n");
+    }
+    for c in &e.checks {
+        let outcome = match c.outcome {
+            Some(Outcome::Pass) => "pass",
+            Some(Outcome::Fail) => "fail",
+            None => "pending",
+        };
+        text.push_str(&format!(
+            "- {}: {outcome} ({}): {}\n",
+            c.name, c.reference, c.summary
+        ));
+    }
+    text.push_str(&format!(
+        "\nThe diff at head {}:\n\n{}\n\n\
+         Answer with your verdict, approve or request changes, then each finding on its own \
+         line: its location (a file and line, or the whole slice) and its reason. A request for \
+         changes names at least one finding.\n",
+        o.head, e.diff
+    ));
+    blocks(&text)
+}
+
+/// An excerpt Alice adds to a review, as the input of `say`: it names its head and revision.
+pub fn excerpt_input(head: &str, revision: u32, text: &str) -> String {
+    blocks(&format!(
+        "Alice adds an excerpt of head {head} (evidence revision {revision}) to your review:\n\n{text}"
+    ))
+}
+
+fn blocks(text: &str) -> String {
     json!([{"type": "text", "text": text}]).to_string()
 }
 
@@ -242,8 +331,42 @@ fn unclear(s: &mut Session, what: &str) {
 /// live: attached when none is held or the held one ended (`ended`), released once the session is
 /// not live. A session that is not live stays as it is.
 pub fn sync(kernel: &mut impl Kernel, s: &mut Session, brief: &str, folder: &str, ended: bool) {
-    refresh(kernel, s, brief, folder);
+    refresh(kernel, s, &Launch::InFolder { input: brief, folder });
     hold_stream(kernel, s, ended);
+}
+
+/// Sends a review's pending start (`start`, no folder) with its stored key and input, then
+/// refreshes it as `sync` does, expecting the OpenAI backend and no workspace. A reviewer holds no
+/// owner stream, so the kernel denies any tool ask it makes (harness 9.4, `by: kernel`).
+pub fn sync_review(kernel: &mut impl Kernel, s: &mut Session, input: &str) {
+    refresh(kernel, s, &Launch::Review { input });
+}
+
+/// Sends one excerpt with `say` under its key: on success the session is running again; an error
+/// is kept as the reason, and the excerpt stays unsent.
+pub fn say(kernel: &mut impl Kernel, s: &mut Session, key: &str, input: &str) -> bool {
+    let Some(id) = s.id.clone() else { return false };
+    match kernel.say(&id, key, input) {
+        Ok(_) => {
+            set(s, Status::Running, None);
+            true
+        }
+        Err(e) => {
+            s.reason = Some(cut(&format!(
+                "The kernel refused an excerpt: {}. The next sync sends it again.",
+                words(&e)
+            )));
+            false
+        }
+    }
+}
+
+/// How a session is started, and what its kernel record must show.
+enum Launch<'a> {
+    /// The implementer: `start-in-folder`, on Claude.
+    InFolder { input: &'a str, folder: &'a str },
+    /// The reviewer: `start`, on OpenAI, with no workspace.
+    Review { input: &'a str },
 }
 
 /// The owner stream of a live session (harness 9.4, 9.6): without one the kernel denies every tool
@@ -280,9 +403,19 @@ pub fn hold_stream(kernel: &mut impl Kernel, s: &mut Session, ended: bool) {
     }
 }
 
-fn refresh(kernel: &mut impl Kernel, s: &mut Session, brief: &str, folder: &str) {
+fn refresh(kernel: &mut impl Kernel, s: &mut Session, launch: &Launch) {
+    let expected = match launch {
+        Launch::InFolder { .. } => BACKEND,
+        Launch::Review { .. } => REVIEW_BACKEND,
+    };
     if s.status == Status::Starting && s.id.is_none() {
-        match kernel.start_in_folder(&s.key, &s.profile, OVERLAY, brief, folder) {
+        let started = match launch {
+            Launch::InFolder { input, folder } => {
+                kernel.start_in_folder(&s.key, &s.profile, OVERLAY, input, folder)
+            }
+            Launch::Review { input } => kernel.start(&s.key, &s.profile, OVERLAY, input),
+        };
+        match started {
             Ok(id) if !id.is_empty() && id.len() <= ID_LIMIT => {
                 s.id = Some(id);
                 s.status = Status::Running;
@@ -319,13 +452,22 @@ fn refresh(kernel: &mut impl Kernel, s: &mut Session, brief: &str, folder: &str)
                 return unclear(s, "backend");
             }
             s.backend = Some(info.backend.clone());
-            if info.backend != BACKEND {
+            if info.backend != expected {
                 return set(
                     s,
                     Status::Failed,
                     Some(format!(
-                        "Session {id} runs on backend {}, not {BACKEND}.",
+                        "Session {id} runs on backend {}, not {expected}.",
                         info.backend
+                    )),
+                );
+            }
+            if matches!(launch, Launch::Review { .. }) && info.workspace.is_some() {
+                return set(
+                    s,
+                    Status::Failed,
+                    Some(format!(
+                        "Session {id} has a workspace; a reviewer has no checkout."
                     )),
                 );
             }
@@ -455,6 +597,11 @@ pub struct Fake {
     pub sessions: Vec<SessionInfo>,
     pub last: u64,
     pub starts: Vec<(String, String, String, String)>,
+    /// The review starts: key, profile, overlay, input.
+    pub plain: Vec<(String, String, String, String)>,
+    pub review_start: Option<Result<String, KernelError>>,
+    pub says: Vec<(String, String, String)>,
+    pub say: Option<KernelError>,
     pub answers: Vec<(String, String, String, String)>,
     pub interrupts: Vec<String>,
     pub cancels: Vec<String>,
@@ -478,6 +625,7 @@ impl Fake {
             sessions: vec![SessionInfo {
                 id: "s1".into(),
                 backend: "claude".into(),
+                workspace: Some("/c".into()),
                 turn: turn.into(),
             }],
             last: 7,
@@ -487,6 +635,28 @@ impl Fake {
 
     pub fn turn(&mut self, turn: &str) {
         self.sessions[0].turn = turn.into();
+    }
+
+    /// Adds an OpenAI profile `rev`, a review start that gives `r1`, and `r1` with this turn.
+    pub fn with_reviewer(mut self, turn: &str) -> Fake {
+        self.profiles.push(ProfileInfo {
+            name: "rev".into(),
+            backend: "openai".into(),
+            model: Some("gpt".into()),
+        });
+        self.review_start = Some(Ok("r1".into()));
+        self.sessions.push(SessionInfo {
+            id: "r1".into(),
+            backend: "openai".into(),
+            workspace: None,
+            turn: turn.into(),
+        });
+        self
+    }
+
+    /// The session with this id.
+    pub fn session(&mut self, id: &str) -> &mut SessionInfo {
+        self.sessions.iter_mut().find(|s| s.id == id).expect("a session of the fake")
     }
 }
 
@@ -509,6 +679,26 @@ impl Kernel for Fake {
         self.starts
             .push((key.into(), profile.into(), overlay.into(), folder.into()));
         self.start.clone().expect("the fake was given no start")
+    }
+    fn start(
+        &mut self,
+        key: &str,
+        profile: &str,
+        overlay: &str,
+        input: &str,
+    ) -> Result<String, KernelError> {
+        self.plain
+            .push((key.into(), profile.into(), overlay.into(), input.into()));
+        self.review_start
+            .clone()
+            .expect("the fake was given no review start")
+    }
+    fn say(&mut self, session: &str, key: &str, input: &str) -> Result<u64, KernelError> {
+        if let Some(e) = &self.say {
+            return Err(e.clone());
+        }
+        self.says.push((session.into(), key.into(), input.into()));
+        Ok(self.says.len() as u64)
     }
     fn find(&self, session: &str) -> Result<Option<SessionInfo>, KernelError> {
         Ok(self.sessions.iter().find(|s| s.id == session).cloned())

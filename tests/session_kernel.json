@@ -174,7 +174,8 @@
         "status": "starting",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -213,7 +214,8 @@
         "profile": "impl",
         "reason": "The kernel refused the start: busy.",
         "status": "failed"
-       }
+       },
+       "excerpts": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory-S173",

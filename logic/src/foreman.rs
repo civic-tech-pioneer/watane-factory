@@ -1,7 +1,7 @@
 //! The Foreman page's logic: preview and import of a pasted snapshot as a run, and the run's way
 //! through building, checking, review and merge (TECHNICAL 1.1, 1.2), with the implementer's
-//! session through the agent kernel (TECHNICAL 2). State keys: `run/count`, `run/<n>`,
-//! `run/<n>/evidence/<revision>`, `run/<n>/review/<attempt>`.
+//! and review sessions through the agent kernel (TECHNICAL 2). State keys: `run/count`, `run/<n>`,
+//! `run/<n>/evidence/<revision>`, `run/<n>/review/<attempt>`, `run/<n>/review-input/<attempt>`.
 
 use crate::evidence::{self, Evidence, Receipt, Review, Status, Verdict};
 use crate::session::{self, Kernel, Page, Session};
@@ -23,9 +23,10 @@ pub enum State {
     Abandoned,
 }
 
-/// An implementer or review attempt. An implementer attempt has its kernel session (JF1-2b); a
-/// review attempt is a stand-in until JF1-3b and names the evidence revision it was started on; its
-/// confirmed review is its own key. A record of S173 or S174 has no `session`.
+/// An implementer or review attempt, each with its kernel session (JF1-2b, JF1-3b). A review
+/// attempt names the evidence revision it was started on and holds Alice's excerpts; its frozen
+/// input and its confirmed review are keys of their own. A record of S173 or S174 has no
+/// `session`; an S174 review attempt is a stand-in (backend `stand-in`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Attempt {
     pub number: u32,
@@ -35,6 +36,16 @@ pub struct Attempt {
     pub evidence: Option<u32>,
     #[serde(default)]
     pub session: Option<Session>,
+    #[serde(default)]
+    pub excerpts: Vec<Excerpt>,
+}
+
+/// A same-head excerpt Alice adds to a review, sent with `say` by the next sync.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Excerpt {
+    pub head: String,
+    pub text: String,
+    pub sent: bool,
 }
 
 /// A run: its own id, its immutable copy of the snapshot and of the pasted text, and its records.
@@ -211,20 +222,7 @@ pub fn start_implementer(
                 ),
             ));
         }
-        let refusals = kernel.check(profile, session::OVERLAY);
-        if !refusals.is_empty() {
-            return Err(problem(
-                "refused",
-                session::cut(&format!(
-                    "The kernel refuses profile {profile}: {}.",
-                    refusals
-                        .iter()
-                        .map(|r| format!("{}: {}", r.field, r.reason))
-                        .collect::<Vec<_>>()
-                        .join("; ")
-                )),
-            ));
-        }
+        refused(kernel, profile)?;
         let number = run.attempts.len() as u32 + 1;
         run.attempts.push(Attempt {
             number,
@@ -235,11 +233,17 @@ pub fn start_implementer(
                 profile,
                 format!("{}/attempt-{number}", run.id),
             )),
+            excerpts: Vec::new(),
         });
         run.active_attempt = Some(number);
         run.state = State::Building;
         Ok(())
     })
+}
+
+/// The OpenAI profiles the kernel authorizes for this mod: the reviewer's.
+pub fn reviewer_profiles(kernel: &impl Kernel) -> Vec<session::ProfileInfo> {
+    session::openai_profiles(kernel)
 }
 
 /// No Claude profile is authorized: where Alice allows one.
@@ -414,14 +418,15 @@ fn working_session(run: &mut Run) -> Result<&mut Session, Problem> {
     }
 }
 
-/// Refused while the active attempt's start is not reconciled or its session is live.
+/// Refused while the start of the active attempt or the active review is not reconciled, or its
+/// session is live.
 fn reconciled(run: &Run, what: &str) -> Result<(), Problem> {
     let live = run
         .attempts
         .iter()
-        .find(|a| Some(a.number) == run.active_attempt)
-        .and_then(|a| Some((a.number, a.session.as_ref()?)))
-        .filter(|(_, s)| s.status.live());
+        .filter(|a| Some(a.number) == run.active_attempt || Some(a.number) == run.active_review)
+        .filter_map(|a| Some((a.number, a.session.as_ref()?)))
+        .find(|(_, s)| s.status.live());
     match live {
         None => Ok(()),
         Some((n, s)) if s.status == session::Status::Starting => Err(problem(
@@ -497,6 +502,7 @@ pub fn return_to_building(store: &mut impl Store, id: &str, step: u32) -> Result
 /// return to building there is no active bundle, so any evidence is new.
 pub fn record_evidence(
     store: &mut impl Store,
+    kernel: &mut impl Kernel,
     id: &str,
     step: u32,
     input: &evidence::Input,
@@ -514,6 +520,27 @@ pub fn record_evidence(
             return Ok(());
         }
         new.revision = run.evidence_count + 1;
+        // The review of the older revision is superseded: its start must be reconciled first, and
+        // a live session is stopped (TECHNICAL 1.2).
+        let revision = new.revision;
+        if let Some(s) = review_session(run) {
+            if s.status == session::Status::Starting {
+                return Err(problem(
+                    "unreconciled",
+                    format!(
+                        "The start of the active review (key {}) is not reconciled: sync it before \
+                         you record new evidence.",
+                        s.key
+                    ),
+                ));
+            }
+            if s.status.live() {
+                kernel.cancel(s.id.as_deref().expect("a live session past starting has an id"));
+                s.status = session::Status::Stopped;
+                s.reason = Some(format!("Superseded by evidence revision {revision}."));
+                s.asks.clear();
+            }
+        }
         store.put(
             &format!("run/{n}/evidence/{}", new.revision),
             &serde_json::to_vec(&new).expect("evidence always encodes"),
@@ -526,29 +553,256 @@ pub fn record_evidence(
     })
 }
 
-/// The stand-in for the reviewer: a review attempt on the active, passing evidence revision, which
-/// becomes the decision input and puts the run at reviewing. At reviewing or ready it supersedes
-/// the older attempt, so readiness waits for its verdict.
-pub fn stand_in_review(store: &mut impl Store, id: &str, step: u32) -> Result<Run, Problem> {
+/// Starts the independent review of the active, passing evidence revision under an OpenAI profile
+/// Alice picked: it freezes the review input with a new attempt and its request key, makes it the
+/// decision input and puts the run at reviewing; it sends nothing (`sync_review` sends the start).
+/// At reviewing or ready it supersedes the older attempt, so readiness waits for its verdict.
+pub fn start_review(
+    store: &mut impl Store,
+    kernel: &impl Kernel,
+    id: &str,
+    step: u32,
+    profile: &str,
+) -> Result<Run, Problem> {
     act(store, id, step, |store, n, run| {
         in_state(
             run,
             &[State::Checking, State::Reviewing, State::Ready],
             "start a review",
         )?;
-        let revision = passing(store, n, run)?.revision;
+        let evidence = passing(store, n, run)?;
+        reconciled(run, "start a fresh review")?;
+        let profiles = session::openai_profiles(kernel);
+        if profiles.is_empty() {
+            return Err(problem("no-profile", NO_REVIEWER));
+        }
+        if profile.len() > session::NAME_LIMIT || !profiles.iter().any(|p| p.name == profile) {
+            return Err(problem(
+                "no-profile",
+                format!(
+                    "`{}` is not an OpenAI profile authorized for the factory mod; pick one of: {}.",
+                    session::cut(profile),
+                    profiles
+                        .iter()
+                        .map(|p| p.name.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            ));
+        }
+        refused(kernel, profile)?;
+        let input = session::review_input(&run.snapshot, &evidence);
+        if input.len() > session::INPUT_LIMIT {
+            return Err(problem(
+                "too-large",
+                format!(
+                    "The review input of evidence revision {} is {} bytes, over the kernel's \
+                     limit of {} for one call. Nothing was cut or sent: record a smaller slice or \
+                     evidence package you can stand behind.",
+                    evidence.revision,
+                    input.len(),
+                    session::INPUT_LIMIT
+                ),
+            ));
+        }
         let number = run.attempts.len() as u32 + 1;
+        store.put(&format!("run/{n}/review-input/{number}"), input.as_bytes());
         run.attempts.push(Attempt {
             number,
             role: "reviewer".into(),
-            backend: "stand-in".into(),
-            evidence: Some(revision),
-            session: None,
+            backend: session::REVIEW_BACKEND.into(),
+            evidence: Some(evidence.revision),
+            session: Some(Session::new(
+                profile,
+                format!("{}/attempt-{number}", run.id),
+            )),
+            excerpts: Vec::new(),
         });
         run.active_review = Some(number);
         run.state = State::Reviewing;
         Ok(())
     })
+}
+
+/// No OpenAI profile is authorized: where Alice allows one.
+pub const NO_REVIEWER: &str = "No OpenAI profile is authorized for the factory mod: allow a \
+     tool-free OpenAI profile with a model for it in the agent's profile manager, then pick it here.";
+
+/// Refused when the kernel's `check` of the profile, without an overlay, gives refusals.
+fn refused(kernel: &impl Kernel, profile: &str) -> Result<(), Problem> {
+    let refusals = kernel.check(profile, session::OVERLAY);
+    if refusals.is_empty() {
+        return Ok(());
+    }
+    Err(problem(
+        "refused",
+        session::cut(&format!(
+            "The kernel refuses profile {profile}: {}.",
+            refusals
+                .iter()
+                .map(|r| format!("{}: {}", r.field, r.reason))
+                .collect::<Vec<_>>()
+                .join("; ")
+        )),
+    ))
+}
+
+/// Sends the active review's pending start (`start`, no folder, its stored key and frozen input),
+/// then its unsent excerpts (`say`, in order), then records the session's id, actual backend and
+/// status from the kernel.
+pub fn sync_review(
+    store: &mut impl Store,
+    kernel: &mut impl Kernel,
+    id: &str,
+    step: u32,
+) -> Result<Run, Problem> {
+    act(store, id, step, |store, n, run| {
+        in_state(run, &[State::Reviewing], "sync the reviewer")?;
+        let refusal = no_review(run);
+        let number = run.active_review.ok_or_else(|| refusal.clone())?;
+        let input = store
+            .get(&format!("run/{n}/review-input/{number}"))
+            .and_then(|b| String::from_utf8(b).ok())
+            .ok_or_else(|| refusal.clone())?;
+        let run_id = run.id.clone();
+        let Attempt {
+            session,
+            excerpts,
+            evidence,
+            ..
+        } = &mut run.attempts[number as usize - 1];
+        let s = session.as_mut().ok_or(refusal)?;
+        if s.id.is_some() && (s.status.live() || s.status == session::Status::Usable) {
+            for (k, e) in excerpts.iter_mut().enumerate().filter(|(_, e)| !e.sent) {
+                let key = format!("{run_id}/attempt-{number}/excerpt-{}", k + 1);
+                let text = session::excerpt_input(&e.head, evidence.unwrap_or_default(), &e.text);
+                if !session::say(kernel, s, &key, &text) {
+                    break;
+                }
+                e.sent = true;
+            }
+        }
+        session::sync_review(kernel, s, &input);
+        Ok(())
+    })
+}
+
+/// The exact input a review attempt was started with; stores nothing.
+pub fn review_input(store: &impl Store, id: &str, attempt: u32) -> Result<String, Problem> {
+    let (n, run) = find(store, id)?;
+    run.attempts
+        .iter()
+        .find(|a| a.number == attempt && a.session.is_some())
+        .and_then(|_| store.get(&format!("run/{n}/review-input/{attempt}")))
+        .and_then(|b| String::from_utf8(b).ok())
+        .ok_or_else(|| {
+            problem(
+                "no-session",
+                format!("Attempt #{attempt} of {id} has no review session input."),
+            )
+        })
+}
+
+/// Alice adds a same-head excerpt to the active review, checked before anything is stored; the
+/// next sync sends it.
+pub fn add_excerpt(
+    store: &mut impl Store,
+    id: &str,
+    step: u32,
+    attempt: u32,
+    head: &str,
+    text: &str,
+) -> Result<Run, Problem> {
+    act(store, id, step, |store, n, run| {
+        in_state(run, &[State::Reviewing], "add an excerpt")?;
+        if run.active_review != Some(attempt) {
+            return Err(superseded(run, attempt));
+        }
+        let refusal = no_review(run);
+        let a = &run.attempts[attempt as usize - 1];
+        let open = a.session.as_ref().is_some_and(|s| {
+            s.id.is_some() && (s.status.live() || s.status == session::Status::Usable)
+        });
+        if !open {
+            return Err(refusal);
+        }
+        let revision = a.evidence.unwrap_or_default();
+        let at = load_evidence(store, n, revision).ok_or(refusal)?;
+        let head = evidence::check_excerpt(head, text, &at.observation.head, a.excerpts.len())?;
+        let input = session::excerpt_input(&head, revision, text);
+        if input.len() > session::INPUT_LIMIT {
+            return Err(problem(
+                "too-large",
+                format!(
+                    "The excerpt is {} bytes as input, over the kernel's limit of {} for one call: \
+                     add a shorter one.",
+                    input.len(),
+                    session::INPUT_LIMIT
+                ),
+            ));
+        }
+        run.attempts[attempt as usize - 1].excerpts.push(Excerpt {
+            head,
+            text: text.into(),
+            sent: false,
+        });
+        Ok(())
+    })
+}
+
+/// Stops the active review's session (the kernel's `cancel`).
+pub fn stop_review(
+    store: &mut impl Store,
+    kernel: &mut impl Kernel,
+    id: &str,
+    step: u32,
+) -> Result<Run, Problem> {
+    act(store, id, step, |_, _, run| {
+        in_state(run, &[State::Reviewing], "stop the reviewer")?;
+        let refusal = no_review(run);
+        let s = review_session(run)
+            .filter(|s| {
+                s.id.is_some()
+                    && matches!(s.status, session::Status::Running | session::Status::Waiting)
+            })
+            .ok_or(refusal)?;
+        kernel.cancel(s.id.as_deref().expect("a working session has an id"));
+        s.status = session::Status::Stopped;
+        s.reason = Some("Stopped by Alice.".into());
+        s.asks.clear();
+        Ok(())
+    })
+}
+
+/// The active review attempt's session, if it has one.
+fn review_session(run: &mut Run) -> Option<&mut Session> {
+    let active = run.active_review?;
+    run.attempts
+        .iter_mut()
+        .find(|a| a.number == active)?
+        .session
+        .as_mut()
+}
+
+fn no_review(run: &Run) -> Problem {
+    problem(
+        "no-session",
+        format!("{} has no review session to act on.", run.id),
+    )
+}
+
+fn superseded(run: &Run, attempt: u32) -> Problem {
+    problem(
+        "superseded",
+        format!(
+            "Attempt #{attempt} is not the active review of {}{}: its verdict cannot decide this \
+             run.",
+            run.id,
+            run.active_review
+                .map(|a| format!(" (#{a} is)"))
+                .unwrap_or_default()
+        ),
+    )
 }
 
 /// Alice confirms the verdict and findings of the active review attempt, checked before anything
@@ -564,16 +818,7 @@ pub fn confirm_review(
     act(store, id, step, |store, n, run| {
         in_state(run, &[State::Reviewing], "confirm a review")?;
         if run.active_review != Some(attempt) {
-            return Err(problem(
-                "superseded",
-                format!(
-                    "Attempt #{attempt} is not the active review of {id}{}: its verdict cannot \
-                     decide this run.",
-                    run.active_review
-                        .map(|a| format!(" (#{a} is)"))
-                        .unwrap_or_default()
-                ),
-            ));
+            return Err(superseded(run, attempt));
         }
         let revision = run.attempts[attempt as usize - 1].evidence;
         let current = passing(store, n, run)?;
@@ -583,6 +828,7 @@ pub fn confirm_review(
                 format!("Attempt #{attempt} reviewed another evidence revision."),
             ));
         }
+        usable_reply(&run.attempts[attempt as usize - 1])?;
         evidence::check_review(review)?;
         store.put(
             &format!("run/{n}/review/{attempt}"),
@@ -599,6 +845,45 @@ pub fn confirm_review(
         }
         Ok(())
     })
+}
+
+/// A verdict rests only on a usable reply of a review session on the OpenAI backend, with every
+/// excerpt Alice added sent (TECHNICAL 1.2: a pending operation or unusable response cannot make a
+/// run ready).
+fn usable_reply(a: &Attempt) -> Result<(), Problem> {
+    let n = a.number;
+    let Some(s) = &a.session else {
+        return Err(problem(
+            "not-usable",
+            format!("Review attempt #{n} has no review session: start a fresh review."),
+        ));
+    };
+    if s.status != session::Status::Usable {
+        return Err(problem(
+            "not-usable",
+            format!(
+                "Review attempt #{n} is {}: confirm its verdict once its reply is usable.",
+                s.status.word()
+            ),
+        ));
+    }
+    if s.backend.as_deref() != Some(session::REVIEW_BACKEND) {
+        return Err(problem(
+            "not-usable",
+            format!(
+                "Review attempt #{n} ran on backend {}, not {}.",
+                s.backend.as_deref().unwrap_or("unknown"),
+                session::REVIEW_BACKEND
+            ),
+        ));
+    }
+    if a.excerpts.iter().any(|e| !e.sent) {
+        return Err(problem(
+            "not-usable",
+            format!("Review attempt #{n} has an excerpt not sent yet: sync it, then read the reply."),
+        ));
+    }
+    Ok(())
 }
 
 /// At ready for Alice: her receipt of the merge of the approved PR and head. The run is merged,
@@ -696,11 +981,10 @@ pub fn reason(run: &Run, active: Option<&Evidence>) -> Option<String> {
                 ))
             }),
         },
-        State::Reviewing => Some(format!(
-            "Read the response of review attempt #{}, then enter and confirm its verdict and \
-             findings.",
-            run.active_review.unwrap_or_default()
-        )),
+        State::Reviewing => run
+            .active_review
+            .and_then(|n| run.attempts.get(n as usize - 1))
+            .map(|a| reviewing(a, active)),
         State::Ready => active.map(|e| {
             let o = &e.observation;
             format!(
@@ -710,6 +994,53 @@ pub fn reason(run: &Run, active: Option<&Evidence>) -> Option<String> {
             )
         }),
         _ => None,
+    }
+}
+
+/// Why a reviewing run waits, by its active review's status; `active` is the revision it reviews.
+fn reviewing(a: &Attempt, active: Option<&Evidence>) -> String {
+    use session::Status::*;
+    let n = a.number;
+    let Some(s) = &a.session else {
+        return format!("Review attempt #{n} is a stand-in without a session: start a fresh review.");
+    };
+    let at = match active {
+        Some(e) => format!("evidence revision {}, head {}", e.revision, e.observation.head),
+        None => format!("evidence revision {}", a.evidence.unwrap_or_default()),
+    };
+    let cause = s
+        .reason
+        .as_deref()
+        .map(|r| format!(" {r}"))
+        .unwrap_or_default();
+    let id = s.id.as_deref().unwrap_or("none");
+    match s.status {
+        Starting => format!(
+            "The start of review attempt #{n} (key {}) is not reconciled: sync it.",
+            s.key
+        ),
+        Running => format!("Review attempt #{n} is working on {at}.{cause}"),
+        Waiting => format!(
+            "Review attempt #{n} asks for a tool, which its profile should not have: stop it and \
+             pick a tool-free profile."
+        ),
+        Usable if a.excerpts.iter().any(|e| !e.sent) => {
+            format!("Review attempt #{n} has an excerpt not sent yet: sync it.{cause}")
+        }
+        Usable => format!(
+            "Read the reply of review attempt #{n} on {at} in its transcript, then enter and \
+             confirm its verdict and findings."
+        ),
+        Stopped | Failed | Lost => format!(
+            "Review attempt #{n} {}:{cause} Session {id}, last transcript index {}, {at}. Start a \
+             fresh review, or record new evidence.",
+            match s.status {
+                Stopped => "stopped",
+                Failed => "failed",
+                _ => "is lost",
+            },
+            s.cursor
+        ),
     }
 }
 
@@ -829,6 +1160,15 @@ pub fn usable_attempt(store: &mut impl Store, id: &str, step: u32) -> Run {
     let mut kernel = session::Fake::claude(session::DONE);
     start_implementer(store, &kernel, id, step, "impl").unwrap();
     sync_implementer(store, &mut kernel, id, step + 1).unwrap()
+}
+
+/// For tests: a review attempt under the fake's OpenAI profile `rev`, started at `step` and synced
+/// to a usable reply at `step + 1`; the run is then at `step + 2`.
+#[cfg(test)]
+pub fn usable_review(store: &mut impl Store, id: &str, step: u32) -> Run {
+    let mut kernel = session::Fake::claude(session::DONE).with_reviewer(session::DONE);
+    start_review(store, &kernel, id, step, "rev").unwrap();
+    sync_review(store, &mut kernel, id, step + 1).unwrap()
 }
 
 #[cfg(test)]
@@ -971,6 +1311,7 @@ mod tests {
                 role: "implementer".into(),
                 backend: "claude".into(),
                 evidence: None,
+                excerpts: vec![],
                 session: Some(Session::new("impl", "run-1/attempt-1".into())),
             }]
         );
@@ -1323,7 +1664,7 @@ mod tests {
     fn s173_2_ac2_ac3_revisions_are_numbered_kept_and_deduplicated() {
         let mut store = Memory::default();
         let id = at_checking(&mut store);
-        let one = record_evidence(&mut store, &id, 4, &input('c')).unwrap();
+        let one = record_evidence(&mut store, &mut Fake::default(), &id, 4, &input('c')).unwrap();
         assert_eq!((one.state, one.step, one.active_evidence), (State::Checking, 5, Some(1)));
         assert_eq!(
             reason(&one, evidence_of(&store, &one).first()).as_deref(),
@@ -1331,11 +1672,11 @@ mod tests {
         );
         let mut later = input('c');
         later.observation.observed_at = "t2".into();
-        let same = record_evidence(&mut store, &id, 5, &later).unwrap();
+        let same = record_evidence(&mut store, &mut Fake::default(), &id, 5, &later).unwrap();
         assert_eq!(same, one);
         assert_eq!(evidence_of(&store, &same).len(), 1);
         assert_eq!(evidence_of(&store, &same)[0].observation.observed_at, "t1");
-        let two = record_evidence(&mut store, &id, 5, &input('d')).unwrap();
+        let two = record_evidence(&mut store, &mut Fake::default(), &id, 5, &input('d')).unwrap();
         assert_eq!((two.step, two.active_evidence), (6, Some(2)));
         let all = evidence_of(&store, &two);
         assert_eq!(all.iter().map(|e| e.revision).collect::<Vec<_>>(), vec![2, 1]);
@@ -1344,11 +1685,11 @@ mod tests {
         return_to_building(&mut store, &id, 6).unwrap();
         usable_attempt(&mut store, &id, 7);
         advance_to_checking(&mut store, &id, 9).unwrap();
-        let three = record_evidence(&mut store, &id, 10, &input('d')).unwrap();
+        let three = record_evidence(&mut store, &mut Fake::default(), &id, 10, &input('d')).unwrap();
         assert_eq!(three.active_evidence, Some(3));
         let mut changed = input('d');
         changed.observation.number = 4;
-        let fixed = record_evidence(&mut store, &id, 11, &changed).unwrap_err();
+        let fixed = record_evidence(&mut store, &mut Fake::default(), &id, 11, &changed).unwrap_err();
         assert_eq!(fixed.code, "fixed");
         let done = abandon(&mut store, &id, 11).unwrap();
         assert_eq!(evidence_of(&store, &done).len(), 3);
@@ -1359,21 +1700,21 @@ mod tests {
         let mut store = Memory::default();
         let id = settled_run(&mut store);
         assert_eq!(
-            record_evidence(&mut store, &id, 0, &input('c')).unwrap_err().code,
+            record_evidence(&mut store, &mut Fake::default(), &id, 0, &input('c')).unwrap_err().code,
             "wrong-state"
         );
         let id = at_checking(&mut store);
         let mut bad = input('c');
         bad.observation.head = "c".repeat(7);
         assert_eq!(
-            record_evidence(&mut store, &id, 4, &bad).unwrap_err().code,
+            record_evidence(&mut store, &mut Fake::default(), &id, 4, &bad).unwrap_err().code,
             "invalid-field"
         );
         let run = &runs(&store)[0];
         assert_eq!((run.step, run.evidence_count), (4, 0));
-        record_evidence(&mut store, &id, 4, &input('c')).unwrap();
+        record_evidence(&mut store, &mut Fake::default(), &id, 4, &input('c')).unwrap();
         assert_eq!(
-            record_evidence(&mut store, &id, 4, &input('d')).unwrap_err().code,
+            record_evidence(&mut store, &mut Fake::default(), &id, 4, &input('d')).unwrap_err().code,
             "stale"
         );
         let run = &runs(&store)[0];
@@ -1387,11 +1728,21 @@ mod tests {
         i
     }
 
-    /// A run at reviewing on passing revision 1, its review attempt #2, at step 5.
+    /// The fake kernel with a Claude implementer and an OpenAI reviewer `rev`, both turns completed.
+    fn rk() -> Fake {
+        Fake::claude(DONE).with_reviewer(DONE)
+    }
+
+    /// Starts a review at `step` and syncs it to a usable reply; the run is then at `step + 2`.
+    fn review(store: &mut Memory, id: &str, step: u32) -> Run {
+        usable_review(store, id, step)
+    }
+
+    /// A run at reviewing on passing revision 1, its usable review attempt #2, at step 7.
     fn at_reviewing(store: &mut Memory) -> String {
         let id = at_checking(store);
-        record_evidence(store, &id, 4, &passing_input('c')).unwrap();
-        stand_in_review(store, &id, 5).unwrap();
+        record_evidence(store, &mut rk(), &id, 4, &passing_input('c')).unwrap();
+        review(store, &id, 5);
         id
     }
 
@@ -1415,54 +1766,56 @@ mod tests {
     #[test]
     fn s174_1_ac1_a_review_starts_only_on_passing_active_evidence() {
         let mut store = Memory::default();
+        let k = rk();
         let id = at_checking(&mut store);
-        assert_eq!(stand_in_review(&mut store, &id, 4).unwrap_err().code, "no-evidence");
-        record_evidence(&mut store, &id, 4, &input('c')).unwrap();
-        let failing = stand_in_review(&mut store, &id, 5).unwrap_err();
+        assert_eq!(start_review(&mut store, &k, &id, 4, "rev").unwrap_err().code, "no-evidence");
+        record_evidence(&mut store, &mut rk(), &id, 4, &input('c')).unwrap();
+        let failing = start_review(&mut store, &k, &id, 5, "rev").unwrap_err();
         assert_eq!(
             (failing.code.as_str(), failing.message.as_str()),
             ("not-passing", "Evidence revision 1 is not passing: Check `gate` failed: red.")
         );
-        let run = record_evidence(&mut store, &id, 5, &passing_input('c')).unwrap();
+        let run = record_evidence(&mut store, &mut rk(), &id, 5, &passing_input('c')).unwrap();
         assert_eq!(
             reason(&run, evidence_of(&store, &run).first()).as_deref(),
             Some("Start the review of evidence revision 2.")
         );
-        let run = stand_in_review(&mut store, &id, 6).unwrap();
+        let run = start_review(&mut store, &k, &id, 6, "rev").unwrap();
         assert_eq!((run.state, run.active_review, run.step), (State::Reviewing, Some(2), 7));
         assert_eq!(
             run.attempts[1],
             Attempt {
                 number: 2,
                 role: "reviewer".into(),
-                backend: "stand-in".into(),
+                backend: "openai".into(),
                 evidence: Some(2),
-                session: None,
+                session: Some(Session::new("rev", "run-1/attempt-2".into())),
+                excerpts: vec![],
             }
         );
         assert_eq!(run.active_attempt, Some(1));
         let fresh = settled_run(&mut store);
-        assert_eq!(stand_in_review(&mut store, &fresh, 0).unwrap_err().code, "wrong-state");
+        assert_eq!(start_review(&mut store, &k, &fresh, 0, "rev").unwrap_err().code, "wrong-state");
     }
 
     #[test]
     fn s174_1_ac2_an_approval_makes_the_run_ready() {
         let mut store = Memory::default();
         let id = at_reviewing(&mut store);
-        let wrong = confirm_review(&mut store, &id, 6, 1, &approve()).unwrap_err();
+        let wrong = confirm_review(&mut store, &id, 7, 1, &approve()).unwrap_err();
         assert_eq!(wrong.code, "superseded");
         assert_eq!(
             wrong.message,
             "Attempt #1 is not the active review of run-1 (#2 is): its verdict cannot decide this run."
         );
-        let run = confirm_review(&mut store, &id, 6, 2, &approve()).unwrap();
-        assert_eq!((run.state, run.step, run.active_review), (State::Ready, 7, Some(2)));
+        let run = confirm_review(&mut store, &id, 7, 2, &approve()).unwrap();
+        assert_eq!((run.state, run.step, run.active_review), (State::Ready, 8, Some(2)));
         assert_eq!(review_of(&store, &run, 2), Some(approve()));
         assert!(reason(&run, evidence_of(&store, &run).first())
             .unwrap()
             .starts_with(&format!("Ready for Alice: recheck head {} of PR #3", "c".repeat(40))));
         assert_eq!(
-            confirm_review(&mut store, &id, 7, 2, &approve()).unwrap_err().code,
+            confirm_review(&mut store, &id, 8, 2, &approve()).unwrap_err().code,
             "wrong-state"
         );
     }
@@ -1471,16 +1824,16 @@ mod tests {
     fn s174_1_ac2_a_request_for_changes_returns_to_building() {
         let mut store = Memory::default();
         let id = at_reviewing(&mut store);
-        let run = confirm_review(&mut store, &id, 6, 2, &changes()).unwrap();
+        let run = confirm_review(&mut store, &id, 7, 2, &changes()).unwrap();
         assert_eq!(run.state, State::Building);
         assert_eq!(
             (run.active_attempt, run.active_evidence, run.active_review),
             (None, None, None)
         );
         assert_eq!(review_of(&store, &run, 2), Some(changes()));
-        usable_attempt(&mut store, &id, 7);
-        advance_to_checking(&mut store, &id, 9).unwrap();
-        let next = record_evidence(&mut store, &id, 10, &passing_input('c')).unwrap();
+        usable_attempt(&mut store, &id, 8);
+        advance_to_checking(&mut store, &id, 10).unwrap();
+        let next = record_evidence(&mut store, &mut rk(), &id, 11, &passing_input('c')).unwrap();
         assert_eq!(next.active_evidence, Some(2));
         assert_eq!(evidence_of(&store, &next).len(), 2);
         assert_eq!(next.attempts[1].evidence, Some(1));
@@ -1496,11 +1849,11 @@ mod tests {
             findings: vec![],
         };
         assert_eq!(
-            confirm_review(&mut store, &id, 6, 2, &empty).unwrap_err().code,
+            confirm_review(&mut store, &id, 7, 2, &empty).unwrap_err().code,
             "invalid-field"
         );
         let run = runs(&store).remove(0);
-        assert_eq!((run.state, run.step), (State::Reviewing, 6));
+        assert_eq!((run.state, run.step), (State::Reviewing, 7));
         assert_eq!(review_of(&store, &run, 2), None);
     }
 
@@ -1508,20 +1861,20 @@ mod tests {
     fn s174_1_ac4_a_changed_observation_goes_back_to_checking() {
         let mut store = Memory::default();
         let id = at_reviewing(&mut store);
-        let same = record_evidence(&mut store, &id, 6, &passing_input('c')).unwrap();
-        assert_eq!((same.state, same.step), (State::Reviewing, 6));
-        let back = record_evidence(&mut store, &id, 6, &passing_input('d')).unwrap();
+        let same = record_evidence(&mut store, &mut rk(), &id, 7, &passing_input('c')).unwrap();
+        assert_eq!((same.state, same.step), (State::Reviewing, 7));
+        let back = record_evidence(&mut store, &mut rk(), &id, 7, &passing_input('d')).unwrap();
         assert_eq!((back.state, back.active_review, back.active_evidence), (State::Checking, None, Some(2)));
-        // The stopped attempt keeps its revision and can no longer be confirmed.
+        // The attempt keeps its revision and can no longer be confirmed.
         assert_eq!(back.attempts[1].evidence, Some(1));
         assert_eq!(
-            confirm_review(&mut store, &id, 7, 2, &approve()).unwrap_err().code,
+            confirm_review(&mut store, &id, 8, 2, &approve()).unwrap_err().code,
             "wrong-state"
         );
         // From ready too.
-        stand_in_review(&mut store, &id, 7).unwrap();
-        confirm_review(&mut store, &id, 8, 3, &approve()).unwrap();
-        let back = record_evidence(&mut store, &id, 9, &passing_input('e')).unwrap();
+        review(&mut store, &id, 8);
+        confirm_review(&mut store, &id, 10, 3, &approve()).unwrap();
+        let back = record_evidence(&mut store, &mut rk(), &id, 11, &passing_input('e')).unwrap();
         assert_eq!((back.state, back.active_review), (State::Checking, None));
     }
 
@@ -1529,18 +1882,18 @@ mod tests {
     fn s174_1_ac1_a_fresh_review_supersedes_and_removes_readiness() {
         let mut store = Memory::default();
         let id = at_reviewing(&mut store);
-        let again = stand_in_review(&mut store, &id, 6).unwrap();
+        let again = review(&mut store, &id, 7);
         assert_eq!((again.state, again.active_review), (State::Reviewing, Some(3)));
         assert_eq!(
-            confirm_review(&mut store, &id, 7, 2, &approve()).unwrap_err().code,
+            confirm_review(&mut store, &id, 9, 2, &approve()).unwrap_err().code,
             "superseded"
         );
-        confirm_review(&mut store, &id, 7, 3, &approve()).unwrap();
-        let fresh = stand_in_review(&mut store, &id, 8).unwrap();
+        confirm_review(&mut store, &id, 9, 3, &approve()).unwrap();
+        let fresh = review(&mut store, &id, 10);
         assert_eq!((fresh.state, fresh.active_review), (State::Reviewing, Some(4)));
         // A stale page action cannot restore readiness.
         assert_eq!(
-            confirm_review(&mut store, &id, 8, 4, &approve()).unwrap_err().code,
+            confirm_review(&mut store, &id, 11, 4, &approve()).unwrap_err().code,
             "stale"
         );
         assert_eq!(runs(&store)[0].state, State::Reviewing);
@@ -1562,34 +1915,348 @@ mod tests {
         let mut store = Memory::default();
         let id = at_reviewing(&mut store);
         assert_eq!(
-            record_merge(&mut store, &id, 6, &receipt()).unwrap_err().code,
+            record_merge(&mut store, &id, 7, &receipt()).unwrap_err().code,
             "wrong-state"
         );
-        confirm_review(&mut store, &id, 6, 2, &approve()).unwrap();
+        confirm_review(&mut store, &id, 7, 2, &approve()).unwrap();
         let mut other = receipt();
         other.approved_head = "d".repeat(40);
-        let refused = record_merge(&mut store, &id, 7, &other).unwrap_err();
+        let refused = record_merge(&mut store, &id, 8, &other).unwrap_err();
         assert_eq!(refused.code, "invalid-field");
         assert!(refused.message.starts_with("`approved-head` must be the head approved at evidence revision 1"));
         let mut other = receipt();
         other.number = 4;
         assert_eq!(
-            record_merge(&mut store, &id, 7, &other).unwrap_err().message,
+            record_merge(&mut store, &id, 8, &other).unwrap_err().message,
             "`number` must be the approved PR, #3"
         );
         assert_eq!(runs(&store)[0].state, State::Ready);
-        let run = record_merge(&mut store, &id, 7, &receipt()).unwrap();
+        let run = record_merge(&mut store, &id, 8, &receipt()).unwrap();
         assert_eq!(run.state, State::Merged);
         let merge = run.merge.clone().unwrap();
         assert_eq!(merge.repository, "https://github.com/a/b");
         assert_eq!((merge.approved_head, merge.merge_commit), ("c".repeat(40), "f".repeat(40)));
         for code in [
-            abandon(&mut store, &id, 8).unwrap_err(),
-            record_merge(&mut store, &id, 8, &receipt()).unwrap_err(),
-            stand_in_review(&mut store, &id, 8).unwrap_err(),
+            abandon(&mut store, &id, 9).unwrap_err(),
+            record_merge(&mut store, &id, 9, &receipt()).unwrap_err(),
+            start_review(&mut store, &rk(), &id, 9, "rev").unwrap_err(),
         ] {
             assert_eq!((code.code.as_str(), code.message.as_str()), ("terminal", "run-1 is merged"));
         }
         assert_eq!(runs(&store)[0], run);
+    }
+
+    /// A run at checking on passing revision 1 in the checkout `/Users/alice/secret`, at step 5.
+    fn passing_run(store: &mut Memory) -> String {
+        let id = settled_run(store);
+        confirm_checkout(store, &id, 0, "/Users/alice/secret").unwrap();
+        usable_attempt(store, &id, 1);
+        advance_to_checking(store, &id, 3).unwrap();
+        record_evidence(store, &mut rk(), &id, 4, &passing_input('c')).unwrap();
+        id
+    }
+
+    #[test]
+    fn s186_1_ac1_only_openai_profiles_in_the_kernels_order() {
+        let mut k = rk();
+        k.profiles.push(session::ProfileInfo {
+            name: "rev2".into(),
+            backend: "openai".into(),
+            model: None,
+        });
+        let names: Vec<_> = reviewer_profiles(&k).into_iter().map(|p| p.name).collect();
+        assert_eq!(names, ["rev", "rev2"]);
+        assert!(reviewer_profiles(&Fake::claude(DONE)).is_empty());
+    }
+
+    #[test]
+    fn s186_1_ac2_start_review_refusals_store_and_send_nothing() {
+        let mut store = Memory::default();
+        let id = passing_run(&mut store);
+        let none = start_review(&mut store, &Fake::claude(DONE), &id, 5, "rev").unwrap_err();
+        assert_eq!((none.code.as_str(), none.message.as_str()), ("no-profile", NO_REVIEWER));
+        let other = start_review(&mut store, &rk(), &id, 5, "impl").unwrap_err();
+        assert_eq!(other.code, "no-profile");
+        assert!(other.message.contains("pick one of: rev."), "{}", other.message);
+        let mut k = rk();
+        k.refusals = vec![session::Refusal {
+            field: "model".into(),
+            reason: "missing".into(),
+        }];
+        let refused = start_review(&mut store, &k, &id, 5, "rev").unwrap_err();
+        assert_eq!(
+            (refused.code.as_str(), refused.message.as_str()),
+            ("refused", "The kernel refuses profile rev: model: missing.")
+        );
+        assert_eq!(runs(&store)[0].step, 5);
+        assert!(store.get("run/1/review-input/2").is_none());
+        let k = rk();
+        let run = start_review(&mut store, &k, &id, 5, "rev").unwrap();
+        assert!(k.plain.is_empty(), "the start sends nothing");
+        assert_eq!((run.state, run.step, run.active_review), (State::Reviewing, 6, Some(2)));
+        assert_eq!(run.attempts[1].session.as_ref().unwrap().status, S::Starting);
+        assert!(store.get("run/1/review-input/2").is_some());
+        // A fresh review while the start is unreconciled.
+        let busy = start_review(&mut store, &k, &id, 6, "rev").unwrap_err();
+        assert_eq!(busy.code, "unreconciled");
+        assert!(busy.message.contains("run-1/attempt-2"), "{}", busy.message);
+    }
+
+    #[test]
+    fn s186_1_ac2_an_input_over_the_kernels_limit_is_refused_uncut() {
+        let mut store = Memory::default();
+        let id = settled_run(&mut store);
+        confirm_checkout(&mut store, &id, 0, "/c").unwrap();
+        usable_attempt(&mut store, &id, 1);
+        advance_to_checking(&mut store, &id, 3).unwrap();
+        let mut big = passing_input('c');
+        big.diff = "x".repeat(evidence::DIFF_LIMIT);
+        record_evidence(&mut store, &mut rk(), &id, 4, &big).unwrap();
+        let too = start_review(&mut store, &rk(), &id, 5, "rev").unwrap_err();
+        assert_eq!(too.code, "too-large");
+        assert!(too.message.contains("smaller slice or evidence package"), "{}", too.message);
+        assert_eq!(runs(&store)[0].state, State::Checking);
+        assert!(store.get("run/1/review-input/2").is_none());
+    }
+
+    #[test]
+    fn s186_1_ac3_the_review_input_is_the_evidence_without_the_checkout() {
+        let mut store = Memory::default();
+        let id = passing_run(&mut store);
+        start_review(&mut store, &rk(), &id, 5, "rev").unwrap();
+        let text = review_input(&store, &id, 2).unwrap();
+        let blocks: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(blocks.as_array().unwrap().len(), 1);
+        let body = blocks[0]["text"].as_str().unwrap();
+        assert!(body.chars().next().unwrap().is_alphabetic());
+        for part in [
+            "slice S1",
+            "https://github.com/a/b",
+            "Scope:\nx",
+            "1. y",
+            "1. a",
+            "PR #3",
+            "into main",
+            "from branch s",
+            &"c".repeat(40),
+            "Evidence revision 1",
+            "- gate: pass (r): green",
+            "\nd\n",
+            "approve or request changes",
+        ] {
+            assert!(body.contains(part), "{part}: {body}");
+        }
+        assert!(!body.contains("/Users/alice"), "{body}");
+        assert_eq!(review_input(&store, &id, 1).unwrap_err().code, "no-session");
+        assert_eq!(review_input(&store, &id, 9).unwrap_err().code, "no-session");
+        assert_eq!(review_input(&store, "run-9", 2).unwrap_err().code, "no-run");
+    }
+
+    #[test]
+    fn s186_1_ac4_sync_review_starts_without_a_folder_and_holds_no_stream() {
+        let mut store = Memory::default();
+        let id = passing_run(&mut store);
+        let mut k = rk();
+        start_review(&mut store, &k, &id, 5, "rev").unwrap();
+        let input = review_input(&store, &id, 2).unwrap();
+        let run = sync_review(&mut store, &mut k, &id, 6).unwrap();
+        assert_eq!(
+            k.plain,
+            [("run-1/attempt-2".into(), "rev".into(), "{}".into(), input)]
+        );
+        assert!(k.starts.is_empty() && k.attaches.is_empty());
+        let s = run.attempts[1].session.clone().unwrap();
+        assert_eq!(
+            (s.id.as_deref(), s.backend.as_deref(), s.status, s.stream),
+            (Some("r1"), Some("openai"), S::Usable, None)
+        );
+        assert_eq!(run.step, 7);
+        let again = sync_review(&mut store, &mut k, &id, 7).unwrap();
+        assert_eq!((again.step, k.plain.len()), (7, 1), "an unchanged record keeps the step");
+        assert_eq!(sync_review(&mut store, &mut k, "run-1", 6).unwrap_err().code, "stale");
+    }
+
+    #[test]
+    fn s186_1_ac4_another_backend_a_workspace_or_a_refused_start_fail() {
+        for case in 0..3 {
+            let mut store = Memory::default();
+            let id = passing_run(&mut store);
+            let mut k = rk();
+            match case {
+                0 => k.session("r1").backend = "claude".into(),
+                1 => k.session("r1").workspace = Some("/w".into()),
+                _ => k.review_start = Some(Err(session::KernelError::Other("backend (no account)".into()))),
+            }
+            start_review(&mut store, &k, &id, 5, "rev").unwrap();
+            let run = sync_review(&mut store, &mut k, &id, 6).unwrap();
+            let s = run.attempts[1].session.clone().unwrap();
+            assert_eq!(s.status, S::Failed, "{case}");
+            let reason = s.reason.unwrap();
+            let expected = ["runs on backend claude, not openai", "a reviewer has no checkout", "backend (no account)"];
+            assert!(reason.contains(expected[case]), "{reason}");
+            assert_eq!(
+                confirm_review(&mut store, &id, 7, 2, &approve()).unwrap_err().code,
+                "not-usable"
+            );
+            // A failed review can be started afresh.
+            assert!(start_review(&mut store, &rk(), &id, 7, "rev").is_ok());
+        }
+    }
+
+    #[test]
+    fn s186_1_ac5_excerpts_refer_to_the_reviewed_head_and_are_sent_by_sync() {
+        let mut store = Memory::default();
+        let id = passing_run(&mut store);
+        let mut k = rk();
+        start_review(&mut store, &k, &id, 5, "rev").unwrap();
+        let head = "c".repeat(40);
+        assert_eq!(
+            add_excerpt(&mut store, &id, 6, 2, &head, "x").unwrap_err().code,
+            "no-session",
+            "not before the start is reconciled"
+        );
+        sync_review(&mut store, &mut k, &id, 6).unwrap();
+        let other = add_excerpt(&mut store, &id, 7, 2, &"d".repeat(40), "x").unwrap_err();
+        assert_eq!(other.code, "invalid-field");
+        assert!(other.message.starts_with("`head` must be the reviewed head"), "{}", other.message);
+        assert_eq!(add_excerpt(&mut store, &id, 7, 2, &head, " ").unwrap_err().code, "invalid-field");
+        assert_eq!(add_excerpt(&mut store, &id, 7, 1, &head, "x").unwrap_err().code, "superseded");
+        let huge = "\u{1}".repeat(session::INPUT_LIMIT / 3);
+        assert_eq!(add_excerpt(&mut store, &id, 7, 2, &head, &huge).unwrap_err().code, "too-large");
+        assert_eq!(runs(&store)[0].step, 7);
+        let run = add_excerpt(&mut store, &id, 7, 2, &"C".repeat(40), "the log line").unwrap();
+        assert_eq!(
+            run.attempts[1].excerpts,
+            [Excerpt { head: head.clone(), text: "the log line".into(), sent: false }]
+        );
+        assert!(k.says.is_empty(), "add-excerpt sends nothing");
+        assert!(reason(&run, evidence_of(&store, &run).first()).unwrap().contains("not sent yet"));
+        assert_eq!(confirm_review(&mut store, &id, 8, 2, &approve()).unwrap_err().code, "not-usable");
+        k.say = Some(session::KernelError::Other("busy".into()));
+        let run = sync_review(&mut store, &mut k, &id, 8).unwrap();
+        assert!(!run.attempts[1].excerpts[0].sent);
+        k.say = None;
+        let run = sync_review(&mut store, &mut k, &id, run.step).unwrap();
+        assert_eq!(k.says.len(), 1);
+        let (session, key, input) = &k.says[0];
+        assert_eq!((session.as_str(), key.as_str()), ("r1", "run-1/attempt-2/excerpt-1"));
+        assert!(input.contains(&head) && input.contains("the log line"), "{input}");
+        assert!(run.attempts[1].excerpts[0].sent);
+        sync_review(&mut store, &mut k, &id, run.step).unwrap();
+        assert_eq!(k.says.len(), 1, "a sent excerpt is not sent again");
+        for _ in 1..evidence::EXCERPTS_LIMIT {
+            let step = runs(&store)[0].step;
+            add_excerpt(&mut store, &id, step, 2, &head, "more").unwrap();
+        }
+        let step = runs(&store)[0].step;
+        let full = add_excerpt(&mut store, &id, step, 2, &head, "more").unwrap_err();
+        assert!(full.message.starts_with("`excerpts`"), "{}", full.message);
+    }
+
+    #[test]
+    fn s186_1_ac6_ac8_stop_supersede_and_abandon() {
+        let mut store = Memory::default();
+        let id = passing_run(&mut store);
+        let running = r#"{"state":"running","since":1}"#;
+        let mut k = Fake::claude(DONE).with_reviewer(running);
+        start_review(&mut store, &k, &id, 5, "rev").unwrap();
+        // An unreconciled start blocks new evidence and abandon.
+        let refused = record_evidence(&mut store, &mut k, &id, 6, &passing_input('d')).unwrap_err();
+        assert_eq!(refused.code, "unreconciled");
+        assert_eq!(abandon(&mut store, &id, 6).unwrap_err().code, "unreconciled");
+        assert_eq!(stop_review(&mut store, &mut k, &id, 6).unwrap_err().code, "no-session");
+        let run = sync_review(&mut store, &mut k, &id, 6).unwrap();
+        assert_eq!(run.attempts[1].session.as_ref().unwrap().status, S::Running);
+        assert!(reason(&run, evidence_of(&store, &run).first())
+            .unwrap()
+            .starts_with("Review attempt #2 is working on evidence revision 1, head ccc"));
+        assert_eq!(abandon(&mut store, &id, 7).unwrap_err().code, "unreconciled");
+        assert_eq!(start_review(&mut store, &k, &id, 7, "rev").unwrap_err().code, "unreconciled");
+        // A new revision stops the live review of the older one.
+        let back = record_evidence(&mut store, &mut k, &id, 7, &passing_input('d')).unwrap();
+        assert_eq!(k.cancels, ["r1"]);
+        let s = back.attempts[1].session.clone().unwrap();
+        assert_eq!(
+            (s.status, s.reason.as_deref()),
+            (S::Stopped, Some("Superseded by evidence revision 2."))
+        );
+        assert_eq!((back.state, back.active_review), (State::Checking, None));
+        // Stop from Foreman.
+        start_review(&mut store, &k, &id, 8, "rev").unwrap();
+        sync_review(&mut store, &mut k, &id, 9).unwrap();
+        let stopped = stop_review(&mut store, &mut k, &id, 10).unwrap();
+        let s = stopped.attempts[2].session.clone().unwrap();
+        assert_eq!((s.status, s.reason.as_deref()), (S::Stopped, Some("Stopped by Alice.")));
+        assert_eq!(k.cancels, ["r1", "r1"]);
+        let why = reason(&stopped, evidence_of(&store, &stopped).first()).unwrap();
+        assert!(why.starts_with("Review attempt #3 stopped: Stopped by Alice. Session r1"), "{why}");
+        assert!(why.contains("evidence revision 2, head dddd"), "{why}");
+        assert_eq!(confirm_review(&mut store, &id, 11, 3, &approve()).unwrap_err().code, "not-usable");
+        assert_eq!(abandon(&mut store, &id, 11).unwrap().state, State::Abandoned);
+    }
+
+    #[test]
+    fn s186_1_ac7_ac9_a_verdict_rests_on_a_usable_reply() {
+        let mut store = Memory::default();
+        let id = passing_run(&mut store);
+        let k = rk();
+        start_review(&mut store, &k, &id, 5, "rev").unwrap();
+        let run = runs(&store).remove(0);
+        assert!(reason(&run, None).unwrap().contains("(key run-1/attempt-2) is not reconciled"));
+        let not = confirm_review(&mut store, &id, 6, 2, &approve()).unwrap_err();
+        assert_eq!(
+            (not.code.as_str(), not.message.as_str()),
+            ("not-usable", "Review attempt #2 is starting: confirm its verdict once its reply is usable.")
+        );
+        let mut k = Fake::claude(DONE).with_reviewer(r#"{"state":"waiting","asks":["a1"]}"#);
+        let run = sync_review(&mut store, &mut k, &id, 6).unwrap();
+        assert!(reason(&run, None).unwrap().contains("asks for a tool"));
+        k.session("r1").turn = DONE.into();
+        let run = sync_review(&mut store, &mut k, &id, 7).unwrap();
+        assert!(reason(&run, evidence_of(&store, &run).first())
+            .unwrap()
+            .starts_with("Read the reply of review attempt #2 on evidence revision 1"));
+        assert_eq!(confirm_review(&mut store, &id, 8, 2, &approve()).unwrap().state, State::Ready);
+    }
+
+    #[test]
+    fn s186_1_ac10_kernel_answers_are_bounded() {
+        let mut store = Memory::default();
+        let id = passing_run(&mut store);
+        let mut k = rk();
+        k.review_start = Some(Ok("r".repeat(65)));
+        start_review(&mut store, &k, &id, 5, "rev").unwrap();
+        let run = sync_review(&mut store, &mut k, &id, 6).unwrap();
+        let s = run.attempts[1].session.clone().unwrap();
+        assert_eq!((s.status, s.id), (S::Failed, None));
+        let mut k = rk();
+        k.review_start = Some(Err(session::KernelError::Other("é".repeat(2000))));
+        start_review(&mut store, &k, &id, 7, "rev").unwrap();
+        let run = sync_review(&mut store, &mut k, &id, 8).unwrap();
+        assert!(run.attempts[2].session.clone().unwrap().reason.unwrap().len() <= session::REASON);
+    }
+
+    #[test]
+    fn s186_1_ac11_an_s174_stand_in_review_still_loads() {
+        let mut store = Memory::default();
+        let id = passing_run(&mut store);
+        let mut run = runs(&store).remove(0);
+        let mut v = serde_json::to_value(&run).unwrap();
+        v["attempts"].as_array_mut().unwrap().push(serde_json::json!(
+            {"number": 2, "role": "reviewer", "backend": "stand-in", "evidence": 1}
+        ));
+        v["attempts"][0].as_object_mut().unwrap().remove("excerpts");
+        v["active_review"] = serde_json::json!(2);
+        v["state"] = serde_json::json!("reviewing");
+        store.put("run/1", &serde_json::to_vec(&v).unwrap());
+        run = runs(&store).remove(0);
+        assert_eq!((run.attempts[1].session.clone(), run.attempts[1].excerpts.len()), (None, 0));
+        assert!(reason(&run, None).unwrap().contains("is a stand-in without a session"));
+        assert_eq!(
+            confirm_review(&mut store, &id, run.step, 2, &approve()).unwrap_err().code,
+            "not-usable"
+        );
+        assert_eq!(sync_review(&mut store, &mut rk(), &id, run.step).unwrap_err().code, "no-session");
+        assert!(start_review(&mut store, &rk(), &id, run.step, "rev").is_ok());
     }
 }

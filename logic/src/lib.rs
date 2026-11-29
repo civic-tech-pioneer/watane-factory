@@ -76,6 +76,18 @@ impl session::Kernel for Agent {
             })
             .collect()
     }
+    fn start(
+        &mut self,
+        key: &str,
+        profile: &str,
+        overlay: &str,
+        input: &str,
+    ) -> Result<String, session::KernelError> {
+        ks::start(key, profile, overlay, input).map_err(kernel_error)
+    }
+    fn say(&mut self, id: &str, key: &str, input: &str) -> Result<u64, session::KernelError> {
+        ks::say(id, key, input).map_err(kernel_error)
+    }
     fn start_in_folder(
         &mut self,
         key: &str,
@@ -95,6 +107,7 @@ impl session::Kernel for Agent {
                 return Ok(Some(session::SessionInfo {
                     id: s.id.clone(),
                     backend: s.backend.clone(),
+                    workspace: s.workspace.clone(),
                     turn: s.turn.clone(),
                 }));
             }
@@ -261,8 +274,40 @@ impl wf::Guest for Mod {
         answer(foreman::abandon(&mut Host, &id, step))
     }
 
-    fn stand_in_review(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
-        answer(foreman::stand_in_review(&mut Host, &id, step))
+    fn reviewer_profiles() -> Vec<wf::Profile> {
+        foreman::reviewer_profiles(&Agent)
+            .into_iter()
+            .map(|p| wf::Profile {
+                name: p.name,
+                model: p.model,
+            })
+            .collect()
+    }
+
+    fn start_review(id: String, step: u32, profile: String) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::start_review(&mut Host, &Agent, &id, step, &profile))
+    }
+
+    fn sync_review(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::sync_review(&mut Host, &mut Agent, &id, step))
+    }
+
+    fn review_input(id: String, attempt: u32) -> Result<String, wp::Problem> {
+        foreman::review_input(&Host, &id, attempt).map_err(problem)
+    }
+
+    fn add_excerpt(
+        id: String,
+        step: u32,
+        attempt: u32,
+        head: String,
+        text: String,
+    ) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::add_excerpt(&mut Host, &id, step, attempt, &head, &text))
+    }
+
+    fn stop_review(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::stop_review(&mut Host, &mut Agent, &id, step))
     }
 
     fn confirm_review(
@@ -331,7 +376,7 @@ impl wf::Guest for Mod {
                 .collect(),
             no_required_checks: evidence.no_required_checks,
         };
-        answer(foreman::record_evidence(&mut Host, &id, step, &input))
+        answer(foreman::record_evidence(&mut Host, &mut Agent, &id, step, &input))
     }
 }
 
@@ -455,6 +500,15 @@ fn run_to_wit(r: foreman::Run) -> wf::Run {
                 evidence: a.evidence,
                 review: review.map(review_to_wit),
                 session: a.session.map(session_to_wit),
+                excerpts: a
+                    .excerpts
+                    .into_iter()
+                    .map(|e| wf::Excerpt {
+                        head: e.head,
+                        text: e.text,
+                        sent: e.sent,
+                    })
+                    .collect(),
             })
             .collect(),
         active_attempt: r.active_attempt,

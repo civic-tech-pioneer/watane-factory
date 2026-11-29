@@ -174,7 +174,8 @@
         "status": "starting",
         "asks": [],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -235,7 +236,8 @@
          "a1"
         ],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -299,7 +301,8 @@
          "a1"
         ],
         "reason": null
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -414,7 +417,8 @@
         "status": "stopped",
         "asks": [],
         "reason": "Stopped by Alice."
-       }
+       },
+       "excerpts": []
       }
      ],
      "active-attempt": 1,
@@ -453,7 +457,8 @@
         "profile": "impl",
         "reason": "Stopped by Alice.",
         "status": "stopped"
-       }
+       },
+       "excerpts": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory-S173",

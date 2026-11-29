@@ -6,6 +6,11 @@
      "name": "impl",
      "backend": "claude",
      "model": null
+    },
+    {
+     "name": "rev",
+     "backend": "openai",
+     "model": "gpt"
     }
    ],
    "check": [],
@@ -22,6 +27,15 @@
       "workspace": null,
       "turn": "{\"state\":\"idle\",\"stop\":{\"kind\":\"completed\"}}",
       "updated": 0
+     },
+     {
+      "id": "r1",
+      "title": "",
+      "profile": "rev",
+      "backend": "openai",
+      "workspace": null,
+      "turn": "{\"state\":\"idle\",\"stop\":{\"kind\":\"completed\"}}",
+      "updated": 0
      }
     ]
    },
@@ -33,6 +47,12 @@
    },
    "attach": {
     "ok": "st1"
+   },
+   "start": {
+    "ok": "r1"
+   },
+   "say": {
+    "ok": 1
    }
   }
  },
@@ -190,17 +210,25 @@
    }
   },
   {
-   "call": "foreman.stand-in-review",
+   "call": "foreman.start-review",
    "args": {
     "id": "run-1",
-    "step": 5
+    "step": 5,
+    "profile": "rev"
+   }
+  },
+  {
+   "call": "foreman.sync-review",
+   "args": {
+    "id": "run-1",
+    "step": 6
    }
   },
   {
    "call": "foreman.confirm-review",
    "args": {
     "id": "run-1",
-    "step": 6,
+    "step": 7,
     "attempt": 2,
     "review": {
      "verdict": "approve",
@@ -230,7 +258,7 @@
    "call": "foreman.record-merge",
    "args": {
     "id": "run-1",
-    "step": 7,
+    "step": 8,
     "receipt": {
      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
      "number": 21,
@@ -364,17 +392,25 @@
    }
   },
   {
-   "call": "foreman.stand-in-review",
+   "call": "foreman.start-review",
    "args": {
     "id": "run-2",
-    "step": 5
+    "step": 5,
+    "profile": "rev"
+   }
+  },
+  {
+   "call": "foreman.sync-review",
+   "args": {
+    "id": "run-2",
+    "step": 6
    }
   },
   {
    "call": "foreman.confirm-review",
    "args": {
     "id": "run-2",
-    "step": 6,
+    "step": 7,
     "attempt": 2,
     "review": {
      "verdict": "approve",
@@ -391,7 +427,7 @@
    "call": "foreman.record-merge",
    "args": {
     "id": "run-2",
-    "step": 7,
+    "step": 8,
     "receipt": {
      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
      "number": 21,

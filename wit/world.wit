@@ -58,7 +58,8 @@ interface foreman {
   record finding { location: option<string>, reason: string }
   /// A review's verdict and findings, as Alice transcribed and confirmed them.
   record review { verdict: verdict, findings: list<finding> }
-  /// A Claude profile the agent kernel authorizes for this mod: its stored name and model.
+  /// A profile the agent kernel authorizes for this mod (Claude for the implementer, OpenAI for the
+  /// reviewer): its stored name and model.
   record profile { name: string, model: option<string> }
   /// An implementer session as the foreman last recorded it: `starting` (the start and its key
   /// are stored, its session id is not known: sync it before anything else), `running`, `waiting`
@@ -79,10 +80,13 @@ interface foreman {
     asks: list<string>,
     reason: option<string>,
   }
-  /// An attempt: `role` implementer or reviewer. An implementer attempt runs a kernel session
-  /// (`backend` "claude", its expected backend); a review attempt is a stand-in until JF1-3b
-  /// (`backend` "stand-in", for tests and dev previews), names the evidence revision it was started
-  /// on, and its review once Alice confirmed it.
+  /// A same-head excerpt Alice added to a review: the reviewed head, its text, and whether the
+  /// foreman sent it to the session yet.
+  record excerpt { head: string, text: string, sent: bool }
+  /// An attempt: `role` implementer or reviewer, each running a kernel session; `backend` is its
+  /// expected backend ("claude" for an implementer, "openai" for a reviewer; "stand-in" for an
+  /// S174 review attempt without a session). A review attempt names the evidence revision it was
+  /// started on, Alice's excerpts, and its review once Alice confirmed it.
   record attempt {
     number: u32,
     role: string,
@@ -90,6 +94,7 @@ interface foreman {
     evidence: option<u32>,
     review: option<review>,
     session: option<session-attempt>,
+    excerpts: list<excerpt>,
   }
   /// A page of a session's transcript: the kernel's entries, JSON text that is input data, and the
   /// session's highest index.
@@ -158,7 +163,8 @@ interface foreman {
   implementer-profiles: func() -> list<profile>;
   /// Alice confirms her dedicated checkout for a dispatched run. `code` of a refusal (each action):
   /// no-run, stale, terminal, wrong-state, invalid-field, fixed, open-decisions, no-checkout,
-  /// no-attempt, unreconciled, no-profile, refused, no-session, no-ask, not-usable, kernel.
+  /// no-attempt, unreconciled, no-profile, refused, no-session, no-ask, not-usable, kernel,
+  /// too-large.
   confirm-checkout: func(id: string, step: u32, path: string) -> result<run, problem>;
   /// Records an implementer attempt under an authorized Claude profile, with the request key of its
   /// start, and puts the run at building; it sends nothing. Refused while decisions are open, with
@@ -182,11 +188,24 @@ interface foreman {
   return-to-building: func(id: string, step: u32) -> result<run, problem>;
   /// At checking: the next evidence revision, or the run unchanged for the identical active bundle.
   record-evidence: func(id: string, step: u32, evidence: evidence-input) -> result<run, problem>;
-  /// The stand-in for the reviewer: a review attempt on the active, passing evidence revision, no
-  /// session. Test and dev only. At Reviewing or Ready it supersedes the older attempt.
-  stand-in-review: func(id: string, step: u32) -> result<run, problem>;
-  /// Alice confirms the verdict and findings of the active review attempt. Approve: ready for
-  /// Alice; request changes: back to building. Refusals add no-evidence, not-passing, superseded.
+  /// The OpenAI profiles the agent kernel authorizes for this mod, in its order: the reviewer's.
+  reviewer-profiles: func() -> list<profile>;
+  /// Freezes the review input of the active, passing evidence revision (brief, PR observation,
+  /// diff, checks) with a new review attempt and its request key, and puts the run at reviewing; it
+  /// sends nothing. At Reviewing or Ready it supersedes the older attempt.
+  start-review: func(id: string, step: u32, profile: string) -> result<run, problem>;
+  /// Sends the active review's pending start (`start`, no folder, its stored key and input) and its
+  /// unsent excerpts (`say`), then records the session's id, actual backend and status.
+  sync-review: func(id: string, step: u32) -> result<run, problem>;
+  /// The exact input a review attempt was started with; stores nothing.
+  review-input: func(id: string, attempt: u32) -> result<string, problem>;
+  /// Alice adds an excerpt of the reviewed head to the active review; the next sync sends it.
+  add-excerpt: func(id: string, step: u32, attempt: u32, head: string, text: string) -> result<run, problem>;
+  /// Stops the active review's session.
+  stop-review: func(id: string, step: u32) -> result<run, problem>;
+  /// Alice confirms the verdict and findings of the active review attempt, from its usable reply.
+  /// Approve: ready for Alice; request changes: back to building. Refusals add no-evidence,
+  /// not-passing, superseded, not-usable.
   confirm-review: func(id: string, step: u32, attempt: u32, review: review) -> result<run, problem>;
   /// At ready: Alice's receipt of her merge, for the approved head and PR. The run is merged.
   record-merge: func(id: string, step: u32, receipt: merge-receipt) -> result<run, problem>;
