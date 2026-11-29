@@ -536,10 +536,8 @@ function revisionReviews(run, revision) {
   for (const a of reviews) {
     const li = el('li');
     if (a.review) {
-      const v = a.review.verdict;
-      const n = a.review.findings.length;
-      li.append(`#${a.number} `, el('span', v === 'approve' ? 'approved' : 'changes requested', `status ${v}`),
-        v === 'approve' && n === 0 ? '' : ` (${n === 1 ? '1 finding' : `${n} findings`})`);
+      const { text, status } = reviewLabel(a.review);
+      li.append(`#${a.number} `, el('span', text, `status ${status}`));
     } else if (!ended(run) && a.number === run['active-review']) {
       li.append(`#${a.number} `, el('span', 'under way', 'status pending'));
     } else {
