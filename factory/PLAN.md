@@ -7,17 +7,6 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
-### S192: Foreman upkeep, the S174 user-sim nits (upkeep lane)
-
-Sketched 2026-11-29 by Deputy Scissors. Builder claude by rule 4 (rule 3 says Codex, but the Codex environment has no watane-dev for this repository, so it cannot run the gate or the preview); reviewer codex. Exempt from size (upkeep). spec-check not run: wording and display only. Gate scan: JF1 is complete (S186); the next main-line work ("After JF1" checked roles, JF2, the real OpenAI run on the Mac) waits on the human, under Waiting on the human.
-
-Issues: #24 (S174 user-sim, four Foreman nits: the implementer attempt still reads "active" after the merge; Evidence revisions do not show each revision's review; the confirm dialog opens before the input is validated; a repository URL with an uppercase scheme gets the generic format error).
-
-Outcomes: each nit is gone on `watane-dev serve` with dev's fakes (a user-sim check per nit); the PR body says `Fixes #24`; CI green.
-
-Touches: `ui/`, `logic/` only where a nit's state lives there, `tests/`. Constraints: no interface, format or grant change; a needed one goes back as `BLOCKED`. Protects: *polish*.
-
-
 ## Done
 
 ## Deputy decisions
