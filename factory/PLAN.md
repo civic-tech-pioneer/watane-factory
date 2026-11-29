@@ -38,6 +38,14 @@ Touches: `logic/`, `ui/`, `wit/` (the `mods:agent@0.1.0/sessions` import), `test
 
 ## Waiting on the human
 
+- (2026-11-29, Deputy Rock) **Ahead (needed by JF1-3b): an OpenAI sign-in for Alice on the Mac.** JF1-3's outcome is a real OpenAI review session started from Alice's account (TECHNICAL 6, JF1-3 row "Alice's account"); no cloud team can sign in for her. When JF1-3b's last task reaches the real host, you sign the Codex/ChatGPT backend in on the Mac.
+
+- (2026-11-29, Deputy Rock) **Ahead (needed by JF1-3b): a project with required gates and a head-guarded merge that Alice can use** (TECHNICAL 6, JF1-3 row). Which repository (watane-factory itself, or a scratch repository), and may its ruleset require a check and a reviewed head? A repository setting, so yours.
+
+- (2026-11-29, Deputy Rock) **Ahead (needed by "After JF1" 1, checked roles): a real judge account.** Checked Claude roles wait on stage E's judge account and measured check budget (TECHNICAL 6, After JF1 item 1). Not needed by JF1.
+
+- (2026-11-29, Deputy Rock) **Ahead (needed by JF2, self-change): the V7 statements and the approved-updates decisions of TECHNICAL 5.** You chose (a) for JF1-3 (Human answers); JF2 still requires them before step 6 is complete.
+
 ## Friction
 
 - (JF1-1, acted on by S171: a Claude cloud now runs the real host; the Codex environment still lacks watane-dev, an account setting) watane v0.1.0 needs an IPv6 loopback, which the Claude cloud lacks; `cloud-setup.sh` installs neither the `watane` host nor the crate allowlist; the `spec-adopt` skill was missing in the cloud; the foreman built all four tasks itself (0 implementer runs). Evidence: #7.
