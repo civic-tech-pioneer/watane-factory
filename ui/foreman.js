@@ -1,6 +1,6 @@
 // The Foreman page (TECHNICAL 1.1, 1.2): preview and import a pasted snapshot, and take each run
-// through its checkout, the implementer session (JF1-2b), checking with Alice's evidence, the stand-in review
-// with the verdict she confirms, Ready for Alice and her merge receipt, or abandon.
+// through its checkout, the implementer session (JF1-2b), checking with Alice's evidence, the independent
+// OpenAI review session (JF1-3b) with the verdict she confirms, Ready for Alice and her merge receipt, or abandon.
 const $ = (id) => document.getElementById(id);
 const problem = $('problem');
 const show = (error) => { problem.textContent = error.message || String(error); };
@@ -165,12 +165,13 @@ function attemptsView(run, answer) {
   if (run.attempts.length === 0) { box.append(el('p', 'None yet.')); return box; }
   const ul = el('ul');
   for (const a of run.attempts) {
-    const label = a.backend === 'stand-in' ? 'stand-in (test and dev only, no session)' : a.backend;
+    const label = a.backend === 'stand-in' ? 'stand-in (S174, no session)' : a.backend;
     const active = a.number === run['active-attempt'] || a.number === run['active-review'];
     const li = el('li');
     let text = `#${a.number} · ${a.role} · ${label}`;
     if (a.evidence !== null) text += ` · evidence revision ${a.evidence}, head ${headOf(run, a.evidence)}`;
     li.append(el('span', text + (active ? ' · active' : '')));
+    if (a.role === 'reviewer' && a.session) li.append(reviewInputView(run, a));
     if (a.review) {
       const v = a.review.verdict;
       li.append(' ', el('span', v === 'approve' ? 'approved' : 'changes requested', `status ${v}`));
@@ -179,9 +180,85 @@ function attemptsView(run, answer) {
       li.append(' ', el('span', 'stopped: no verdict', 'status stopped'));
     }
     if (a.session) li.append(sessionView(run, a, answer));
+    else if (a.role === 'reviewer') li.append(el('p', 'No session: this attempt cannot be confirmed; start a fresh review.', 'reason'));
+    if (a.role === 'reviewer') li.append(excerptsView(run, a, answer));
     ul.append(li);
   }
   box.append(ul);
+  return box;
+}
+
+// Why the verdict cannot be confirmed yet, or null when the reply is usable and every excerpt is sent.
+function unusableReason(attempt) {
+  const s = attempt.session;
+  if (!s) return 'This attempt has no review session: start a fresh review.';
+  if (s.status !== 'usable') return `The review session is ${s.status}: the verdict can be confirmed once its reply is usable.`;
+  if (s.backend !== 'openai') return `The session ran on ${s.backend === null ? 'an unknown backend' : s.backend}, not openai.`;
+  if (attempt.excerpts.some((x) => !x.sent)) return 'An excerpt is not sent yet: sync the review first.';
+  return null;
+}
+
+const activeReview = (run) => {
+  const a = run.attempts.find((x) => x.number === run['active-review']);
+  return a && a.role === 'reviewer' && a.session ? a : null;
+};
+
+// The exact input of a review attempt, read on request (stores nothing).
+function reviewInputView(run, a) {
+  const box = el('details', undefined, 'review-input');
+  box.append(el('summary', 'Input the reviewer received'));
+  const out = el('pre', 'Reading...');
+  let loaded = false;
+  box.addEventListener('toggle', () => {
+    if (!box.open || loaded) return;
+    watane.call('foreman.review-input', { id: run.id, attempt: a.number }).then((result) => {
+      if (result.err) { out.textContent = `${result.err.code}: ${result.err.message}`; return; }
+      loaded = true;
+      out.textContent = result.ok;
+    }, (error) => { out.textContent = error.message; });
+  });
+  box.append(out);
+  return box;
+}
+
+// Sent and unsent excerpts of a review attempt; the active one under way takes a new excerpt.
+function excerptsView(run, a, answer) {
+  const box = el('div', undefined, 'excerpts');
+  if (a.excerpts.length > 0) {
+    box.append(el('h5', 'Excerpts'));
+    const ul = el('ul');
+    a.excerpts.forEach((x, k) => {
+      const li = el('li');
+      li.append(el('span', x.sent ? 'sent' : 'unsent', x.sent ? 'status pass' : 'status pending'),
+        ` #${k + 1} (head ${x.head}) `, el('span', x.text, 'excerpt-text'));
+      ul.append(li);
+    });
+    box.append(ul);
+  }
+  const s = a.session;
+  if (run.state === 'reviewing' && a.number === run['active-review'] && s && s.id !== null &&
+    ['running', 'waiting', 'usable'].includes(s.status)) {
+    const draft = draftOf(run);
+    if (draft.excerptOf !== a.number) {
+      Object.assign(draft, { excerptOf: a.number, excerptHead: headOf(run, a.evidence), excerptText: '' });
+    }
+    const form = el('div', undefined, 'excerpt-form');
+    form.append(labelled('Head of the excerpt', input(draft, 'excerptHead')),
+      labelled('Excerpt', input(draft, 'excerptText', { multiline: true })));
+    form.append(button('Add the excerpt', () => {
+      answer.textContent = '';
+      watane.call('foreman.add-excerpt', {
+        id: run.id, step: run.step, attempt: a.number, head: draft.excerptHead, text: draft.excerptText,
+      }).then((result) => {
+        if (result.err) { answer.textContent = result.err.message; return; }
+        draft.excerptText = '';
+        return watane.call('foreman.sync-review', { id: run.id, step: result.ok.step }).then((synced) => {
+          if (synced.err) answer.textContent = synced.err.message;
+        });
+      }).then(readRuns, (error) => { answer.textContent = error.message; readRuns(); });
+    }));
+    box.append(form);
+  }
   return box;
 }
 
@@ -193,7 +270,9 @@ function reviewForm(run, answer) {
     Object.assign(draft, { reviewOf: attempt.number, verdict: 'approve', findings: [] });
   }
   const form = el('section', undefined, 'review-form');
-  const vendor = attempt.backend === 'stand-in' ? 'stand-in (test and dev only)' : attempt.backend;
+  const s = attempt.session;
+  const vendor = !s ? `${attempt.backend} (no session)`
+    : `expected ${attempt.backend}, actual ${s.backend === null ? 'not known yet' : s.backend}`;
   form.append(el('h4', `Review attempt #${attempt.number}`));
   const dl = el('dl', undefined, 'fields');
   dl.append(el('dt', 'Evidence revision'), el('dd', String(attempt.evidence)),
@@ -208,7 +287,12 @@ function reviewForm(run, answer) {
   }
   verdict.value = draft.verdict;
   verdict.addEventListener('change', () => { draft.verdict = verdict.value; });
-  form.append(labelled('Verdict', verdict));
+  const why = unusableReason(attempt);
+  const fieldsBox = el('fieldset');
+  fieldsBox.disabled = why !== null;
+  if (why !== null) form.append(el('p', why, 'reason'));
+  form.append(fieldsBox);
+  fieldsBox.append(labelled('Verdict', verdict));
   const box = el('fieldset');
   box.append(el('legend', 'Findings'));
   const rows = el('div');
@@ -229,8 +313,8 @@ function reviewForm(run, answer) {
   };
   draw();
   box.append(rows, button('Add a finding', () => { draft.findings.push({ location: '', reason: '' }); draw(); }));
-  form.append(box);
-  form.append(button('Confirm verdict and findings', () => {
+  fieldsBox.append(box);
+  fieldsBox.append(button('Confirm verdict and findings', () => {
     const findings = draft.findings.map((f) => ({
       location: f.location.trim() === '' ? null : f.location, reason: f.reason,
     }));
@@ -482,18 +566,25 @@ function sessionView(run, a, answer) {
   row('Cursor', String(s.cursor));
   if (s.reason) row('Reason', s.reason);
   box.append(dl);
-  if (a.number !== run['active-attempt']) return box;
+  const reviewer = a.role === 'reviewer';
+  if (a.number !== (reviewer ? run['active-review'] : run['active-attempt'])) return box;
   const live = LIVE.includes(s.status);
   const actions = el('div', undefined, 'actions');
   if (s.status === 'starting') {
-    actions.append(button(`Reconcile the start (key ${s.key})`, () => act(run, answer, 'sync-implementer')));
+    actions.append(button(`Reconcile the start (key ${s.key})`,
+      () => act(run, answer, reviewer ? 'sync-review' : 'sync-implementer')));
   }
   if (s.status === 'running' || s.status === 'waiting') {
-    actions.append(button('Interrupt', () => act(run, answer, 'interrupt-implementer')),
-      button('Stop', () => act(run, answer, 'stop-implementer')));
+    if (reviewer) actions.append(button('Stop reviewer', () => act(run, answer, 'stop-review')));
+    else {
+      actions.append(button('Interrupt', () => act(run, answer, 'interrupt-implementer')),
+        button('Stop', () => act(run, answer, 'stop-implementer')));
+    }
   }
   box.append(actions);
-  if (s.status === 'waiting') {
+  if (s.status === 'waiting' && reviewer) {
+    box.append(el('p', 'The reviewer asks for a tool its profile should not have: stop it.', 'reason'));
+  } else if (s.status === 'waiting') {
     const t = transcriptOf(run, a.number);
     for (const id of s.asks) {
       const body = openAsk(t, id);
@@ -563,17 +654,62 @@ function pollSessions(runs) {
         if (!t.read) { t.read = true; readTranscript(run, a); }
       }
     }
-    if (run.state === 'building' && a && LIVE.includes(a.session.status)) live.push(run);
+    if (run.state === 'building' && a && LIVE.includes(a.session.status)) live.push([run, 'sync-implementer']);
+    const r = activeReview(run);
+    if (r && r.session.id !== null) {
+      const t = transcriptOf(run, r.number);
+      if (run.state === 'reviewing' && LIVE.includes(r.session.status)) readTranscript(run, r);
+      else if (!t.read) { t.read = true; readTranscript(run, r); } // after a reload: read once by index
+    }
+    if (run.state === 'reviewing' && r && LIVE.includes(r.session.status)) live.push([run, 'sync-review']);
   }
   if (live.length === 0) return;
   pollTimer = setTimeout(() => {
-    Promise.all(live.map((run) => watane.call('foreman.sync-implementer', { id: run.id, step: run.step })
+    Promise.all(live.map(([run, fn]) => watane.call(`foreman.${fn}`, { id: run.id, step: run.step })
       .then((result) => { if (result.err && result.err.code !== 'stale') show(result.err); }, show)))
       .then(readRuns);
   }, 2000);
 }
 
 let profiles = [];
+let reviewerProfiles = [];
+const NO_REVIEW_PROFILE_TEXT = 'No OpenAI profile is authorized for the factory mod: allow one for it in the agent\'s profile manager, then pick it here.';
+
+// Start review: from passing evidence at Checking, Reviewing or Ready, with no live review session.
+function startReviewView(run, answer) {
+  const r = activeReview(run);
+  const box = el('section', undefined, 'start-review');
+  box.append(el('h4', 'Independent review (OpenAI)'));
+  if (r && LIVE.includes(r.session.status)) {
+    box.append(el('p', `The active review session is ${r.session.status}: sync or stop it before a fresh review.`, 'reason'));
+    return box;
+  }
+  if (reviewerProfiles.length === 0) {
+    box.append(el('p', NO_REVIEW_PROFILE_TEXT, 'reason'));
+    return box;
+  }
+  const draft = draftOf(run);
+  if (!reviewerProfiles.some((p) => p.name === draft.reviewProfile)) draft.reviewProfile = reviewerProfiles[0].name;
+  const select = el('select');
+  for (const p of reviewerProfiles) {
+    const option = el('option', p.model === null ? p.name : `${p.name} (${p.model})`);
+    option.value = p.name;
+    select.append(option);
+  }
+  select.value = draft.reviewProfile;
+  select.addEventListener('change', () => { draft.reviewProfile = select.value; });
+  box.append(labelled('OpenAI profile', select));
+  box.append(button(run.state === 'checking' ? 'Start review' : 'Fresh review (supersedes the current attempt)', () => {
+    answer.textContent = '';
+    watane.call('foreman.start-review', { id: run.id, step: run.step, profile: draft.reviewProfile }).then((result) => {
+      if (result.err) { answer.textContent = result.err.message; return; }
+      return watane.call('foreman.sync-review', { id: run.id, step: result.ok.step }).then((synced) => {
+        if (synced.err) answer.textContent = synced.err.message;
+      });
+    }).then(readRuns, (error) => { answer.textContent = error.message; readRuns(); });
+  }));
+  return box;
+}
 
 // Start: the profile picker at dispatched (checkout confirmed) and at building without a live attempt.
 function startView(run, answer) {
@@ -632,11 +768,6 @@ function runView(run) {
     actions.append(button('Return to building', () => act(run, answer, 'return-to-building')));
   }
   const active = run.evidence.find((e) => e.revision === run['active-evidence']);
-  if (['checking', 'reviewing', 'ready'].includes(run.state) && active && active.status === 'passing') {
-    const label = run.state === 'checking' ? 'Stand-in review' : 'Fresh stand-in review (supersedes the current attempt)';
-    actions.append(button(`${label} (test and dev only; replaced by JF1-3b)`,
-      () => act(run, answer, 'stand-in-review'), 'stand-in'));
-  }
   if (run.state !== 'abandoned' && run.state !== 'merged' &&
     !(current && LIVE.includes(current.session.status))) {
     actions.append(button('Abandon run', () => {
@@ -646,6 +777,9 @@ function runView(run) {
     }));
   }
   section.append(actions, answer);
+  if (['checking', 'reviewing', 'ready'].includes(run.state) && active && active.status === 'passing') {
+    section.append(startReviewView(run, answer));
+  }
   if (run.state === 'reviewing') section.append(reviewForm(run, answer));
   if (run.state === 'ready') section.append(mergeForm(run, answer));
   if (run.merge) section.append(receiptView(run.merge));
@@ -661,6 +795,7 @@ function listRuns(runs) {
 }
 
 const readRuns = () => Promise.all([watane.call('foreman.runs'), watane.call('foreman.implementer-profiles')
-  .catch(() => profiles)]).then(([runs, list]) => { profiles = list; listRuns(runs); }, show);
+  .catch(() => profiles), watane.call('foreman.reviewer-profiles').catch(() => reviewerProfiles)])
+  .then(([runs, list, reviewers]) => { profiles = list; reviewerProfiles = reviewers; listRuns(runs); }, show);
 clearPreview();
 watane.on((message) => { if (message.type === 'changed') readRuns(); });
