@@ -1054,6 +1054,28 @@ mod tests {
         assert_eq!(run.attempts[0].session.as_ref().unwrap().id.as_deref(), Some("s1"));
     }
 
+    /// Review r1, F1.1 (adversary): an unreadable turn of a running session does not show that it
+    /// stopped, so the attempt stays unreconciled and no second session starts in the checkout.
+    #[test]
+    fn adv_s176_unreadable_turn_does_not_authorize_replacement() {
+        let mut store = Memory::default();
+        let mut k = Fake::claude(r#"{"state":"running","since":1}"#);
+        let id = settled_run(&mut store);
+        confirm_checkout(&mut store, &id, 0, "/c").unwrap();
+        start_implementer(&mut store, &k, &id, 1, "impl").unwrap();
+        sync_implementer(&mut store, &mut k, &id, 2).unwrap();
+        k.turn(r#"{"state":"sleeping"}"#);
+        let run = sync_implementer(&mut store, &mut k, &id, 3).unwrap();
+        let step = run.step;
+        let again = start_implementer(&mut store, &k, &id, step, "impl").unwrap_err();
+        assert_eq!(again.code, "unreconciled");
+        assert_eq!(abandon(&mut store, &id, step).unwrap_err().code, "unreconciled");
+        assert_eq!(k.starts.len(), 1);
+        k.turn(DONE);
+        let run = sync_implementer(&mut store, &mut k, &id, step).unwrap();
+        assert_eq!(run.attempts[0].session.as_ref().unwrap().status, S::Usable);
+    }
+
     fn store_clone(store: &Memory) -> Memory {
         let mut copy = Memory::default();
         for key in ["run/count", "run/1"] {
