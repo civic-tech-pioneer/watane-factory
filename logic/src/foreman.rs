@@ -2259,4 +2259,59 @@ mod tests {
         assert_eq!(sync_review(&mut store, &mut rk(), &id, run.step).unwrap_err().code, "no-session");
         assert!(start_review(&mut store, &rk(), &id, run.step, "rev").is_ok());
     }
+
+    /// Review S186 r1 F1.1: a completed review with an empty transcript has no reply to approve.
+    #[test]
+    fn r1_f1_1_an_empty_reply_is_not_usable() {
+        let mut store = Memory::default();
+        let id = passing_run(&mut store);
+        let mut k = rk();
+        k.last = 0;
+        start_review(&mut store, &k, &id, 5, "rev").unwrap();
+        let run = sync_review(&mut store, &mut k, &id, 6).unwrap();
+        let s = run.attempts[1].session.clone().unwrap();
+        assert_eq!((s.status, s.cursor), (S::Usable, 0));
+        let not = confirm_review(&mut store, &id, 7, 2, &approve()).unwrap_err();
+        assert_eq!(not.code, "not-usable", "{}", not.message);
+        assert!(!reason(&runs(&store)[0], None).unwrap().starts_with("Read the reply"));
+    }
+
+    /// Review S186 r1 F1.2: an excerpt is sent only to a reviewer revalidated on this sync.
+    #[test]
+    fn r1_f1_2_the_reviewer_is_revalidated_before_an_excerpt_is_sent() {
+        let head = "c".repeat(40);
+        for change in ["backend", "workspace"] {
+            let mut store = Memory::default();
+            let id = passing_run(&mut store);
+            let mut k = rk();
+            start_review(&mut store, &k, &id, 5, "rev").unwrap();
+            sync_review(&mut store, &mut k, &id, 6).unwrap();
+            add_excerpt(&mut store, &id, 7, 2, &head, "the log line").unwrap();
+            match change {
+                "backend" => k.session("r1").backend = "claude".into(),
+                _ => k.session("r1").workspace = Some("/w".into()),
+            }
+            let run = sync_review(&mut store, &mut k, &id, 8).unwrap();
+            assert!(k.says.is_empty(), "{change}: no say to a changed session");
+            assert!(!run.attempts[1].excerpts[0].sent, "{change}");
+            assert_eq!(run.attempts[1].session.clone().unwrap().status, S::Failed, "{change}");
+        }
+    }
+
+    /// Review S186 r1 F1.3: a failed excerpt keeps the kernel's reason in the returned session.
+    #[test]
+    fn r1_f1_3_a_failed_excerpt_keeps_the_kernels_reason() {
+        let mut store = Memory::default();
+        let id = passing_run(&mut store);
+        let mut k = rk();
+        start_review(&mut store, &k, &id, 5, "rev").unwrap();
+        sync_review(&mut store, &mut k, &id, 6).unwrap();
+        add_excerpt(&mut store, &id, 7, 2, &"c".repeat(40), "x").unwrap();
+        k.say = Some(session::KernelError::Other("busy".into()));
+        let run = sync_review(&mut store, &mut k, &id, 8).unwrap();
+        assert!(!run.attempts[1].excerpts[0].sent);
+        let why = run.attempts[1].session.clone().unwrap().reason.unwrap_or_default();
+        assert!(why.contains("busy"), "{why:?}");
+        assert!(reason(&run, None).unwrap().contains("busy"));
+    }
 }
