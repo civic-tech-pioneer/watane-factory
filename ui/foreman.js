@@ -541,10 +541,12 @@ async function readTranscript(run, a) {
   reading.delete(key);
   if (grew) for (const log of document.querySelectorAll('.transcript')) {
     if (log.dataset.key !== key) continue;
-    log.replaceChildren(el('h5', 'Transcript (live)'), ...t.entries.map((x) => el('p', entryText(x), 'entry')));
+    log.replaceChildren(el('h5', LIVE.includes(a.session.status) ? 'Transcript (live)' : 'Transcript'), ...t.entries.map((x) => el('p', entryText(x), 'entry')));
   }
 }
 
+// Past building the session has stopped: its transcript is read once, not polled.
+const SETTLED = ['checking', 'reviewing', 'ready'];
 // While any run's active session is starting, running or waiting: every 2 s sync each such run,
 // then read the runs once; with none live the timer stops.
 let pollTimer = null;
@@ -553,9 +555,15 @@ function pollSessions(runs) {
   pollTimer = null;
   const live = [];
   for (const run of runs) {
-    const a = run.state === 'building' ? activeSession(run) : null;
-    if (a && a.session.id !== null) readTranscript(run, a);
-    if (a && LIVE.includes(a.session.status)) live.push(run);
+    const a = activeSession(run);
+    if (a && a.session.id !== null) {
+      if (run.state === 'building') readTranscript(run, a);
+      else if (SETTLED.includes(run.state)) { // S176-3 AC7: after a reload, read once by index
+        const t = transcriptOf(run, a.number);
+        if (!t.read) { t.read = true; readTranscript(run, a); }
+      }
+    }
+    if (run.state === 'building' && a && LIVE.includes(a.session.status)) live.push(run);
   }
   if (live.length === 0) return;
   pollTimer = setTimeout(() => {
