@@ -20,7 +20,7 @@
       "profile": "impl",
       "backend": "claude",
       "workspace": null,
-      "turn": "{\"state\":\"idle\",\"stop\":{\"kind\":\"failed\",\"error\":\"consent-refused(workspace:/Users/alice/src/watane-factory-S173)\"}}",
+      "turn": "{\"state\":\"idle\",\"stop\":{\"kind\":\"failed\",\"error\":\"provider-ended\",\"cause\":\"consent-refused(workspace:local/claude-code:/Users/alice/src/watane-factory-S173)\"}}",
       "updated": 0
      }
     ]
@@ -208,7 +208,7 @@
         "id": "s1",
         "key": "run-1/attempt-1",
         "profile": "impl",
-        "reason": "The folder consent was denied (consent-refused(workspace:/Users/alice/src/watane-factory-S173)): allow the checkout when the host asks, then start a new attempt.",
+        "reason": "The folder consent was denied (consent-refused(workspace:local/claude-code:/Users/alice/src/watane-factory-S173)): allow the checkout when the host asks, then start a new attempt.",
         "status": "failed"
        }
       }
@@ -217,7 +217,7 @@
      "evidence": [],
      "id": "run-1",
      "merge": null,
-     "reason": "Attempt #1 failed: The folder consent was denied (consent-refused(workspace:/Users/alice/src/watane-factory-S173)): allow the checkout when the host asks, then start a new attempt. Session s1, last transcript index 3. Resolve the cause and start a new attempt.",
+     "reason": "Attempt #1 failed: The folder consent was denied (consent-refused(workspace:local/claude-code:/Users/alice/src/watane-factory-S173)): allow the checkout when the host asks, then start a new attempt. Session s1, last transcript index 3. Resolve the cause and start a new attempt.",
      "snapshot": {
       "acceptance": [
        "Alice records evidence."
@@ -268,7 +268,7 @@
         "id": "s1",
         "key": "run-1/attempt-1",
         "profile": "impl",
-        "reason": "The folder consent was denied (consent-refused(workspace:/Users/alice/src/watane-factory-S173)): allow the checkout when the host asks, then start a new attempt.",
+        "reason": "The folder consent was denied (consent-refused(workspace:local/claude-code:/Users/alice/src/watane-factory-S173)): allow the checkout when the host asks, then start a new attempt.",
         "status": "failed"
        }
       },

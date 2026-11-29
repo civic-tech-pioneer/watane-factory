@@ -344,13 +344,20 @@ pub fn turn(text: &str) -> Option<Turn> {
                 ),
                 "failed" => {
                     let error = stop.get("error").map(text_of).unwrap_or_default();
-                    let reason = if error.contains("consent-refused") {
-                        format!(
-                            "The folder consent was denied ({error}): allow the checkout when \
+                    // A refused consent ends the provider stream: `error` is then
+                    // `provider-ended` and the refusal is in `cause` (harness 9.3).
+                    let cause = stop.get("cause").map(text_of);
+                    let refused = [Some(&error), cause.as_ref()]
+                        .into_iter()
+                        .flatten()
+                        .find(|t| t.contains("consent-refused"));
+                    let reason = match (refused, cause.as_ref()) {
+                        (Some(what), _) => format!(
+                            "The folder consent was denied ({what}): allow the checkout when \
                              the host asks, then start a new attempt."
-                        )
-                    } else {
-                        format!("The turn failed: {error}.")
+                        ),
+                        (None, Some(cause)) => format!("The turn failed: {error} ({cause})."),
+                        (None, None) => format!("The turn failed: {error}."),
                     };
                     (Status::Failed, Vec::new(), Some(reason))
                 }
@@ -571,6 +578,24 @@ mod tests {
             turn(r#"{"state":"running","since":1,"activity":{"kind":"consent","what":"folder /c"}}"#)
                 .unwrap();
         assert!(pending.2.unwrap().contains("folder /c"));
+    }
+
+    /// S176-5 on the real host (kernel 950f2dac, watane 094804b8): a refused workspace consent
+    /// ends the provider stream, so the turn is `failed {error: provider-ended, cause}` and the
+    /// consent is in `cause` (harness 9.3, record.rs `Stop::Failed`).
+    #[test]
+    fn s176_5_a_denied_folder_consent_in_the_stream_cause_is_named() {
+        let real = r#"{"state":"idle","stop":{"kind":"failed","error":"provider-ended","cause":"consent-refused(workspace:local/claude-code:/c)"}}"#;
+        let t = turn(real).unwrap();
+        assert_eq!(t.0, Status::Failed);
+        let reason = t.2.unwrap();
+        assert!(reason.starts_with("The folder consent was denied"), "{reason}");
+        assert!(reason.contains("workspace:local/claude-code:/c"), "{reason}");
+        let other = r#"{"state":"idle","stop":{"kind":"failed","error":"provider-ended","cause":"exit(3)"}}"#;
+        assert_eq!(
+            turn(other).unwrap().2.unwrap(),
+            "The turn failed: provider-ended (exit(3))."
+        );
     }
 
     #[test]

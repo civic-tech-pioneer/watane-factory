@@ -249,8 +249,11 @@ As built in JF1-2b (S176):
   its turn JSON (harness 9.3): running and paused to running (a consent
   activity names the host's question), waiting to waiting with its asks,
   idle completed to usable, idle interrupted or stopped at a limit to
-  stopped, idle failed to failed (an error with `consent-refused` names the
-  denied folder consent), unknown and resume-lost to lost, anything else
+  stopped, idle failed to failed (`consent-refused` in its `error` or its
+  `cause` names the denied folder consent: on the real host a refused
+  workspace consent ends the provider stream, `failed {error:
+  provider-ended, cause: consent-refused(workspace:<via>:<folder>)}`, S176-5;
+  another `cause` is shown beside the error), unknown and resume-lost to lost, anything else
   unreadable (failed). The cursor becomes `read(id, cursor, none,
   1).last`, the high-water index (harness 9.4), when higher. A status that
   is not live is not refreshed again. An unchanged record keeps the step.
