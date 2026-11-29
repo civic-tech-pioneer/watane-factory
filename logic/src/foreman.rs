@@ -647,9 +647,10 @@ fn refused(kernel: &impl Kernel, profile: &str) -> Result<(), Problem> {
     ))
 }
 
-/// Sends the active review's pending start (`start`, no folder, its stored key and frozen input),
-/// then its unsent excerpts (`say`, in order), then records the session's id, actual backend and
-/// status from the kernel.
+/// Sends the active review's pending start (`start`, no folder, its stored key and frozen input)
+/// and records the session's id, actual backend and status from the kernel; then, once the kernel
+/// shows the session still on OpenAI without a workspace, sends its unsent excerpts (`say`, in
+/// order) and refreshes it again. A failed `say` keeps the kernel's reason and the excerpt unsent.
 pub fn sync_review(
     store: &mut impl Store,
     kernel: &mut impl Kernel,
@@ -672,17 +673,19 @@ pub fn sync_review(
             ..
         } = &mut run.attempts[number as usize - 1];
         let s = session.as_mut().ok_or(refusal)?;
-        if s.id.is_some() && (s.status.live() || s.status == session::Status::Usable) {
+        session::sync_review(kernel, s, &input);
+        let open = s.id.is_some() && (s.status.live() || s.status == session::Status::Usable);
+        if open && excerpts.iter().any(|e| !e.sent) && session::holds_review(kernel, s) {
             for (k, e) in excerpts.iter_mut().enumerate().filter(|(_, e)| !e.sent) {
                 let key = format!("{run_id}/attempt-{number}/excerpt-{}", k + 1);
                 let text = session::excerpt_input(&e.head, evidence.unwrap_or_default(), &e.text);
                 if !session::say(kernel, s, &key, &text) {
-                    break;
+                    return Ok(());
                 }
                 e.sent = true;
             }
+            session::sync_review(kernel, s, &input);
         }
-        session::sync_review(kernel, s, &input);
         Ok(())
     })
 }
@@ -877,6 +880,12 @@ fn usable_reply(a: &Attempt) -> Result<(), Problem> {
             ),
         ));
     }
+    if s.cursor == 0 {
+        return Err(problem(
+            "not-usable",
+            empty(n),
+        ));
+    }
     if a.excerpts.iter().any(|e| !e.sent) {
         return Err(problem(
             "not-usable",
@@ -884,6 +893,14 @@ fn usable_reply(a: &Attempt) -> Result<(), Problem> {
         ));
     }
     Ok(())
+}
+
+/// A completed review whose transcript is empty has no reply to confirm (review S186 r1).
+fn empty(n: u32) -> String {
+    format!(
+        "Review attempt #{n} completed with an empty transcript: there is no reply to confirm. \
+         Start a fresh review, or record new evidence."
+    )
 }
 
 /// At ready for Alice: her receipt of the merge of the approved PR and head. The run is merged,
@@ -1024,6 +1041,7 @@ fn reviewing(a: &Attempt, active: Option<&Evidence>) -> String {
             "Review attempt #{n} asks for a tool, which its profile should not have: stop it and \
              pick a tool-free profile."
         ),
+        Usable if s.cursor == 0 => empty(n),
         Usable if a.excerpts.iter().any(|e| !e.sent) => {
             format!("Review attempt #{n} has an excerpt not sent yet: sync it.{cause}")
         }

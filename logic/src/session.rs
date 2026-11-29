@@ -448,28 +448,8 @@ fn refresh(kernel: &mut impl Kernel, s: &mut Session, launch: &Launch) {
         Ok(None) | Err(KernelError::UnknownSession) => return gone(s),
         Err(e) => s.reason = Some(cut(&format!("The kernel's list failed: {}.", words(&e)))),
         Ok(Some(info)) => {
-            if info.backend.is_empty() || info.backend.len() > NAME_LIMIT {
-                return unclear(s, "backend");
-            }
-            s.backend = Some(info.backend.clone());
-            if info.backend != expected {
-                return set(
-                    s,
-                    Status::Failed,
-                    Some(format!(
-                        "Session {id} runs on backend {}, not {expected}.",
-                        info.backend
-                    )),
-                );
-            }
-            if matches!(launch, Launch::Review { .. }) && info.workspace.is_some() {
-                return set(
-                    s,
-                    Status::Failed,
-                    Some(format!(
-                        "Session {id} has a workspace; a reviewer has no checkout."
-                    )),
-                );
+            if !holds(s, &id, &info, expected, matches!(launch, Launch::Review { .. })) {
+                return;
             }
             match turn(&info.turn) {
                 Some((status, asks, reason)) => {
@@ -484,6 +464,54 @@ fn refresh(kernel: &mut impl Kernel, s: &mut Session, launch: &Launch) {
         Ok(page) if page.last > s.cursor => s.cursor = page.last,
         Err(KernelError::UnknownSession) => gone(s),
         _ => {}
+    }
+}
+
+/// Checks the kernel's record of a known session: a bounded backend, the expected one, and for a
+/// reviewer no workspace. Otherwise the session is unclear (an unreadable backend) or failed, and
+/// this is false.
+fn holds(s: &mut Session, id: &str, info: &SessionInfo, expected: &str, review: bool) -> bool {
+    if info.backend.is_empty() || info.backend.len() > NAME_LIMIT {
+        unclear(s, "backend");
+        return false;
+    }
+    s.backend = Some(info.backend.clone());
+    let wrong = if info.backend != expected {
+        format!("Session {id} runs on backend {}, not {expected}.", info.backend)
+    } else if review && info.workspace.is_some() {
+        format!("Session {id} has a workspace; a reviewer has no checkout.")
+    } else {
+        return true;
+    };
+    set(s, Status::Failed, Some(wrong));
+    false
+}
+
+/// Revalidates a review session against the kernel right before an excerpt is sent (review S186
+/// r1): it must still be known, on the OpenAI backend and without a workspace. A changed session
+/// fails, a gone one is lost, and an unanswered list keeps its reason; the excerpts stay unsent.
+pub fn holds_review(kernel: &impl Kernel, s: &mut Session) -> bool {
+    let Some(id) = s.id.clone() else { return false };
+    match kernel.find(&id) {
+        Ok(Some(info)) => holds(s, &id, &info, REVIEW_BACKEND, true),
+        Ok(None) | Err(KernelError::UnknownSession) => {
+            let cursor = s.cursor;
+            set(
+                s,
+                Status::Lost,
+                Some(format!(
+                    "The kernel no longer knows session {id} (last transcript index {cursor})."
+                )),
+            );
+            false
+        }
+        Err(e) => {
+            s.reason = Some(cut(&format!(
+                "The kernel's list failed: {}. The excerpts wait for the next sync.",
+                words(&e)
+            )));
+            false
+        }
     }
 }
 
