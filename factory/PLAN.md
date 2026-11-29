@@ -36,6 +36,8 @@ Touches: `logic/`, `ui/`, `wit/` (the `mods:agent@0.1.0/sessions` import), `test
 
 ## Waiting on the human
 
+- (2026-11-29, Deputy Rock) **V7 sequencing for JF1-3** (TECHNICAL 5, row "V7 statements and sequencing"; Door H: watane VISION goal V7). JF1-3b (the OpenAI review session and Alice's recorded merge) is the next main-line slice once S176 merges, and its row waits on this. Options: (a) a supervised first cut on GitHub evidence: Alice carries PR, head, checks and the review by hand, as JF1 already says, and signed statements (slice intent, verdict at a head, merge decision, release) come in a later slice; (b) define and sign those statements before JF1-3. Recommendation (a): JF1 is supervised by design, the receipt already binds the head, and nothing is published as a statement. Undo: (a) a migration of local receipts to statements; (b) none.
+
 ## Friction
 
 - (JF1-1, acted on by S171: a Claude cloud now runs the real host; the Codex environment still lacks watane-dev, an account setting) watane v0.1.0 needs an IPv6 loopback, which the Claude cloud lacks; `cloud-setup.sh` installs neither the `watane` host nor the crate allowlist; the `spec-adopt` skill was missing in the cloud; the foreman built all four tasks itself (0 implementer runs). Evidence: #7.
