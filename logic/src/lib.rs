@@ -330,7 +330,7 @@ impl wf::Guest for Mod {
                 })
                 .collect(),
         };
-        answer(foreman::confirm_review(&mut Host, &id, step, attempt, &review))
+        answer(foreman::confirm_review(&mut Host, &Agent, &id, step, attempt, &review))
     }
 
     fn record_merge(id: String, step: u32, receipt: wp::MergeReceipt) -> Result<wf::Run, wp::Problem> {

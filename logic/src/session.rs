@@ -280,6 +280,56 @@ fn blocks(text: &str) -> String {
 }
 
 /// The kernel's words for an error.
+/// Whether the session's transcript, read by index up to `cursor`, holds a reply: at least one
+/// message entry of the agent (not the `user` input) with non-empty text (review S186 r2). At most
+/// 64 pages of 256 entries are read; past them there is no reply to confirm.
+pub fn has_reply(kernel: &impl Kernel, session: &str, cursor: u64) -> Result<bool, KernelError> {
+    let mut after = 0;
+    for _ in 0..64 {
+        if after >= cursor {
+            break;
+        }
+        let page = kernel.read(session, after, 256)?;
+        if page.entries.is_empty() {
+            break;
+        }
+        if page.entries.iter().any(|e| reply_text(e)) {
+            return Ok(true);
+        }
+        let next = page
+            .entries
+            .last()
+            .and_then(|e| serde_json::from_str::<Value>(e).ok()?.get("i")?.as_u64())
+            .unwrap_or(after + page.entries.len() as u64);
+        after = next.max(after + 1);
+    }
+    Ok(false)
+}
+
+/// A message entry of the agent with some non-empty text content (the kernel's entry, as the page
+/// reads it: `body.role` and `body.content[]` of `{"type":"text","text":...}`).
+pub fn reply_text(entry: &str) -> bool {
+    let Ok(e) = serde_json::from_str::<Value>(entry) else {
+        return false;
+    };
+    if e.get("kind").and_then(Value::as_str) != Some("message") {
+        return false;
+    }
+    let Some(body) = e.get("body") else {
+        return false;
+    };
+    match body.get("role").and_then(Value::as_str) {
+        Some(role) if role != "user" => {}
+        _ => return false,
+    }
+    body.get("content").and_then(Value::as_array).is_some_and(|c| {
+        c.iter().any(|part| {
+            part.get("type").and_then(Value::as_str) == Some("text")
+                && part.get("text").and_then(Value::as_str).is_some_and(|t| !t.trim().is_empty())
+        })
+    })
+}
+
 pub fn words(e: &KernelError) -> String {
     match e {
         KernelError::UnknownSession => "unknown-session".into(),
@@ -637,6 +687,8 @@ pub struct Fake {
     pub attaches: Vec<(String, u64)>,
     pub releases: Vec<String>,
     pub attach: Option<KernelError>,
+    /// The text of the reviewer's message at the last index; without it no entry has a body.
+    pub reply: Option<String>,
 }
 
 #[cfg(test)]
@@ -737,7 +789,12 @@ impl Kernel for Fake {
         }
         Ok(Page {
             entries: (after + 1..=self.last)
-                .map(|i| format!(r#"{{"v":1,"i":{i},"kind":"message"}}"#))
+                .map(|i| match &self.reply {
+                    Some(text) if i == self.last => json!({"v": 1, "i": i, "kind": "message",
+                        "body": {"role": "assistant", "content": [{"type": "text", "text": text}]}})
+                    .to_string(),
+                    _ => format!(r#"{{"v":1,"i":{i},"kind":"message"}}"#),
+                })
                 .collect(),
             last: self.last,
         })
@@ -782,6 +839,22 @@ mod tests {
 
     fn started() -> Session {
         Session::new("impl", "run-1/attempt-1".into())
+    }
+
+    /// Review S186 r2 F2.1: only a message of the agent with non-empty text is a reply.
+    #[test]
+    fn r2_f2_1_a_reply_is_a_message_of_the_agent_with_text() {
+        let msg = |role: &str, text: &str| {
+            json!({"v": 1, "i": 1, "kind": "message",
+                "body": {"role": role, "content": [{"type": "text", "text": text}]}})
+            .to_string()
+        };
+        assert!(reply_text(&msg("assistant", "Approve.")));
+        assert!(!reply_text(&msg("user", "Review this.")), "the input is not a reply");
+        assert!(!reply_text(&msg("assistant", "  ")), "blank text");
+        assert!(!reply_text(r#"{"v":1,"i":1,"kind":"message"}"#), "no author, no text");
+        assert!(!reply_text(r#"{"v":1,"i":1,"kind":"tool","body":{"role":"assistant"}}"#));
+        assert!(!reply_text("not json"));
     }
 
     #[test]

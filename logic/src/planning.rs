@@ -223,7 +223,7 @@ mod tests {
         foreman::record_evidence(&mut store, &mut crate::session::Fake::default(), &id, 4, &input).unwrap();
         foreman::usable_review(&mut store, &id, 5);
         let approve = Review { verdict: Verdict::Approve, findings: vec![] };
-        foreman::confirm_review(&mut store, &id, 7, 2, &approve).unwrap();
+        foreman::confirm_review(&mut store, &foreman::replied(), &id, 7, 2, &approve).unwrap();
         let receipt = Receipt {
             repository: "https://github.com/a/b".into(),
             number: 5,
