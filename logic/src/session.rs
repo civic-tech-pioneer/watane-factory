@@ -198,12 +198,12 @@ pub fn words(e: &KernelError) -> String {
     }
 }
 
-/// `s` cut at `REASON` bytes, on a character boundary.
+/// `s` cut to at most `REASON` bytes, the ellipsis included, on a character boundary.
 pub fn cut(s: &str) -> String {
     if s.len() <= REASON {
         return s.into();
     }
-    let mut end = REASON;
+    let mut end = REASON - "…".len();
     while !s.is_char_boundary(end) {
         end -= 1;
     }
@@ -788,7 +788,7 @@ mod tests {
         let mut s = started();
         sync(&mut k, &mut s, "[]", "/c", false);
         let reason = s.reason.unwrap();
-        assert!(reason.len() <= REASON + "…".len(), "{}", reason.len());
+        assert!(reason.len() <= REASON, "{}", reason.len());
     }
 
     /// Review S176 r2: a stored reason stays within the 1,000-byte bound of TECHNICAL 4.
