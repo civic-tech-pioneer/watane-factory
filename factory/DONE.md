@@ -116,3 +116,15 @@ Outcomes: each nit is gone on `watane-dev serve` with dev's fakes (a user-sim ch
 Touches: `ui/`, `logic/` only where a nit's state lives there, `tests/`. Constraints: no interface, format or grant change; a needed one goes back as `BLOCKED`. Protects: *polish*.
 
   Merged 2026-11-29 18:41 UTC by Deputy Rock (PR #36, rebase 9ca3bc42; builder claude, reviewer codex; r1 0/1 approve; ~45 min in flight). Digest: the four S174 Foreman nits are gone (#24 closed); an uppercase repository URL is refused with a message that says so. User-sim not run (environment, watane-dev missing in both clouds; precedent JF1-1, #7). Polish P1.1 as #37.
+
+### S194: Foreman upkeep, S192 polish (upkeep lane)
+
+Sketched 2026-11-29 by Deputy Rock. Builder claude by rule 3 (last two handed out: S193 codex, S190 codex) and rule 4 (the Codex environment has no watane-dev here); reviewer codex. Exempt from size (upkeep). spec-check not run: display only, the AC is S192-2's. Gate scan: unchanged; the main line waits on the human (Waiting on the human).
+
+Issues: #37 (an approved review with findings shows `#k approved (m findings)`; S192-2 AC2 says `#k approved`; the count shows only for changes requested).
+
+Outcomes: an approved review with one finding renders `#k approved` (a test); a changes-requested review keeps its count; the PR body says `Fixes #37`; CI green.
+
+Touches: `ui/`, `tests/`. Constraints: no interface, format or grant change. Protects: *polish*.
+
+  Merged 2026-11-29 ~20:00 UTC by Deputy Rock (PR #39, rebase fc7c9627; builder claude, reviewer codex; r1 0/1 approve; ~80 min in flight). Digest: an approved review with findings now reads `#k approved` (#37 closed). Polish P1.1 (the new label tests are not in the gate) as #40.
