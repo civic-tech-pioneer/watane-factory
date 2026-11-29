@@ -545,23 +545,24 @@ async function readTranscript(run, a) {
   }
 }
 
-// While the active session is starting, running or waiting: sync every 2 s; any other status stops.
+// While any run's active session is starting, running or waiting: every 2 s sync each such run,
+// then read the runs once; with none live the timer stops.
 let pollTimer = null;
 function pollSessions(runs) {
   clearTimeout(pollTimer);
   pollTimer = null;
+  const live = [];
   for (const run of runs) {
     const a = run.state === 'building' ? activeSession(run) : null;
     if (a && a.session.id !== null) readTranscript(run, a);
-    if (a && LIVE.includes(a.session.status) && pollTimer === null) {
-      pollTimer = setTimeout(() => {
-        watane.call('foreman.sync-implementer', { id: run.id, step: run.step }).then((result) => {
-          if (result.err) { if (result.err.code === 'stale') readRuns(); else show(result.err); }
-          else readRuns();
-        }, show);
-      }, 2000);
-    }
+    if (a && LIVE.includes(a.session.status)) live.push(run);
   }
+  if (live.length === 0) return;
+  pollTimer = setTimeout(() => {
+    Promise.all(live.map((run) => watane.call('foreman.sync-implementer', { id: run.id, step: run.step })
+      .then((result) => { if (result.err && result.err.code !== 'stale') show(result.err); }, show)))
+      .then(readRuns);
+  }, 2000);
 }
 
 let profiles = [];
