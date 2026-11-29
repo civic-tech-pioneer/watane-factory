@@ -2294,6 +2294,21 @@ mod tests {
         assert!(!reason(&runs(&store)[0], None).unwrap().starts_with("Read the reply"));
     }
 
+    /// Review S186 r2 F2.1: a cursor past an entry without reviewer text is still an empty reply.
+    #[test]
+    fn r2_f2_1_an_entry_without_reviewer_text_is_not_a_reply() {
+        let mut store = Memory::default();
+        let id = passing_run(&mut store);
+        let mut k = rk();
+        k.last = 1;
+        start_review(&mut store, &k, &id, 5, "rev").unwrap();
+        let run = sync_review(&mut store, &mut k, &id, 6).unwrap();
+        let s = run.attempts[1].session.clone().unwrap();
+        assert_eq!((s.status, s.cursor), (S::Usable, 1));
+        let not = confirm_review(&mut store, &id, 7, 2, &approve()).unwrap_err();
+        assert_eq!(not.code, "not-usable", "{}", not.message);
+    }
+
     /// Review S186 r1 F1.2: an excerpt is sent only to a reviewer revalidated on this sync.
     #[test]
     fn r1_f1_2_the_reviewer_is_revalidated_before_an_excerpt_is_sent() {
