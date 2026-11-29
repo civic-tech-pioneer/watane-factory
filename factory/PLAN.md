@@ -4,13 +4,29 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## In flight
 
-(none in flight; S174 merged 2026-11-29. Next: JF1-2b, the implementer session, once harness F (agentic-harness S170, watane S172) merges and the JF1 implementer path (TECHNICAL 6, N5 and V27) is checked.)
+### S176: JF1-2b, Alice runs the implementer session from Foreman (main line, consumer half)
 
+Sketched 2026-11-29 by Deputy Rock. Builder claude, reviewer codex: rule 3 says Codex (last two handed out: watane S175 codex, S174 claude), but the Codex `watane` environment still has no Cargo or watane-dev for this repository (S173's reason). spec-check not run: S173 and S174 checked TECHNICAL 1.2 and 6 against FUNCTIONAL JF1; this slice adds no new rule there.
+
+Why now: harness F is built and approved on its branches (agentic-harness S170, PR civic-tech-pioneer/agentic-harness#158; watane S172, PR civic-tech-pioneer/watane#145); S173 left a stand-in where the session goes. The "waits on V27" claim was checked: the shell path is blocked (host stubs `claude-code-shell.start`, no shell provider, V27 undecided), but JF1-2 does not need it (Deputy decisions).
+
+Story: from a run with a confirmed checkout (S173), Alice picks an authorized Claude implementer profile, starts the implementer in her checkout, answers the host's folder prompt, watches progress and transcript, answers tool asks, stops it, and after a reload finds the same run and transcript with no second session (FUNCTIONAL JF1 outcome 2 and the implementer cases of outcome 6; TECHNICAL 2).
+
+Outcomes (user-sim on `watane-dev serve` with dev's fakes; the last task on the real host once S170 and S172 merged):
+1. Foreman lists only the Claude profiles authorized to this mod; with none, or a denied folder consent, the step shows the reason and starts nothing.
+2. Alice starts the implementer with `start-in-folder` in her confirmed checkout; Foreman shows progress, the transcript, and each tool ask, which she answers from Foreman.
+3. Stop and interrupt work from Foreman; a lost session or an uncertain start shows the affected step and last evidence, and is reconciled (session id, transcript cursor, request key) before a new attempt can start.
+4. Reload during work restores the run and transcript and attaches to the same session; no second session starts.
+5. A usable result moves the run to checking (S173's flow, unchanged); S173's stand-in implementer is gone from the release build.
+
+Touches: `logic/`, `ui/`, `wit/` (the `mods:agent@0.1.0/sessions` import), `tests/`, `mod.toml` (the import), `spec/TECHNICAL.md` (2, only what the build settles). Interfaces: a client of agentic-harness `mods:agent@0.1.0/sessions` exactly as its TECHNICAL 2.3 and 9 write it, and of watane `agent-access` as host 19 writes it on S172's branch; a needed change goes back as `BLOCKED`. Beside: build against S170's and S172's branches as they stand, edit none of their files, merge their main once each merges. Constraints: no OpenAI session (JF1-3b); no shell requirement: the implementer runs under whatever Claude profile Alice authorized; no new grant beyond what TECHNICAL 4 lists, else `BLOCKED`. Protects: *core*. Boundary: TECHNICAL 4 (the mod's authority): the adversary runs if the diff touches its files.
 ## Sketched
 
 ## Done
 
 ## Deputy decisions
+
+- 2026-11-29 (Deputy Rock, rung 1): JF1-2b needs no shell path. The factory starts its implementer under the Claude profile Alice authorized; with the host's shell run stubbed (watane host TECHNICAL 19.3, Q39/Q42) and V27 undecided, that is a file-tools profile today, which edits but cannot run tests. Clause: TECHNICAL 6 row JF1-2 ("use the implementer path actually authorized") and 5 row N5 (file-tools-only "could use the current claude-code provider without waiting"). Undo: require a shell profile in Foreman once the shell path lands.
 
 - 2026-11-28 (Deputy Scissors): JF1-1 merged with user-sim `not run (environment)`: neither cloud can run watane's real host (#7); the builder's Chromium checks of all four outcomes on `watane-dev serve`, the reviewer's validators and adversary HELD, and CI's macOS gate stand in. Clause: deputy skill 6.1 (outcomes checked on the real programs). Undo: a user-sim run of JF1-1 once a cloud can run the host (#7).
 
