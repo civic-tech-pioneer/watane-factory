@@ -1,4 +1,41 @@
 {
+ "fakes": {
+  "mods:agent/sessions": {
+   "profiles": [
+    {
+     "name": "impl",
+     "backend": "claude",
+     "model": null
+    }
+   ],
+   "check": [],
+   "start-in-folder": {
+    "ok": "s1"
+   },
+   "list": {
+    "ok": [
+     {
+      "id": "s1",
+      "title": "",
+      "profile": "impl",
+      "backend": "claude",
+      "workspace": null,
+      "turn": "{\"state\":\"idle\",\"stop\":{\"kind\":\"completed\"}}",
+      "updated": 0
+     }
+    ]
+   },
+   "read": {
+    "ok": {
+     "entries": [],
+     "last": 3
+    }
+   },
+   "attach": {
+    "ok": "st1"
+   }
+  }
+ },
  "steps": [
   {
    "call": "foreman.import",
@@ -41,10 +78,11 @@
    }
   },
   {
-   "call": "foreman.stand-in-attempt",
+   "call": "foreman.start-implementer",
    "args": {
     "id": "run-1",
-    "step": 0
+    "step": 0,
+    "profile": "impl"
    },
    "returns": {
     "err": {
@@ -117,7 +155,7 @@
      "active-attempt": null,
      "evidence": [],
      "active-evidence": null,
-     "reason": null,
+     "reason": "Pick an authorized Claude profile and start the implementer in the checkout.",
      "active-review": null,
      "merge": null
     }
@@ -168,7 +206,7 @@
      "active-attempt": null,
      "evidence": [],
      "active-evidence": null,
-     "reason": null,
+     "reason": "Pick an authorized Claude profile and start the implementer in the checkout.",
      "active-review": null,
      "merge": null
     }
@@ -188,70 +226,15 @@
    }
   },
   {
-   "call": "foreman.stand-in-attempt",
+   "call": "foreman.start-implementer",
    "args": {
     "id": "run-1",
-    "step": 1
-   },
-   "returns": {
-    "ok": {
-     "id": "run-1",
-     "state": "building",
-     "snapshot": {
-      "version": 1,
-      "project": "https://github.com/civic-tech-pioneer/watane-factory",
-      "slice": "JF1-2a",
-      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-      "branch": "slice/S173",
-      "scope": "The run's evidence.",
-      "acceptance": [
-       "Alice records evidence."
-      ],
-      "decisions": [
-       {
-        "status": "settled",
-        "text": "No session yet."
-       }
-      ],
-      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-     },
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
-     "step": 2,
-     "checkout": "/Users/alice/src/watane-factory-S173",
-     "attempts": [
-      {
-       "number": 1,
-       "role": "implementer",
-       "backend": "stand-in",
-       "evidence": null,
-       "review": null
-      }
-     ],
-     "active-attempt": 1,
-     "evidence": [],
-     "active-evidence": null,
-     "reason": null,
-     "active-review": null,
-     "merge": null
-    }
+    "step": 1,
+    "profile": "impl"
    }
   },
   {
-   "call": "foreman.confirm-checkout",
-   "args": {
-    "id": "run-1",
-    "step": 2,
-    "path": "/elsewhere"
-   },
-   "returns": {
-    "err": {
-     "code": "wrong-state",
-     "message": "run-1 is building: it cannot confirm the checkout"
-    }
-   }
-  },
-  {
-   "call": "foreman.advance-to-checking",
+   "call": "foreman.sync-implementer",
    "args": {
     "id": "run-1",
     "step": 2
@@ -259,7 +242,7 @@
    "returns": {
     "ok": {
      "id": "run-1",
-     "state": "checking",
+     "state": "building",
      "snapshot": {
       "version": 1,
       "project": "https://github.com/civic-tech-pioneer/watane-factory",
@@ -285,35 +268,46 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
-       "review": null
+       "review": null,
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       }
      ],
      "active-attempt": 1,
      "evidence": [],
      "active-evidence": null,
-     "reason": "Record the PR observation, its diff and the required checks.",
+     "reason": "Attempt #1 is usable. Inspect the diff in /Users/alice/src/watane-factory-S173, then advance to checking.",
      "active-review": null,
      "merge": null
     }
    }
   },
   {
-   "call": "foreman.stand-in-attempt",
+   "call": "foreman.confirm-checkout",
    "args": {
     "id": "run-1",
-    "step": 3
+    "step": 3,
+    "path": "/elsewhere"
    },
    "returns": {
     "err": {
      "code": "wrong-state",
-     "message": "run-1 is checking: it cannot start an implementer attempt"
+     "message": "run-1 is building: it cannot confirm the checkout"
     }
    }
   },
   {
-   "call": "foreman.return-to-building",
+   "call": "foreman.advance-to-checking",
    "args": {
     "id": "run-1",
     "step": 3
@@ -321,7 +315,7 @@
    "returns": {
     "ok": {
      "id": "run-1",
-     "state": "building",
+     "state": "checking",
      "snapshot": {
       "version": 1,
       "project": "https://github.com/civic-tech-pioneer/watane-factory",
@@ -347,35 +341,46 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
-       "review": null
+       "review": null,
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       }
      ],
-     "active-attempt": null,
+     "active-attempt": 1,
      "evidence": [],
      "active-evidence": null,
-     "reason": "Start an implementer attempt.",
+     "reason": "Record the PR observation, its diff and the required checks.",
      "active-review": null,
      "merge": null
     }
    }
   },
   {
-   "call": "foreman.advance-to-checking",
+   "call": "foreman.start-implementer",
    "args": {
     "id": "run-1",
-    "step": 4
+    "step": 4,
+    "profile": "impl"
    },
    "returns": {
     "err": {
-     "code": "no-attempt",
-     "message": "Start an implementer attempt before advancing to checking."
+     "code": "wrong-state",
+     "message": "run-1 is checking: it cannot start an implementer attempt"
     }
    }
   },
   {
-   "call": "foreman.stand-in-attempt",
+   "call": "foreman.return-to-building",
    "args": {
     "id": "run-1",
     "step": 4
@@ -409,22 +414,122 @@
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
-       "review": null
+       "review": null,
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
+      }
+     ],
+     "active-attempt": null,
+     "evidence": [],
+     "active-evidence": null,
+     "reason": "Start an implementer attempt.",
+     "active-review": null,
+     "merge": null
+    }
+   }
+  },
+  {
+   "call": "foreman.advance-to-checking",
+   "args": {
+    "id": "run-1",
+    "step": 5
+   },
+   "returns": {
+    "err": {
+     "code": "no-attempt",
+     "message": "Start an implementer attempt before advancing to checking."
+    }
+   }
+  },
+  {
+   "call": "foreman.start-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 5,
+    "profile": "impl"
+   }
+  },
+  {
+   "call": "foreman.sync-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 6
+   },
+   "returns": {
+    "ok": {
+     "id": "run-1",
+     "state": "building",
+     "snapshot": {
+      "version": 1,
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "slice": "JF1-2a",
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S173",
+      "scope": "The run's evidence.",
+      "acceptance": [
+       "Alice records evidence."
+      ],
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "No session yet."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
+     "step": 7,
+     "checkout": "/Users/alice/src/watane-factory-S173",
+     "attempts": [
+      {
+       "number": 1,
+       "role": "implementer",
+       "backend": "claude",
+       "evidence": null,
+       "review": null,
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
-       "review": null
+       "review": null,
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-2",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       }
      ],
      "active-attempt": 2,
      "evidence": [],
      "active-evidence": null,
-     "reason": null,
+     "reason": "Attempt #2 is usable. Inspect the diff in /Users/alice/src/watane-factory-S173, then advance to checking.",
      "active-review": null,
      "merge": null
     }
@@ -434,12 +539,12 @@
    "call": "foreman.abandon",
    "args": {
     "id": "run-1",
-    "step": 4
+    "step": 6
    },
    "returns": {
     "err": {
      "code": "stale",
-     "message": "This page showed run-1 at step 4; it is now at step 5. Reload and try again."
+     "message": "This page showed run-1 at step 6; it is now at step 7. Reload and try again."
     }
    }
   },
@@ -447,7 +552,7 @@
    "call": "foreman.abandon",
    "args": {
     "id": "run-1",
-    "step": 5
+    "step": 7
    },
    "returns": {
     "ok": {
@@ -472,22 +577,42 @@
       "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
      },
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
-     "step": 6,
+     "step": 8,
      "checkout": "/Users/alice/src/watane-factory-S173",
      "attempts": [
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
-       "review": null
+       "review": null,
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
-       "review": null
+       "review": null,
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-2",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       }
      ],
      "active-attempt": 2,
@@ -503,7 +628,7 @@
    "call": "foreman.abandon",
    "args": {
     "id": "run-1",
-    "step": 6
+    "step": 8
    },
    "returns": {
     "err": {
@@ -513,10 +638,11 @@
    }
   },
   {
-   "call": "foreman.stand-in-attempt",
+   "call": "foreman.start-implementer",
    "args": {
     "id": "run-1",
-    "step": 6
+    "step": 8,
+    "profile": "impl"
    },
    "returns": {
     "err": {
@@ -550,22 +676,42 @@
       "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
      },
      "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
-     "step": 6,
+     "step": 8,
      "checkout": "/Users/alice/src/watane-factory-S173",
      "attempts": [
       {
        "number": 1,
        "role": "implementer",
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
-       "review": null
+       "review": null,
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-1",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       },
       {
        "number": 2,
        "role": "implementer",
-       "backend": "stand-in",
+       "backend": "claude",
        "evidence": null,
-       "review": null
+       "review": null,
+       "session": {
+        "profile": "impl",
+        "key": "run-1/attempt-2",
+        "id": "s1",
+        "backend": "claude",
+        "cursor": 3,
+        "status": "usable",
+        "asks": [],
+        "reason": null
+       }
       }
      ],
      "active-attempt": 2,

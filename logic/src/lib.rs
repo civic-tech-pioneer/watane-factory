@@ -5,11 +5,13 @@ wit_bindgen::generate!({ path: "../wit", world: "factory", generate_all });
 mod evidence;
 mod foreman;
 mod planning;
+mod session;
 mod snapshot;
 mod store;
 
 use exports::mods::factory::foreman as wf;
 use exports::mods::factory::planning as wp;
+use mods::agent::sessions as ks;
 use watane::host::state;
 
 struct Mod;
@@ -23,6 +25,134 @@ impl store::Store for Host {
     }
     fn put(&mut self, key: &str, value: &[u8]) {
         state::put(key, value)
+    }
+}
+
+/// The agent kernel's `sessions`, as this mod (the owner of its sessions) calls it.
+struct Agent;
+
+fn kernel_error(e: ks::Error) -> session::KernelError {
+    use ks::Error as E;
+    use session::KernelError::Other;
+    match e {
+        E::UnknownSession => session::KernelError::UnknownSession,
+        E::NotOwner => Other("not-owner".into()),
+        E::Refused(list) => Other(format!(
+            "refused ({})",
+            list.iter()
+                .map(|r| format!("{}: {}", r.field, r.reason))
+                .collect::<Vec<_>>()
+                .join("; ")
+        )),
+        E::QueueFull => Other("queue-full".into()),
+        E::Quota => Other("quota".into()),
+        E::Paused(until) => Other(format!("paused ({until})")),
+        E::Backend(words) => Other(format!("backend ({words})")),
+        E::UnknownInput => Other("unknown-input".into()),
+        E::UnknownAllow => Other("unknown-allow".into()),
+        E::Behind(through) => Other(format!("behind ({through})")),
+        E::TooLarge(limit) => Other(format!("too-large ({limit})")),
+        E::Busy => Other("busy".into()),
+    }
+}
+
+impl session::Kernel for Agent {
+    fn profiles(&self) -> Vec<session::ProfileInfo> {
+        ks::profiles()
+            .into_iter()
+            .map(|p| session::ProfileInfo {
+                name: p.name,
+                backend: p.backend,
+                model: p.model,
+            })
+            .collect()
+    }
+    fn check(&self, profile: &str, overlay: &str) -> Vec<session::Refusal> {
+        ks::check(profile, overlay)
+            .into_iter()
+            .map(|r| session::Refusal {
+                field: r.field,
+                reason: r.reason,
+            })
+            .collect()
+    }
+    fn start_in_folder(
+        &mut self,
+        key: &str,
+        profile: &str,
+        overlay: &str,
+        input: &str,
+        folder: &str,
+    ) -> Result<String, session::KernelError> {
+        ks::start_in_folder(key, profile, overlay, input, folder).map_err(kernel_error)
+    }
+    /// Pages the owner-scoped list until the session or the list's end; at most 16 pages of 64.
+    fn find(&self, id: &str) -> Result<Option<session::SessionInfo>, session::KernelError> {
+        let mut after: Option<String> = None;
+        for _ in 0..16 {
+            let page = ks::list(after.as_deref(), 64).map_err(kernel_error)?;
+            if let Some(s) = page.iter().find(|s| s.id == id) {
+                return Ok(Some(session::SessionInfo {
+                    id: s.id.clone(),
+                    backend: s.backend.clone(),
+                    turn: s.turn.clone(),
+                }));
+            }
+            match page.last() {
+                Some(last) if page.len() == 64 && after.as_deref() != Some(last.id.as_str()) => {
+                    after = Some(last.id.clone())
+                }
+                _ => break,
+            }
+        }
+        Ok(None)
+    }
+    fn read(&self, id: &str, after: u64, max: u32) -> Result<session::Page, session::KernelError> {
+        ks::read(id, after, None, max)
+            .map(|p| session::Page {
+                entries: p.entries,
+                last: p.last,
+            })
+            .map_err(kernel_error)
+    }
+    fn answer(
+        &mut self,
+        id: &str,
+        key: &str,
+        ask: &str,
+        decision: &str,
+    ) -> Result<(), session::KernelError> {
+        ks::answer(id, key, ask, decision).map_err(kernel_error)
+    }
+    fn interrupt(&mut self, id: &str) -> Result<(), session::KernelError> {
+        ks::interrupt(id, None).map_err(kernel_error)
+    }
+    fn cancel(&mut self, id: &str) {
+        ks::cancel(id)
+    }
+    fn attach(&mut self, id: &str, after: u64) -> Result<String, session::KernelError> {
+        match ks::attach(id, after, "{}") {
+            Err(ks::Error::Behind(through)) if through > after => {
+                ks::attach(id, through, "{}").map_err(kernel_error)
+            }
+            other => other.map_err(kernel_error),
+        }
+    }
+    fn release(&mut self, stream: &str) {
+        watane::host::streams::cancel(stream)
+    }
+}
+
+/// The owner streams the foreman holds: each item is taken and dropped, since the page reads the
+/// transcript by index; an ended stream is marked for the next sync to attach again.
+impl exports::watane::host::stream_sink::Guest for Mod {
+    fn items(_s: String, _items: Vec<watane::host::streams::Item>) -> watane::host::streams::SinkOutcome {
+        watane::host::streams::SinkOutcome::Taken
+    }
+    fn ended(s: String, _outcome: watane::host::streams::Outcome) {
+        if !s.is_empty() && s.len() <= session::ID_LIMIT {
+            state::put(&foreman::ended_key(&s), b"1");
+        }
     }
 }
 
@@ -70,16 +200,53 @@ impl wf::Guest for Mod {
         foreman::runs(&Host).into_iter().map(run_to_wit).collect()
     }
 
-    fn start_implementer(id: String) -> Result<(), wp::Problem> {
-        foreman::start_implementer(&Host, &id).map_err(problem)
+    fn implementer_profiles() -> Vec<wf::Profile> {
+        foreman::implementer_profiles(&Agent)
+            .into_iter()
+            .map(|p| wf::Profile {
+                name: p.name,
+                model: p.model,
+            })
+            .collect()
+    }
+
+    fn start_implementer(id: String, step: u32, profile: String) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::start_implementer(&mut Host, &Agent, &id, step, &profile))
+    }
+
+    fn sync_implementer(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::sync_implementer(&mut Host, &mut Agent, &id, step))
+    }
+
+    fn transcript(id: String, attempt: u32, after: u64) -> Result<wf::TranscriptPage, wp::Problem> {
+        foreman::transcript(&Host, &Agent, &id, attempt, after)
+            .map(|p| wf::TranscriptPage {
+                entries: p.entries,
+                last: p.last,
+            })
+            .map_err(problem)
+    }
+
+    fn answer_ask(
+        id: String,
+        step: u32,
+        attempt: u32,
+        ask: String,
+        allow: bool,
+    ) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::answer_ask(&mut Host, &mut Agent, &id, step, attempt, &ask, allow))
+    }
+
+    fn interrupt_implementer(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::interrupt_implementer(&mut Host, &mut Agent, &id, step))
+    }
+
+    fn stop_implementer(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::stop_implementer(&mut Host, &mut Agent, &id, step))
     }
 
     fn confirm_checkout(id: String, step: u32, path: String) -> Result<wf::Run, wp::Problem> {
         answer(foreman::confirm_checkout(&mut Host, &id, step, &path))
-    }
-
-    fn stand_in_attempt(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
-        answer(foreman::stand_in_attempt(&mut Host, &id, step))
     }
 
     fn advance_to_checking(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
@@ -287,6 +454,7 @@ fn run_to_wit(r: foreman::Run) -> wf::Run {
                 backend: a.backend,
                 evidence: a.evidence,
                 review: review.map(review_to_wit),
+                session: a.session.map(session_to_wit),
             })
             .collect(),
         active_attempt: r.active_attempt,
@@ -295,6 +463,28 @@ fn run_to_wit(r: foreman::Run) -> wf::Run {
         active_review: r.active_review,
         merge: r.merge.map(receipt_to_wit),
         reason,
+    }
+}
+
+fn session_to_wit(s: session::Session) -> wf::SessionAttempt {
+    use session::Status as S;
+    wf::SessionAttempt {
+        profile: s.profile,
+        key: s.key,
+        id: s.id,
+        backend: s.backend,
+        cursor: s.cursor,
+        status: match s.status {
+            S::Starting => wf::SessionStatus::Starting,
+            S::Running => wf::SessionStatus::Running,
+            S::Waiting => wf::SessionStatus::Waiting,
+            S::Usable => wf::SessionStatus::Usable,
+            S::Stopped => wf::SessionStatus::Stopped,
+            S::Failed => wf::SessionStatus::Failed,
+            S::Lost => wf::SessionStatus::Lost,
+        },
+        asks: s.asks,
+        reason: s.reason,
     }
 }
 

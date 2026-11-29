@@ -1,5 +1,5 @@
 // The Foreman page (TECHNICAL 1.1, 1.2): preview and import a pasted snapshot, and take each run
-// through its checkout, the stand-in attempt, checking with Alice's evidence, the stand-in review
+// through its checkout, the implementer session (JF1-2b), checking with Alice's evidence, the stand-in review
 // with the verdict she confirms, Ready for Alice and her merge receipt, or abandon.
 const $ = (id) => document.getElementById(id);
 const problem = $('problem');
@@ -159,7 +159,7 @@ function findingsList(findings) {
   return ul;
 }
 
-function attemptsView(run) {
+function attemptsView(run, answer) {
   const box = el('section');
   box.append(el('h4', 'Attempts'));
   if (run.attempts.length === 0) { box.append(el('p', 'None yet.')); return box; }
@@ -178,6 +178,7 @@ function attemptsView(run) {
     } else if (a.role === 'reviewer' && !active) {
       li.append(' ', el('span', 'stopped: no verdict', 'status stopped'));
     }
+    if (a.session) li.append(sessionView(run, a, answer));
     ul.append(li);
   }
   box.append(ul);
@@ -410,6 +411,206 @@ function evidenceView(run) {
   return box;
 }
 
+const LIVE = ['starting', 'running', 'waiting'];
+const activeSession = (run) => {
+  const a = run.attempts.find((x) => x.number === run['active-attempt']);
+  return a && a.role === 'implementer' && a.session ? a : null;
+};
+
+// Transcript entries shown so far, by run id and attempt: appended by index, never re-read from 0.
+const transcripts = {};
+const transcriptOf = (run, attempt) => {
+  const key = `${run.id}/${attempt}`;
+  if (!transcripts[key]) transcripts[key] = { entries: [], shown: 0 };
+  return transcripts[key];
+};
+
+// One transcript entry as plain text, by kind; an entry that does not parse shows as it came.
+function entryText(raw) {
+  let e;
+  try { e = JSON.parse(raw); } catch (_) { return String(raw); }
+  if (e === null || typeof e !== 'object') return String(raw);
+  const body = e.body && typeof e.body === 'object' ? e.body : {};
+  const kind = String(e.kind);
+  if (kind === 'message') {
+    const text = Array.isArray(body.content)
+      ? body.content.filter((c) => c && c.type === 'text').map((c) => String(c.text)).join('')
+      : '';
+    return `${body.role === 'user' ? 'user' : 'agent'}: ${text}`;
+  }
+  if (kind === 'tool') return `tool: ${body.title === undefined ? body.toolCallId : body.title} [${body.status}]`;
+  if (kind === 'ask') {
+    return body.decision === undefined
+      ? `ask ${body.id}: ${askWhat(body)}`
+      : `ask ${body.id}: ${askWhat(body)}: ${typeof body.decision === 'string' ? body.decision : JSON.stringify(body.decision)}`;
+  }
+  if (kind === 'turn') return `turn: ${JSON.stringify(body)}`;
+  return `${kind}: ${JSON.stringify(body)}`;
+}
+
+// What an ask asks (the kernel's ask entry, harness 9.4): the tool's title and the path it names.
+function askWhat(body) {
+  const call = body.toolCall && typeof body.toolCall === 'object' ? body.toolCall : {};
+  const title = call.title !== undefined ? String(call.title) : (call.kind !== undefined ? String(call.kind) : 'a tool');
+  return body.path === undefined ? title : `${title} ${String(body.path)}`;
+}
+
+// The open ask's entry in the transcript read so far, newest first: what Alice answers.
+function openAsk(t, id) {
+  for (let n = t.entries.length - 1; n >= 0; n--) {
+    let e;
+    try { e = JSON.parse(t.entries[n]); } catch (_) { continue; }
+    if (e && e.kind === 'ask' && e.body && String(e.body.id) === String(id)) return e.body;
+  }
+  return null;
+}
+
+function entryIndex(raw) {
+  try { const i = JSON.parse(raw).i; return Number.isInteger(i) ? i : null; } catch (_) { return null; }
+}
+
+function sessionView(run, a, answer) {
+  const s = a.session;
+  const box = el('div', undefined, 'session');
+  const dl = el('dl', undefined, 'fields');
+  const row = (name, value) => dl.append(el('dt', name), el('dd', value));
+  row('Profile', s.profile);
+  row('Backend', `expected ${a.backend}, actual ${s.backend === null ? 'not known yet' : s.backend}`);
+  row('Session id', s.id === null ? 'not known yet' : s.id);
+  row('Request key', s.key);
+  row('Status', s.status);
+  row('Cursor', String(s.cursor));
+  if (s.reason) row('Reason', s.reason);
+  box.append(dl);
+  if (a.number !== run['active-attempt']) return box;
+  const live = LIVE.includes(s.status);
+  const actions = el('div', undefined, 'actions');
+  if (s.status === 'starting') {
+    actions.append(button(`Reconcile the start (key ${s.key})`, () => act(run, answer, 'sync-implementer')));
+  }
+  if (s.status === 'running' || s.status === 'waiting') {
+    actions.append(button('Interrupt', () => act(run, answer, 'interrupt-implementer')),
+      button('Stop', () => act(run, answer, 'stop-implementer')));
+  }
+  box.append(actions);
+  if (s.status === 'waiting') {
+    const t = transcriptOf(run, a.number);
+    for (const id of s.asks) {
+      const body = openAsk(t, id);
+      const ask = el('p', `Open tool ask ${id}${body ? `: ${askWhat(body)}` : ''} `, 'ask');
+      ask.append(button('Allow', () => act(run, answer, 'answer-ask', { attempt: a.number, ask: id, allow: true })),
+        ' ', button('Deny', () => act(run, answer, 'answer-ask', { attempt: a.number, ask: id, allow: false })));
+      box.append(ask);
+    }
+  }
+  if (s.id !== null) {
+    const t = transcriptOf(run, a.number);
+    const log = el('div', undefined, 'transcript');
+    log.dataset.key = `${run.id}/${a.number}`;
+    log.append(el('h5', live ? 'Transcript (live)' : 'Transcript'));
+    for (const entry of t.entries) log.append(el('p', entryText(entry), 'entry'));
+    if (t.entries.length === 0) log.append(el('p', 'No entries yet.'));
+    box.append(log);
+  }
+  return box;
+}
+
+const reading = new Set();
+// Reads the active session's transcript after the last index shown, in pages, and appends it.
+async function readTranscript(run, a) {
+  const key = `${run.id}/${a.number}`;
+  if (reading.has(key)) return;
+  reading.add(key);
+  const t = transcriptOf(run, a.number);
+  let grew = false;
+  try {
+    for (;;) {
+      const result = await watane.call('foreman.transcript', { id: run.id, attempt: a.number, after: t.shown });
+      if (result.err) { show(result.err); break; }
+      const page = result.ok;
+      if (page.entries.length === 0) break;
+      for (const raw of page.entries) {
+        t.entries.push(raw);
+        const i = entryIndex(raw);
+        t.shown = i !== null && i > t.shown ? i : t.shown + 1;
+      }
+      grew = true;
+      if (t.shown >= page.last) break;
+    }
+  } catch (error) { show(error); }
+  reading.delete(key);
+  if (grew) for (const log of document.querySelectorAll('.transcript')) {
+    if (log.dataset.key !== key) continue;
+    log.replaceChildren(el('h5', LIVE.includes(a.session.status) ? 'Transcript (live)' : 'Transcript'), ...t.entries.map((x) => el('p', entryText(x), 'entry')));
+  }
+}
+
+// Past building the session has stopped: its transcript is read once, not polled.
+const SETTLED = ['checking', 'reviewing', 'ready'];
+// While any run's active session is starting, running or waiting: every 2 s sync each such run,
+// then read the runs once; with none live the timer stops.
+let pollTimer = null;
+function pollSessions(runs) {
+  clearTimeout(pollTimer);
+  pollTimer = null;
+  const live = [];
+  for (const run of runs) {
+    const a = activeSession(run);
+    if (a && a.session.id !== null) {
+      if (run.state === 'building') readTranscript(run, a);
+      else if (SETTLED.includes(run.state)) { // S176-3 AC7: after a reload, read once by index
+        const t = transcriptOf(run, a.number);
+        if (!t.read) { t.read = true; readTranscript(run, a); }
+      }
+    }
+    if (run.state === 'building' && a && LIVE.includes(a.session.status)) live.push(run);
+  }
+  if (live.length === 0) return;
+  pollTimer = setTimeout(() => {
+    Promise.all(live.map((run) => watane.call('foreman.sync-implementer', { id: run.id, step: run.step })
+      .then((result) => { if (result.err && result.err.code !== 'stale') show(result.err); }, show)))
+      .then(readRuns);
+  }, 2000);
+}
+
+let profiles = [];
+
+// Start: the profile picker at dispatched (checkout confirmed) and at building without a live attempt.
+function startView(run, answer) {
+  const box = el('section', undefined, 'start');
+  const blocked = run.state === 'building' && run['active-attempt'] !== null &&
+    !['failed', 'lost', 'stopped', 'usable'].includes((activeSession(run) || { session: { status: 'starting' } }).session.status);
+  if (blocked) return null;
+  if (run.state === 'dispatched' && run.checkout === null) return null;
+  box.append(el('h4', 'Implementer session'));
+  if (profiles.length === 0) {
+    box.append(el('p', run.reason || NO_PROFILE_TEXT, 'reason'));
+    return box;
+  }
+  const draft = draftOf(run);
+  if (!profiles.some((p) => p.name === draft.profile)) draft.profile = profiles[0].name;
+  const select = el('select');
+  for (const p of profiles) {
+    const option = el('option', p.model === null ? p.name : `${p.name} (${p.model})`);
+    option.value = p.name;
+    select.append(option);
+  }
+  select.value = draft.profile;
+  select.addEventListener('change', () => { draft.profile = select.value; });
+  box.append(labelled('Claude profile', select));
+  box.append(button('Start the implementer', () => {
+    answer.textContent = '';
+    watane.call('foreman.start-implementer', { id: run.id, step: run.step, profile: draft.profile }).then((result) => {
+      if (result.err) { answer.textContent = result.err.message; return; }
+      return watane.call('foreman.sync-implementer', { id: run.id, step: result.ok.step }).then((synced) => {
+        if (synced.err) answer.textContent = synced.err.message;
+      });
+    }).then(readRuns, (error) => { answer.textContent = error.message; readRuns(); });
+  }));
+  return box;
+}
+const NO_PROFILE_TEXT = 'No Claude profile is authorized for the factory mod: allow one for it in the agent\'s profile manager, then pick it here.';
+
 function runView(run) {
   const section = el('section', undefined, 'run');
   section.append(el('h3', `${run.id} · ${run.snapshot.slice} · ${run.state}`));
@@ -417,13 +618,14 @@ function runView(run) {
   answer.setAttribute('role', 'alert');
   if (run.reason) section.append(el('p', run.reason, 'reason'));
   section.append(el('h4', 'Brief'), fields(run.snapshot));
-  section.append(checkoutView(run, answer), attemptsView(run));
+  section.append(checkoutView(run, answer), attemptsView(run, answer));
   const actions = el('div', undefined, 'actions');
   if (run.state === 'dispatched' || run.state === 'building') {
-    actions.append(button('Stand-in implementer attempt (test and dev only; replaced by JF1-2b)',
-      () => act(run, answer, 'stand-in-attempt'), 'stand-in'));
+    const start = startView(run, answer);
+    if (start) section.append(start);
   }
-  if (run.state === 'building') {
+  const current = activeSession(run);
+  if (run.state === 'building' && current && ['usable', 'stopped'].includes(current.session.status)) {
     actions.append(button('Advance to checking', () => act(run, answer, 'advance-to-checking')));
   }
   if (run.state === 'checking') {
@@ -435,7 +637,8 @@ function runView(run) {
     actions.append(button(`${label} (test and dev only; replaced by JF1-3b)`,
       () => act(run, answer, 'stand-in-review'), 'stand-in'));
   }
-  if (run.state !== 'abandoned' && run.state !== 'merged') {
+  if (run.state !== 'abandoned' && run.state !== 'merged' &&
+    !(current && LIVE.includes(current.session.status))) {
     actions.append(button('Abandon run', () => {
       if (window.confirm(`Abandon ${run.id}? It cannot be resumed; its records are kept.`)) {
         act(run, answer, 'abandon');
@@ -454,8 +657,10 @@ function runView(run) {
 function listRuns(runs) {
   $('none').hidden = runs.length > 0;
   $('runs').replaceChildren(...runs.map(runView));
+  pollSessions(runs);
 }
 
-const readRuns = () => watane.call('foreman.runs').then(listRuns, show);
+const readRuns = () => Promise.all([watane.call('foreman.runs'), watane.call('foreman.implementer-profiles')
+  .catch(() => profiles)]).then(([runs, list]) => { profiles = list; listRuns(runs); }, show);
 clearPreview();
 watane.on((message) => { if (message.type === 'changed') readRuns(); });
