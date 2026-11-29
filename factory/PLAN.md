@@ -32,11 +32,11 @@ Touches: `logic/`, `ui/`, `wit/` (the `mods:agent@0.1.0/sessions` import), `test
 
 ## Human answers
 
+- 2026-11-29 (to Deputy Rock): **V7 sequencing for JF1-3: (a)**. A supervised first cut on GitHub evidence precedes the V7 statements: Alice carries PR, head, checks and review by hand, her merge is a local receipt bound to the head; signed statements (slice intent, verdict at a head, merge decision, release) come in a later slice. JF1-3b writes this into TECHNICAL 5 row "V7 statements and sequencing" with spec-change. Undo: a migration of local receipts to statements.
+
 - 2026-11-28 (to Deputy Paper, JF1-ADOPT): adopt this repository into the collection; the mod's slug is `factory`, signed with the human's own maker identity (as for the other watane-mods). On the human's request Deputy Paper added this repository to the Codex `watane` environment (2026-11-28).
 
 ## Waiting on the human
-
-- (2026-11-29, Deputy Rock) **V7 sequencing for JF1-3** (TECHNICAL 5, row "V7 statements and sequencing"; Door H: watane VISION goal V7). JF1-3b (the OpenAI review session and Alice's recorded merge) is the next main-line slice once S176 merges, and its row waits on this. Options: (a) a supervised first cut on GitHub evidence: Alice carries PR, head, checks and the review by hand, as JF1 already says, and signed statements (slice intent, verdict at a head, merge decision, release) come in a later slice; (b) define and sign those statements before JF1-3. Recommendation (a): JF1 is supervised by design, the receipt already binds the head, and nothing is published as a statement. Undo: (a) a migration of local receipts to statements; (b) none.
 
 ## Friction
 
