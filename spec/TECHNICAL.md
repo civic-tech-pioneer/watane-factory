@@ -182,18 +182,15 @@ As built in JF1-2a (S173):
   The mod does not check the folder; Alice confirms it against the
   project, base and branch shown beside it. The path is only in the run
   record, never in its snapshot, its pasted text or an evidence revision.
-- **Stand-in attempt.** Until JF1-2b there is no session.
-  `stand-in-attempt` records an implementer attempt with backend
-  `stand-in` and a usable result at once, under the refusals of a start
-  (open decisions, no checkout), and puts the run at Building; the page
-  names it a stand-in for tests and dev previews. watane-dev builds a
-  preview and a release alike (one `--release` profile; its check refuses
-  `[features]`), so the mod cannot leave it out of a release build: a
-  release cut before JF1-2b would carry it. `start-implementer` still
-  refuses (`not-yet`). Advancing to checking needs an active attempt.
-  Returning to building clears the active attempt and the active evidence,
-  so both start afresh. Abandon works from every state that is not
-  terminal (there is no live session to cancel yet) and keeps the record.
+- **Stand-in attempt.** Gone in JF1-2b (S176): an implementer attempt is a
+  kernel session (below). Until then `stand-in-attempt` recorded an
+  attempt with backend `stand-in` and a usable result at once; watane-dev
+  builds a preview and a release alike (one `--release` profile; its check
+  refuses `[features]`), so a release cut before JF1-2b carried it.
+  Advancing to checking needs an active attempt. Returning to building
+  clears the active attempt and the active evidence, so both start afresh.
+  Abandon works from every state that is not terminal and keeps the record
+  (from JF1-2b, not while the active session is unreconciled or live).
 - **Evidence.** Recorded at Checking only. The checks run in this order,
   the first failure being the answer (`invalid-field`, naming the field):
   `repository` (the snapshot's project, owner and repository compared
@@ -213,6 +210,65 @@ As built in JF1-2a (S173):
   (the confirmed empty set too); the run stays at Checking and its reason
   names the failed, else the pending, checks. Complete passing evidence
   waits for its review.
+
+As built in JF1-2b (S176):
+
+- **Session attempt.** An implementer attempt has `backend` `claude`, its
+  expected backend, and a `session`: `profile` (the stored profile name
+  Alice picked), `key`, `id` and `backend` (the kernel's session id and
+  actual backend, once known), `cursor` (the last transcript index the
+  foreman processed), `status`, `asks` (the open tool asks' ids) and
+  `reason`. Statuses: `starting` (the start and its key are stored, no
+  session id yet), `running`, `waiting` (a tool ask is open), `usable`
+  (the turn completed), `stopped` (interrupted, stopped at a limit, or by
+  Alice), `failed`, `lost`. Starting, running and waiting are *live*. A
+  record of S173 or S174 has no `session`. Review attempts have none until
+  JF1-3b.
+- **Start, in two calls.** `implementer-profiles` lists the kernel's
+  `profiles()` with backend `claude`, in its order: the profiles this mod
+  may use (harness 9.1). `start-implementer(id, step, profile)` checks, after
+  the guard of every action: the state (Dispatched or Building), open
+  decisions, the checkout (`no-checkout`), the active attempt not live
+  (`unreconciled`), the profile among the listed ones (`no-profile`; with
+  none, the message says where Alice allows one: the agent's profile
+  manager), then the kernel's `check(profile, "{}")` (`refused`, each
+  `field: reason`). It stores attempt n with status starting and key
+  `<run id>/attempt-<n>` and puts the run at Building; it sends nothing. So
+  the pending operation and its key are durable before the start is sent.
+  `sync-implementer` sends it: `start-in-folder(key, profile, "{}",
+  brief, checkout)`, the brief one ACP text block with the project, slice,
+  base, branch, checkout, scope, numbered criteria and decisions. A start
+  whose answer was lost (the call that sent it failed after the kernel's
+  call committed, host 6.6) is still starting; the next sync sends the same
+  key, which the kernel answers with the session it kept (harness 9.1), so
+  no second session starts. A kernel error keeps nothing (harness 9.1): the
+  attempt is failed with the kernel's words.
+- **Sync.** With a session id and a live status, `sync-implementer` reads
+  the session in the owner-scoped `list` (absent or `unknown-session`:
+  lost), checks its actual backend (another than `claude`: failed), maps
+  its turn JSON (harness 9.3): running and paused to running (a consent
+  activity names the host's question), waiting to waiting with its asks,
+  idle completed to usable, idle interrupted or stopped at a limit to
+  stopped, idle failed to failed (an error with `consent-refused` names the
+  denied folder consent), unknown and resume-lost to lost, anything else
+  unreadable (failed). The cursor becomes `read(id, cursor, none,
+  1).last`, the high-water index (harness 9.4), when higher. A status that
+  is not live is not refreshed again. An unchanged record keeps the step.
+- **Transcript, asks, stop.** `transcript(id, attempt, after)` is the
+  kernel's `read(session, after, none, 256)`: it stores nothing, and the
+  page restores a transcript after a reload by reading it from 0 by index.
+  `answer-ask` allows or denies an ask of the active, waiting session
+  (`no-ask` otherwise) with the key `<run id>/attempt-<n>/ask/<ask id>`;
+  it changes no record, and the next sync shows the turn going on.
+  `interrupt-implementer` (the kernel's `interrupt`, then a sync) and
+  `stop-implementer` (`cancel`; stopped, "Stopped by Alice.") need a
+  running or waiting session (`no-session`). Advancing to checking needs
+  the active attempt usable or stopped (`not-usable`); Alice inspects the
+  diff in her checkout. Abandon and a new start are refused `unreconciled`
+  while the active session is live.
+- **The page.** Foreman polls `sync-implementer` every 2 s while the
+  active session is live and reads the transcript by index; reload shows
+  the run from mod state and the transcript from the kernel.
 
 As built in JF1-3a (S174):
 
@@ -318,6 +374,16 @@ receipt. A receipt that fails to match stays unresolved for reconciliation.
 Resuming a session or replaying a stream does not repeat a repository
 action.
 
+As built in JF1-2b (S176): the foreman uses `profiles`, `check`,
+`start-in-folder`, `list`, `read`, `answer`, `interrupt` and `cancel`
+(§1.2). It does not use `attach`: a live owner stream would need the mod to
+export `stream-sink` and forward the items to its page, a surface beyond
+the grants of §4; the page reads by index and polls instead, which recovers
+after a reload by the same path. `say` (more work in the same session) is
+later. In JF1, the profile Alice authorized is a file-tools profile (Deputy
+decision of 2026-11-29: no shell path yet), so the implementer edits but
+does not run tests.
+
 The kernel and providers own the host calls under host §19 and
 agentic-harness §2.1. The current unchecked Claude provider calls only
 `claude-code.start` (harness §10). The host specifies
@@ -368,9 +434,10 @@ treats untrusted input:
 
 | Boundary | Files |
 |---|---|
-| The mod's grants: each import of the world asks Alice for one; JF1-1 imports only `watane:host/state` | `wit/world.wit`, `wit/deps/` |
+| The mod's grants: each import of the world asks Alice for one; JF1-1 imports only `watane:host/state`, JF1-2b adds `mods:agent/sessions` (the agent kernel; its sessions start under the profiles Alice allows the mod, §2) | `wit/world.wit`, `wit/deps/`, `deps.json` |
 | No network reach: no `[http]` hosts; the `repository` claim | `mod.toml` |
 | Pasted snapshot text is input data: it is bounded and checked before anything is stored, and cannot widen a run (§1.1) | `logic/src/snapshot.rs` |
+| The agent kernel's answers are input data: profiles, refusals, session ids, backends, turn JSON and transcript entries are bounded before anything is stored (a session id and a backend at most 64 bytes, at most 64 asks of at most 256 bytes, a reason cut at 1,000 bytes; otherwise the attempt is failed as unreadable), and none can change a run's checkout, profile or request key; transcript entries are only passed to the page (§1.2, JF1-2b) | `logic/src/session.rs` |
 | Alice's evidence is input data: it is bounded and checked before anything is stored, and cannot name a repository or source branch other than the snapshot's, nor a merge receipt for another PR or head than the approved one (§1.2, §3). Each call is bounded; the run's cumulative growth from repeated authorized actions (evidence revisions, attempts, reviews) is not (accepted at JF1-2a's review, #19) | `logic/src/evidence.rs` |
 
 W39 and the confirmation floor apply. Ordinary mod grants and
