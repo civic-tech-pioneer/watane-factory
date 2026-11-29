@@ -1,0 +1,1009 @@
+{
+ "fakes": {
+  "mods:agent/sessions": {
+   "profiles": [
+    {
+     "name": "impl",
+     "backend": "claude",
+     "model": null
+    },
+    {
+     "name": "rev",
+     "backend": "openai",
+     "model": "gpt"
+    }
+   ],
+   "check": [],
+   "start-in-folder": {
+    "ok": "s1"
+   },
+   "list": {
+    "ok": [
+     {
+      "id": "s1",
+      "title": "",
+      "profile": "impl",
+      "backend": "claude",
+      "workspace": null,
+      "turn": "{\"state\":\"idle\",\"stop\":{\"kind\":\"completed\"}}",
+      "updated": 0
+     },
+     {
+      "id": "r1",
+      "title": "",
+      "profile": "rev",
+      "backend": "openai",
+      "workspace": null,
+      "turn": "{\"state\":\"idle\",\"stop\":{\"kind\":\"completed\"}}",
+      "updated": 0
+     }
+    ]
+   },
+   "read": {
+    "ok": {
+     "entries": [],
+     "last": 3
+    }
+   },
+   "attach": {
+    "ok": "st1"
+   },
+   "start": {
+    "ok": "r1"
+   },
+   "say": {
+    "ok": 1
+   },
+   "cancel": null
+  }
+ },
+ "steps": [
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": null,
+     "active-evidence": null,
+     "active-review": null,
+     "attempts": [],
+     "checkout": null,
+     "evidence": [],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S186.",
+     "snapshot": {
+      "acceptance": [
+       "Alice runs the review."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S186",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI reviews."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review sessions.",
+      "slice": "JF1-3b",
+      "version": 1
+     },
+     "state": "dispatched",
+     "step": 0,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-checkout",
+   "args": {
+    "id": "run-1",
+    "path": "/Users/alice/src/watane-factory",
+    "step": 0
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": null,
+     "active-evidence": null,
+     "active-review": null,
+     "attempts": [],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Pick an authorized Claude profile and start the implementer in the checkout.",
+     "snapshot": {
+      "acceptance": [
+       "Alice runs the review."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S186",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI reviews."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review sessions.",
+      "slice": "JF1-3b",
+      "version": 1
+     },
+     "state": "dispatched",
+     "step": 1,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.start-implementer",
+   "args": {
+    "id": "run-1",
+    "profile": "impl",
+    "step": 1
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": null,
+     "active-review": null,
+     "attempts": [
+      {
+       "backend": "claude",
+       "evidence": null,
+       "excerpts": [],
+       "number": 1,
+       "review": null,
+       "role": "implementer",
+       "session": {
+        "asks": [],
+        "backend": null,
+        "cursor": 0,
+        "id": null,
+        "key": "run-1/attempt-1",
+        "profile": "impl",
+        "reason": null,
+        "status": "starting"
+       }
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [],
+     "id": "run-1",
+     "merge": null,
+     "reason": "The start of attempt #1 (key run-1/attempt-1) is not reconciled: sync it.",
+     "snapshot": {
+      "acceptance": [
+       "Alice runs the review."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S186",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI reviews."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review sessions.",
+      "slice": "JF1-3b",
+      "version": 1
+     },
+     "state": "building",
+     "step": 2,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.sync-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 2
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": null,
+     "active-review": null,
+     "attempts": [
+      {
+       "backend": "claude",
+       "evidence": null,
+       "excerpts": [],
+       "number": 1,
+       "review": null,
+       "role": "implementer",
+       "session": {
+        "asks": [],
+        "backend": "claude",
+        "cursor": 3,
+        "id": "s1",
+        "key": "run-1/attempt-1",
+        "profile": "impl",
+        "reason": null,
+        "status": "usable"
+       }
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Attempt #1 is usable. Inspect the diff in /Users/alice/src/watane-factory, then advance to checking.",
+     "snapshot": {
+      "acceptance": [
+       "Alice runs the review."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S186",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI reviews."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review sessions.",
+      "slice": "JF1-3b",
+      "version": 1
+     },
+     "state": "building",
+     "step": 3,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.advance-to-checking",
+   "args": {
+    "id": "run-1",
+    "step": 3
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": null,
+     "active-review": null,
+     "attempts": [
+      {
+       "backend": "claude",
+       "evidence": null,
+       "excerpts": [],
+       "number": 1,
+       "review": null,
+       "role": "implementer",
+       "session": {
+        "asks": [],
+        "backend": "claude",
+        "cursor": 3,
+        "id": "s1",
+        "key": "run-1/attempt-1",
+        "profile": "impl",
+        "reason": null,
+        "status": "usable"
+       }
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Record the PR observation, its diff and the required checks.",
+     "snapshot": {
+      "acceptance": [
+       "Alice runs the review."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S186",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI reviews."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review sessions.",
+      "slice": "JF1-3b",
+      "version": 1
+     },
+     "state": "checking",
+     "step": 4,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.record-evidence",
+   "args": {
+    "id": "run-1",
+    "evidence": {
+     "observation": {
+      "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "number": 21,
+      "target": "main",
+      "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+      "source": "slice/S186",
+      "head": "1111111111111111111111111111111111111111",
+      "observed-at": "2026-11-29T00:00:00Z"
+     },
+     "diff": "diff --git a/x b/x\n+new line\n",
+     "checks": [
+      {
+       "name": "factory-ci",
+       "outcome": "pass",
+       "reference": "ci/1",
+       "summary": "green"
+      }
+     ],
+     "no-required-checks": false
+    },
+    "step": 4
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": 1,
+     "active-review": null,
+     "attempts": [
+      {
+       "backend": "claude",
+       "evidence": null,
+       "excerpts": [],
+       "number": 1,
+       "review": null,
+       "role": "implementer",
+       "session": {
+        "asks": [],
+        "backend": "claude",
+        "cursor": 3,
+        "id": "s1",
+        "key": "run-1/attempt-1",
+        "profile": "impl",
+        "reason": null,
+        "status": "usable"
+       }
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n+new line\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S186",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "passing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Start the review of evidence revision 1.",
+     "snapshot": {
+      "acceptance": [
+       "Alice runs the review."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S186",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI reviews."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review sessions.",
+      "slice": "JF1-3b",
+      "version": 1
+     },
+     "state": "checking",
+     "step": 5,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.reviewer-profiles",
+   "returns": [
+    {
+     "model": "gpt",
+     "name": "rev"
+    }
+   ]
+  },
+  {
+   "call": "foreman.start-review",
+   "args": {
+    "id": "run-1",
+    "profile": "rev",
+    "step": 5
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": 1,
+     "active-review": 2,
+     "attempts": [
+      {
+       "backend": "claude",
+       "evidence": null,
+       "excerpts": [],
+       "number": 1,
+       "review": null,
+       "role": "implementer",
+       "session": {
+        "asks": [],
+        "backend": "claude",
+        "cursor": 3,
+        "id": "s1",
+        "key": "run-1/attempt-1",
+        "profile": "impl",
+        "reason": null,
+        "status": "usable"
+       }
+      },
+      {
+       "backend": "openai",
+       "evidence": 1,
+       "excerpts": [],
+       "number": 2,
+       "review": null,
+       "role": "reviewer",
+       "session": {
+        "asks": [],
+        "backend": null,
+        "cursor": 0,
+        "id": null,
+        "key": "run-1/attempt-2",
+        "profile": "rev",
+        "reason": null,
+        "status": "starting"
+       }
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n+new line\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S186",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "passing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "The start of review attempt #2 (key run-1/attempt-2) is not reconciled: sync it.",
+     "snapshot": {
+      "acceptance": [
+       "Alice runs the review."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S186",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI reviews."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review sessions.",
+      "slice": "JF1-3b",
+      "version": 1
+     },
+     "state": "reviewing",
+     "step": 6,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.review-input",
+   "args": {
+    "id": "run-1",
+    "attempt": 2
+   },
+   "returns": {
+    "ok": "[{\"text\":\"You are the independent reviewer of slice JF1-3b of https://github.com/civic-tech-pioneer/watane-factory, on another vendor than its implementer. You have no checkout and no tools: review only the evidence below, which Alice recorded by hand. Do not ask to run anything.\\n\\nBase bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, branch slice/S186.\\n\\nScope:\\nReview sessions.\\n\\nAcceptance criteria:\\n1. Alice runs the review.\\n\\nDecisions:\\n1. OpenAI reviews.\\n\\nEvidence revision 1: PR #21 of https://github.com/civic-tech-pioneer/watane-factory into main, from branch slice/S186 of https://github.com/civic-tech-pioneer/watane-factory, at head 1111111111111111111111111111111111111111 (observed 2026-11-29T00:00:00Z).\\n\\nRequired checks at that head:\\n- factory-ci: pass (ci/1): green\\n\\nThe diff at head 1111111111111111111111111111111111111111:\\n\\ndiff --git a/x b/x\\n+new line\\n\\n\\nAnswer with your verdict, approve or request changes, then each finding on its own line: its location (a file and line, or the whole slice) and its reason. A request for changes names at least one finding.\\n\",\"type\":\"text\"}]"
+   }
+  },
+  {
+   "call": "foreman.sync-review",
+   "args": {
+    "id": "run-1",
+    "step": 6
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": 1,
+     "active-review": 2,
+     "attempts": [
+      {
+       "backend": "claude",
+       "evidence": null,
+       "excerpts": [],
+       "number": 1,
+       "review": null,
+       "role": "implementer",
+       "session": {
+        "asks": [],
+        "backend": "claude",
+        "cursor": 3,
+        "id": "s1",
+        "key": "run-1/attempt-1",
+        "profile": "impl",
+        "reason": null,
+        "status": "usable"
+       }
+      },
+      {
+       "backend": "openai",
+       "evidence": 1,
+       "excerpts": [],
+       "number": 2,
+       "review": null,
+       "role": "reviewer",
+       "session": {
+        "asks": [],
+        "backend": "openai",
+        "cursor": 3,
+        "id": "r1",
+        "key": "run-1/attempt-2",
+        "profile": "rev",
+        "reason": null,
+        "status": "usable"
+       }
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n+new line\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S186",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "passing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Read the reply of review attempt #2 on evidence revision 1, head 1111111111111111111111111111111111111111 in its transcript, then enter and confirm its verdict and findings.",
+     "snapshot": {
+      "acceptance": [
+       "Alice runs the review."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S186",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI reviews."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review sessions.",
+      "slice": "JF1-3b",
+      "version": 1
+     },
+     "state": "reviewing",
+     "step": 7,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.add-excerpt",
+   "args": {
+    "id": "run-1",
+    "attempt": 2,
+    "head": "2222222222222222222222222222222222222222",
+    "text": "Look at line 3.",
+    "step": 7
+   },
+   "returns": {
+    "err": {
+     "code": "invalid-field",
+     "message": "`head` must be the reviewed head 1111111111111111111111111111111111111111: an excerpt refers to the same head"
+    }
+   }
+  },
+  {
+   "call": "foreman.add-excerpt",
+   "args": {
+    "id": "run-1",
+    "attempt": 2,
+    "head": "1111111111111111111111111111111111111111",
+    "text": "Look at line 3.",
+    "step": 7
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": 1,
+     "active-review": 2,
+     "attempts": [
+      {
+       "backend": "claude",
+       "evidence": null,
+       "excerpts": [],
+       "number": 1,
+       "review": null,
+       "role": "implementer",
+       "session": {
+        "asks": [],
+        "backend": "claude",
+        "cursor": 3,
+        "id": "s1",
+        "key": "run-1/attempt-1",
+        "profile": "impl",
+        "reason": null,
+        "status": "usable"
+       }
+      },
+      {
+       "backend": "openai",
+       "evidence": 1,
+       "excerpts": [
+        {
+         "head": "1111111111111111111111111111111111111111",
+         "sent": false,
+         "text": "Look at line 3."
+        }
+       ],
+       "number": 2,
+       "review": null,
+       "role": "reviewer",
+       "session": {
+        "asks": [],
+        "backend": "openai",
+        "cursor": 3,
+        "id": "r1",
+        "key": "run-1/attempt-2",
+        "profile": "rev",
+        "reason": null,
+        "status": "usable"
+       }
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n+new line\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S186",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "passing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Review attempt #2 has an excerpt not sent yet: sync it.",
+     "snapshot": {
+      "acceptance": [
+       "Alice runs the review."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S186",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI reviews."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review sessions.",
+      "slice": "JF1-3b",
+      "version": 1
+     },
+     "state": "reviewing",
+     "step": 8,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.sync-review",
+   "args": {
+    "id": "run-1",
+    "step": 8
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": 1,
+     "active-review": 2,
+     "attempts": [
+      {
+       "backend": "claude",
+       "evidence": null,
+       "excerpts": [],
+       "number": 1,
+       "review": null,
+       "role": "implementer",
+       "session": {
+        "asks": [],
+        "backend": "claude",
+        "cursor": 3,
+        "id": "s1",
+        "key": "run-1/attempt-1",
+        "profile": "impl",
+        "reason": null,
+        "status": "usable"
+       }
+      },
+      {
+       "backend": "openai",
+       "evidence": 1,
+       "excerpts": [
+        {
+         "head": "1111111111111111111111111111111111111111",
+         "sent": true,
+         "text": "Look at line 3."
+        }
+       ],
+       "number": 2,
+       "review": null,
+       "role": "reviewer",
+       "session": {
+        "asks": [],
+        "backend": "openai",
+        "cursor": 3,
+        "id": "r1",
+        "key": "run-1/attempt-2",
+        "profile": "rev",
+        "reason": null,
+        "status": "usable"
+       }
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n+new line\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S186",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "passing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Read the reply of review attempt #2 on evidence revision 1, head 1111111111111111111111111111111111111111 in its transcript, then enter and confirm its verdict and findings.",
+     "snapshot": {
+      "acceptance": [
+       "Alice runs the review."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S186",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI reviews."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review sessions.",
+      "slice": "JF1-3b",
+      "version": 1
+     },
+     "state": "reviewing",
+     "step": 9,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.confirm-review",
+   "args": {
+    "id": "run-1",
+    "attempt": 2,
+    "review": {
+     "verdict": "approve",
+     "findings": [
+      {
+       "location": null,
+       "reason": "Fine as a whole."
+      }
+     ]
+    },
+    "step": 9
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": 1,
+     "active-review": 2,
+     "attempts": [
+      {
+       "backend": "claude",
+       "evidence": null,
+       "excerpts": [],
+       "number": 1,
+       "review": null,
+       "role": "implementer",
+       "session": {
+        "asks": [],
+        "backend": "claude",
+        "cursor": 3,
+        "id": "s1",
+        "key": "run-1/attempt-1",
+        "profile": "impl",
+        "reason": null,
+        "status": "usable"
+       }
+      },
+      {
+       "backend": "openai",
+       "evidence": 1,
+       "excerpts": [
+        {
+         "head": "1111111111111111111111111111111111111111",
+         "sent": true,
+         "text": "Look at line 3."
+        }
+       ],
+       "number": 2,
+       "review": {
+        "findings": [
+         {
+          "location": null,
+          "reason": "Fine as a whole."
+         }
+        ],
+        "verdict": "approve"
+       },
+       "role": "reviewer",
+       "session": {
+        "asks": [],
+        "backend": "openai",
+        "cursor": 3,
+        "id": "r1",
+        "key": "run-1/attempt-2",
+        "profile": "rev",
+        "reason": null,
+        "status": "usable"
+       }
+      }
+     ],
+     "checkout": "/Users/alice/src/watane-factory",
+     "evidence": [
+      {
+       "checks": [
+        {
+         "name": "factory-ci",
+         "outcome": "pass",
+         "reference": "ci/1",
+         "summary": "green"
+        }
+       ],
+       "diff": "diff --git a/x b/x\n+new line\n",
+       "observation": {
+        "head": "1111111111111111111111111111111111111111",
+        "number": 21,
+        "observed-at": "2026-11-29T00:00:00Z",
+        "repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "source": "slice/S186",
+        "source-repository": "https://github.com/civic-tech-pioneer/watane-factory",
+        "target": "main"
+       },
+       "revision": 1,
+       "status": "passing"
+      }
+     ],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Ready for Alice: recheck head 1111111111111111111111111111111111111111 of PR #21 in the repository, merge it with a head-guarded action, then record the merge receipt.",
+     "snapshot": {
+      "acceptance": [
+       "Alice runs the review."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S186",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI reviews."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "Review sessions.",
+      "slice": "JF1-3b",
+      "version": 1
+     },
+     "state": "ready",
+     "step": 10,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+    }
+   }
+  }
+ ]
+}
