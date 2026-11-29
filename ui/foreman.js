@@ -164,6 +164,9 @@ function findingsList(findings) {
   return ul;
 }
 
+// A merged or abandoned run has nothing active (#24); its last pointers only name what it ended on.
+const ended = (run) => run.state === 'merged' || run.state === 'abandoned';
+
 function attemptsView(run, answer) {
   const box = el('section');
   box.append(el('h4', 'Attempts'));
@@ -171,7 +174,7 @@ function attemptsView(run, answer) {
   const ul = el('ul');
   for (const a of run.attempts) {
     const label = a.backend === 'stand-in' ? 'stand-in (S174, no session)' : a.backend;
-    const active = a.number === run['active-attempt'] || a.number === run['active-review'];
+    const active = !ended(run) && (a.number === run['active-attempt'] || a.number === run['active-review']);
     const li = el('li');
     let text = `#${a.number} · ${a.role} · ${label}`;
     if (a.evidence !== null) text += ` · evidence revision ${a.evidence}, head ${headOf(run, a.evidence)}`;
@@ -285,6 +288,43 @@ function excerptsView(run, a, answer) {
   return box;
 }
 
+// The page's checks of a transcribed review, in the logic's order and words (evidence.rs
+// `check_review`), so a dialog opens only for input the logic can take; the logic checks it again.
+const bytes = (text) => new TextEncoder().encode(text).length;
+const invalidField = (field, why) => `invalid-field: \`${field}\` ${why}`;
+function reviewProblem(verdict, findings) {
+  if (findings.length > 100) return invalidField('findings', `holds ${findings.length} findings; the limit is 100`);
+  if (verdict === 'request-changes' && findings.length === 0) {
+    return invalidField('findings', 'is empty: a request for changes names at least one finding');
+  }
+  for (const [i, f] of findings.entries()) {
+    const at = (field) => `findings[${i + 1}].${field}`;
+    if (f.location !== null && bytes(f.location) > 1000) return invalidField(at('location'), 'is longer than 1000 bytes');
+    if (f.reason.trim() === '') return invalidField(at('reason'), 'must not be empty');
+    if (bytes(f.reason) > 4000) return invalidField(at('reason'), 'is longer than 4000 bytes');
+  }
+  return null;
+}
+
+// The page's checks of a merge receipt against the approved revision (evidence.rs `check_receipt`).
+const objectId = (id) => /^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$/.test(id);
+function receiptProblem(run, e, number, head, merge) {
+  const o = e.observation;
+  if (number !== o.number) return invalidField('number', `must be the approved PR, #${o.number}`);
+  const full = 'must be a full commit object ID (40 or 64 hexadecimal digits)';
+  if (!objectId(head)) return invalidField('approved-head', full);
+  if (head.toLowerCase() !== o.head) {
+    return invalidField('approved-head', `must be the head approved at evidence revision ${e.revision}, ${o.head}: ` +
+      'record a new observation for another head');
+  }
+  if (!objectId(merge)) return invalidField('merge-commit', full);
+  const digits = run.snapshot.base.length;
+  if (merge.length !== digits) {
+    return invalidField('merge-commit', `must use the run's object format (${digits} hexadecimal digits, as \`base\`)`);
+  }
+  return null;
+}
+
 // The active review attempt: what it reviewed, and the verdict and findings Alice transcribes.
 function reviewForm(run, answer) {
   const draft = draftOf(run);
@@ -341,6 +381,8 @@ function reviewForm(run, answer) {
     const findings = draft.findings.map((f) => ({
       location: f.location.trim() === '' ? null : f.location, reason: f.reason,
     }));
+    const invalid = reviewProblem(draft.verdict, findings);
+    if (invalid) { answer.textContent = invalid; return; }
     const summary = findings.map((f) => `- ${f.location === null ? 'whole slice' : f.location}: ${f.reason}`).join('\n');
     if (!window.confirm(`Confirm that the response of attempt #${attempt.number} gives this verdict and these findings?\n\n` +
       `${draft.verdict}\n${summary || '(no findings)'}`)) return;
@@ -373,6 +415,8 @@ function mergeForm(run, answer) {
       answer.textContent = '`number` must be the approved PR number';
       return;
     }
+    const invalid = receiptProblem(run, e, n, draft.approvedHead, draft.mergeCommit);
+    if (invalid) { answer.textContent = invalid; return; }
     if (!window.confirm(`Does ${o.repository} report PR #${n} merged at head ${draft.approvedHead}?`)) return;
     act(run, answer, 'record-merge', {
       receipt: {
@@ -482,15 +526,41 @@ function evidenceForm(run, answer) {
   return form;
 }
 
+// The review attempts started on one evidence revision, each with its outcome (#24).
+function revisionReviews(run, revision) {
+  const reviews = run.attempts.filter((a) => a.role === 'reviewer' && a.evidence === revision);
+  const box = el('div', undefined, 'revision-reviews');
+  box.append(el('h6', 'Reviews'));
+  if (reviews.length === 0) { box.append(el('p', 'Not reviewed.')); return box; }
+  const ul = el('ul');
+  for (const a of reviews) {
+    const li = el('li');
+    if (a.review) {
+      const v = a.review.verdict;
+      const n = a.review.findings.length;
+      li.append(`#${a.number} `, el('span', v === 'approve' ? 'approved' : 'changes requested', `status ${v}`),
+        v === 'approve' && n === 0 ? '' : ` (${n === 1 ? '1 finding' : `${n} findings`})`);
+    } else if (!ended(run) && a.number === run['active-review']) {
+      li.append(`#${a.number} `, el('span', 'under way', 'status pending'));
+    } else {
+      li.append(`#${a.number} `, el('span', 'stopped: no verdict', 'status stopped'));
+    }
+    ul.append(li);
+  }
+  box.append(ul);
+  return box;
+}
+
 function evidenceView(run) {
   const box = el('section');
   box.append(el('h4', 'Evidence revisions'));
   if (run.evidence.length === 0) { box.append(el('p', 'None yet.')); return box; }
   for (const e of run.evidence) {
-    const active = e.revision === run['active-evidence'];
-    const item = el('div', undefined, `evidence${active ? ' active' : ''}`);
+    const current = e.revision === run['active-evidence'];
+    const label = !current || run.state === 'abandoned' ? '' : run.state === 'merged' ? ' · merged' : ' · active';
+    const item = el('div', undefined, `evidence${label ? ' active' : ''}`);
     const o = e.observation;
-    item.append(el('h5', `Revision ${e.revision}${active ? ' · active' : ''} · checks ${e.status}`));
+    item.append(el('h5', `Revision ${e.revision}${label} · checks ${e.status}`));
     const dl = el('dl', undefined, 'fields');
     const row = (name, value) => dl.append(el('dt', name), el('dd', value));
     row('PR', `${o.repository} #${o.number}: ${o.source} → ${o.target}`);
@@ -510,6 +580,7 @@ function evidenceView(run) {
       }
       item.append(ul);
     }
+    item.append(revisionReviews(run, e.revision));
     const diff = el('details');
     diff.append(el('summary', `Diff (${e.diff.length} characters)`), el('pre', e.diff));
     item.append(diff);
