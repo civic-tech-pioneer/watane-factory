@@ -6,8 +6,9 @@ repo = "civic-tech-pioneer/watane-factory"
 
 # The task gate: run from the project root by check.sh after every implementer run, and by CI.
 # Exit 0 passes. TASK and BASE are set (the task id, the commit the task started from).
-# A watane mod: the factory's mod gate (watane-dev doctor, then its contract tests).
-gate = ".claude/factory/check-mod.sh"
+# A watane mod: the factory's mod gate (watane-dev doctor, then its contract tests), then the UI's
+# Node tests (tests/*.test.js, e.g. the review label of #37; S195, #40).
+gate = ".claude/factory/check-mod.sh && node --test tests/*.test.js"
 
 # The Anthropic cloud environment for cloud foremen.
 cloud_env = "env_01KZVAm2cjSpN4wbfAFeQNPD"
