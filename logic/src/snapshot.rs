@@ -284,7 +284,15 @@ pub(crate) fn project(p: &str, field: &str) -> Result<(), Problem> {
     const PREFIX: &str = "https://github.com/";
     let why = "must be https://github.com/<owner>/<repo>, without credentials, query, fragment, trailing slash or .git";
     let bad = || Problem::invalid(field, why);
-    let rest = p.strip_prefix(PREFIX).ok_or_else(bad)?;
+    let Some(rest) = p.strip_prefix(PREFIX) else {
+        // `HTTPS://` or `GitHub.com`: say the prefix must be lowercase (#24); still refused.
+        let lowercase = p.get(..PREFIX.len()).is_some_and(|h| h.eq_ignore_ascii_case(PREFIX));
+        return Err(if lowercase {
+            Problem::invalid(field, "must start with https://github.com/ in lowercase")
+        } else {
+            bad()
+        });
+    };
     let (owner, repo) = rest.split_once('/').ok_or_else(bad)?;
     let owner_ok = (1..=39).contains(&owner.len())
         && owner
@@ -542,6 +550,22 @@ mod tests {
             );
         }
         assert!(parse(&with("project", "\"https://github.com/Alice-1/my.repo_x\"")).is_ok());
+    }
+
+    #[test]
+    fn s192_1_ac1_ac2_a_prefix_not_in_lowercase_is_named() {
+        for bad in ["HTTPS://github.com/a/b", "https://GitHub.com/a/b", "Https://GITHUB.COM/A/B"] {
+            assert_eq!(
+                project(bad, "project").unwrap_err().message,
+                "`project` must start with https://github.com/ in lowercase",
+                "{bad}"
+            );
+        }
+        // Other refusals keep the generic message, also with a short or multibyte input.
+        for bad in ["HTTP://github.com/a/b", "github.com/a/b", "https://github.co", "https://gíthub.com/a/b"] {
+            assert!(project(bad, "project").unwrap_err().message.starts_with("`project` must be https://github.com/"), "{bad}");
+        }
+        assert!(project("https://github.com/A/B", "project").is_ok());
     }
 
     #[test]

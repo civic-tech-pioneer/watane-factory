@@ -126,6 +126,18 @@
   {
    "call": "foreman.preview",
    "args": {
+    "text": "{\"version\": 1, \"project\": \"HTTPS://github.com/a/b\", \"slice\": \"JF1-1\", \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\", \"branch\": \"slice/JF1-1\", \"scope\": \"The factory mod.\", \"acceptance\": [\"Planning shows the fields.\", \"Foreman previews.\"], \"decisions\": [{\"status\": \"open\", \"text\": \"Who provisions profiles?\"}]}"
+   },
+   "returns": {
+    "err": {
+     "code": "invalid-field",
+     "message": "`project` must start with https://github.com/ in lowercase"
+    }
+   }
+  },
+  {
+   "call": "foreman.preview",
+   "args": {
     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-1\", \"plan_revision\": \"4e055c5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"C32AD56BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\", \"branch\": \"a..b\", \"scope\": \"The factory mod.\", \"acceptance\": [\"Planning shows the fields.\", \"Foreman previews.\"], \"decisions\": [{\"status\": \"open\", \"text\": \"Who provisions profiles?\"}]}"
    },
    "returns": {

@@ -488,6 +488,8 @@ mod tests {
         let cases: Vec<(Box<dyn FnOnce(&mut Input)>, &str)> = vec![
             (Box::new(|i| i.observation.repository = "https://github.com/a/b".into()),
              "`repository` must be the snapshot's project, https://github.com/Owner/Repo"),
+            (Box::new(|i| i.observation.repository = "HTTPS://github.com/Owner/Repo".into()),
+             "`repository` must start with https://github.com/ in lowercase"),
             (Box::new(|i| i.observation.repository = "github.com/Owner/Repo".into()),
              "`repository` must be https://github.com/<owner>/<repo>, without credentials, query, fragment, trailing slash or .git"),
             (Box::new(|i| i.observation.number = 0), "`number` must be a positive PR number"),
