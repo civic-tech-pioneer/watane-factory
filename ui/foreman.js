@@ -193,14 +193,31 @@ function attemptsView(run, answer) {
   return box;
 }
 
-// Why the verdict cannot be confirmed yet, or null when the reply is usable and every excerpt is sent.
-function unusableReason(attempt) {
+// Why the verdict cannot be confirmed yet, or null when the reply is usable, every excerpt is sent
+// and the transcript holds a reply of the reviewer (the backend's checks, in its order).
+function unusableReason(run, attempt) {
   const s = attempt.session;
   if (!s) return 'This attempt has no review session: start a fresh review.';
   if (s.status !== 'usable') return `The review session is ${s.status}: the verdict can be confirmed once its reply is usable.`;
   if (s.backend !== 'openai') return `The session ran on ${s.backend === null ? 'an unknown backend' : s.backend}, not openai.`;
   if (attempt.excerpts.some((x) => !x.sent)) return 'An excerpt is not sent yet: sync the review first.';
-  return null;
+  const t = transcriptOf(run, attempt.number);
+  if (t.entries.some(replyText)) return null;
+  if (s.cursor === 0 || t.shown >= s.cursor) {
+    return `Review attempt #${attempt.number} completed without a reply: its transcript holds no message of the ` +
+      'reviewer with text, so there is nothing to confirm. Start a fresh review, or record new evidence.';
+  }
+  return 'Reading the transcript for the reviewer\'s reply...';
+}
+
+// A message entry of the agent (not the user's input) with some non-empty text: a reply.
+function replyText(raw) {
+  let e;
+  try { e = JSON.parse(raw); } catch (_) { return false; }
+  if (!e || e.kind !== 'message' || !e.body || typeof e.body !== 'object') return false;
+  const body = e.body;
+  if (typeof body.role !== 'string' || body.role === 'user' || !Array.isArray(body.content)) return false;
+  return body.content.some((c) => c && c.type === 'text' && typeof c.text === 'string' && c.text.trim() !== '');
 }
 
 const activeReview = (run) => {
@@ -292,7 +309,7 @@ function reviewForm(run, answer) {
   }
   verdict.value = draft.verdict;
   verdict.addEventListener('change', () => { draft.verdict = verdict.value; });
-  const why = unusableReason(attempt);
+  const why = unusableReason(run, attempt);
   const fieldsBox = el('fieldset');
   fieldsBox.disabled = why !== null;
   if (why !== null) form.append(el('p', why, 'reason'));
@@ -635,6 +652,8 @@ async function readTranscript(run, a) {
     }
   } catch (error) { show(error); }
   reading.delete(key);
+  // The verdict form waits on the reply in the transcript: draw it again once one is read.
+  if (grew && run.state === 'reviewing' && a.number === run['active-review'] && t.entries.some(replyText)) readRuns();
   if (grew) for (const log of document.querySelectorAll('.transcript')) {
     if (log.dataset.key !== key) continue;
     log.replaceChildren(el('h5', LIVE.includes(a.session.status) ? 'Transcript (live)' : 'Transcript'), ...t.entries.map((x) => el('p', entryText(x), 'entry')));
