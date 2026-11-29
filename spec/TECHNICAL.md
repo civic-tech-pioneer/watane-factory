@@ -254,7 +254,10 @@ As built in JF1-2b (S176):
   workspace consent ends the provider stream, `failed {error:
   provider-ended, cause: consent-refused(workspace:<via>:<folder>)}`, S176-5;
   another `cause` is shown beside the error), unknown and resume-lost to lost, anything else
-  unreadable (failed). The cursor becomes `read(id, cursor, none,
+  unreadable: a backend or turn that cannot be read keeps the session's
+  live status with a reason naming it, since it does not show the session
+  stopped, so the attempt stays unreconciled until a sync reads it stopped
+  or gone (review S176 r1). The cursor becomes `read(id, cursor, none,
   1).last`, the high-water index (harness 9.4), when higher. A status that
   is not live is not refreshed again. An unchanged record keeps the step.
 - **Transcript, asks, stop.** `transcript(id, attempt, after)` is the
@@ -266,7 +269,8 @@ As built in JF1-2b (S176):
   `interrupt-implementer` (the kernel's `interrupt`, then a sync) and
   `stop-implementer` (`cancel`; stopped, "Stopped by Alice.") need a
   running or waiting session (`no-session`). Advancing to checking needs
-  the active attempt usable or stopped (`not-usable`); Alice inspects the
+  the active attempt's session usable or stopped (`not-usable`, also for an
+  S173 or S174 attempt without a session); Alice inspects the
   diff in her checkout. Abandon and a new start are refused `unreconciled`
   while the active session is live.
 - **The page.** Foreman polls `sync-implementer` every 2 s while the
@@ -451,8 +455,9 @@ treats untrusted input:
 | The mod's grants: each import of the world asks Alice for one; JF1-1 imports only `watane:host/state`, JF1-2b adds `mods:agent/sessions` (the agent kernel; its sessions start under the profiles Alice allows the mod, §2) and `watane:host/streams` with the export `watane:host/stream-sink` (the kernel's owner stream, §2; no grant) | `wit/world.wit`, `wit/deps/`, `deps.json`, `logic/src/lib.rs` (the `stream-sink` export) |
 | No network reach: no `[http]` hosts; the `repository` claim | `mod.toml` |
 | Pasted snapshot text is input data: it is bounded and checked before anything is stored, and cannot widen a run (§1.1) | `logic/src/snapshot.rs` |
-| The agent kernel's answers are input data: profiles, refusals, session ids, backends, turn JSON and transcript entries are bounded before anything is stored (a session id and a backend at most 64 bytes, at most 64 asks of at most 256 bytes, a reason cut at 1,000 bytes; otherwise the attempt is failed as unreadable), and none can change a run's checkout, profile or request key; transcript entries are only passed to the page (§1.2, JF1-2b) | `logic/src/session.rs` |
+| The agent kernel's answers are input data: profiles, refusals, session ids, backends, turn JSON and transcript entries are bounded before anything is stored (a session id and a backend at most 64 bytes, at most 64 asks of at most 256 bytes, a reason cut at 1,000 bytes; otherwise an unreadable session id fails the start, and an unreadable backend or turn of a known session keeps it live and unreconciled), and none can change a run's checkout, profile or request key; transcript entries are only passed to the page (§1.2, JF1-2b) | `logic/src/session.rs` |
 | Alice's evidence is input data: it is bounded and checked before anything is stored, and cannot name a repository or source branch other than the snapshot's, nor a merge receipt for another PR or head than the approved one (§1.2, §3). Each call is bounded; the run's cumulative growth from repeated authorized actions (evidence revisions, attempts, reviews) is not (accepted at JF1-2a's review, #19) | `logic/src/evidence.rs` |
+| Accepted risk: the kernel's owner-scoped `list` is paged at most 16 pages of 64, so a session beyond its first 1,024 entries reads as lost, which lets a new attempt start beside it; it needs an unusually large session history (accepted at S176's review r1, #28) | `logic/src/lib.rs` (`find`) |
 
 W39 and the confirmation floor apply. Ordinary mod grants and
 host §19.7 consents remain the source of authority. The host keys account and
