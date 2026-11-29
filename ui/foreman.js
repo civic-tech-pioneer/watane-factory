@@ -210,13 +210,14 @@ function unusableReason(run, attempt) {
   return 'Reading the transcript for the reviewer\'s reply...';
 }
 
-// A message entry of the agent (not the user's input) with some non-empty text: a reply.
+// A message entry of the kernel's reviewer role, exactly 'agent' (tool, system, user: no reply), with
+// some non-empty text: a reply.
 function replyText(raw) {
   let e;
   try { e = JSON.parse(raw); } catch (_) { return false; }
   if (!e || e.kind !== 'message' || !e.body || typeof e.body !== 'object') return false;
   const body = e.body;
-  if (typeof body.role !== 'string' || body.role === 'user' || !Array.isArray(body.content)) return false;
+  if (body.role !== 'agent' || !Array.isArray(body.content)) return false;
   return body.content.some((c) => c && c.type === 'text' && typeof c.text === 'string' && c.text.trim() !== '');
 }
 

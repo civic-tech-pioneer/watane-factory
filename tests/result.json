@@ -42,7 +42,7 @@
    "read": {
     "ok": {
      "entries": [
-      "{\"v\":1,\"i\":3,\"kind\":\"message\",\"body\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Approve: the slice holds.\"}]}}"
+      "{\"v\":1,\"i\":3,\"kind\":\"message\",\"body\":{\"role\":\"agent\",\"content\":[{\"type\":\"text\",\"text\":\"Approve: the slice holds.\"}]}}"
      ],
      "last": 3
     }
