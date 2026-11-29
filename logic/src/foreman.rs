@@ -454,16 +454,27 @@ pub fn advance_to_checking(store: &mut impl Store, id: &str, step: u32) -> Resul
             .session
             .as_ref()
             .map(|s| s.status);
-        if let Some(status) = status.filter(|s| {
-            !matches!(s, session::Status::Usable | session::Status::Stopped)
-        }) {
-            return Err(problem(
-                "not-usable",
-                format!(
-                    "Attempt #{active} is {}: advance once its session is usable or stopped.",
-                    status.word()
-                ),
-            ));
+        match status {
+            Some(session::Status::Usable | session::Status::Stopped) => {}
+            Some(status) => {
+                return Err(problem(
+                    "not-usable",
+                    format!(
+                        "Attempt #{active} is {}: advance once its session is usable or stopped.",
+                        status.word()
+                    ),
+                ));
+            }
+            // An S173 or S174 attempt has no implementer session (review S176 r1, F1.2).
+            None => {
+                return Err(problem(
+                    "not-usable",
+                    format!(
+                        "Attempt #{active} has no implementer session: start a new attempt, and \
+                         advance once its session is usable or stopped."
+                    ),
+                ));
+            }
         }
         run.state = State::Checking;
         Ok(())
@@ -1194,7 +1205,14 @@ mod tests {
         store.put("run/count", b"1");
         let run = &runs(&store)[0];
         assert_eq!(run.attempts[0].session, None);
-        assert_eq!(advance_to_checking(&mut store, "run-1", 2).unwrap().state, State::Checking);
+        // Review S176 r1, F1.2: a legacy Building attempt has no session to be usable or stopped.
+        let refused = advance_to_checking(&mut store, "run-1", 2).unwrap_err();
+        assert_eq!(refused.code, "not-usable");
+        assert!(refused.message.contains("no implementer session"), "{}", refused.message);
+        assert_eq!(runs(&store)[0].state, State::Building);
+        let k = Fake::claude(DONE);
+        let fresh = start_implementer(&mut store, &k, "run-1", 2, "impl").unwrap();
+        assert_eq!(fresh.active_attempt, Some(2));
     }
 
     #[test]
