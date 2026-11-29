@@ -374,10 +374,12 @@ As built in JF1-3b (S186):
   reconciled; abandon is refused `unreconciled` while either active session is
   live.
 - **Confirming.** `confirm-review` also needs the active review's session
-  usable, on backend `openai`, with every excerpt sent (`not-usable`), checked
-  after `superseded` and before the transcription. Alice reads the reply in
-  the transcript (`transcript`, by index) and transcribes it; the mod does not
-  parse it. A late reply stays with its attempt and revision.
+  usable, on backend `openai`, with every excerpt sent and a reply in its
+  transcript, read by index up to its cursor: at least one message entry of
+  the reviewer with non-empty text (`not-usable`; S186 r2), checked after
+  `superseded` and before the transcription. Alice reads the reply in the
+  transcript (`transcript`, by index) and transcribes it; the mod does not
+  parse its verdict. A late reply stays with its attempt and revision.
 
 ## 2. Use the agent layer as written
 
