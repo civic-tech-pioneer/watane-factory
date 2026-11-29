@@ -281,8 +281,8 @@ fn blocks(text: &str) -> String {
 
 /// The kernel's words for an error.
 /// Whether the session's transcript, read by index up to `cursor`, holds a reply: at least one
-/// message entry of the agent (not the `user` input) with non-empty text (review S186 r2). At most
-/// 64 pages of 256 entries are read; past them there is no reply to confirm.
+/// message entry of the `agent` role (the kernel's reviewer) with non-empty text (review S186 r2,
+/// r3). At most 64 pages of 256 entries are read; past them there is no reply to confirm.
 pub fn has_reply(kernel: &impl Kernel, session: &str, cursor: u64) -> Result<bool, KernelError> {
     let mut after = 0;
     for _ in 0..64 {
@@ -306,8 +306,10 @@ pub fn has_reply(kernel: &impl Kernel, session: &str, cursor: u64) -> Result<boo
     Ok(false)
 }
 
-/// A message entry of the agent with some non-empty text content (the kernel's entry, as the page
-/// reads it: `body.role` and `body.content[]` of `{"type":"text","text":...}`).
+/// A message entry whose `body.role` is exactly `agent`, the kernel's reviewer role (an allow-list:
+/// `tool`, `system`, `user` and any other role are no reply, review S186 r3), with some non-empty
+/// text content (the kernel's entry, as the page reads it: `body.role` and `body.content[]` of
+/// `{"type":"text","text":...}`).
 pub fn reply_text(entry: &str) -> bool {
     let Ok(e) = serde_json::from_str::<Value>(entry) else {
         return false;
@@ -319,7 +321,7 @@ pub fn reply_text(entry: &str) -> bool {
         return false;
     };
     match body.get("role").and_then(Value::as_str) {
-        Some(role) if role != "user" => {}
+        Some("agent") => {}
         _ => return false,
     }
     body.get("content").and_then(Value::as_array).is_some_and(|c| {
@@ -791,7 +793,7 @@ impl Kernel for Fake {
             entries: (after + 1..=self.last)
                 .map(|i| match &self.reply {
                     Some(text) if i == self.last => json!({"v": 1, "i": i, "kind": "message",
-                        "body": {"role": "assistant", "content": [{"type": "text", "text": text}]}})
+                        "body": {"role": "agent", "content": [{"type": "text", "text": text}]}})
                     .to_string(),
                     _ => format!(r#"{{"v":1,"i":{i},"kind":"message"}}"#),
                 })
@@ -849,11 +851,11 @@ mod tests {
                 "body": {"role": role, "content": [{"type": "text", "text": text}]}})
             .to_string()
         };
-        assert!(reply_text(&msg("assistant", "Approve.")));
+        assert!(reply_text(&msg("agent", "Approve.")));
         assert!(!reply_text(&msg("user", "Review this.")), "the input is not a reply");
-        assert!(!reply_text(&msg("assistant", "  ")), "blank text");
+        assert!(!reply_text(&msg("agent", "  ")), "blank text");
         assert!(!reply_text(r#"{"v":1,"i":1,"kind":"message"}"#), "no author, no text");
-        assert!(!reply_text(r#"{"v":1,"i":1,"kind":"tool","body":{"role":"assistant"}}"#));
+        assert!(!reply_text(r#"{"v":1,"i":1,"kind":"tool","body":{"role":"agent"}}"#));
         assert!(!reply_text("not json"));
     }
 
