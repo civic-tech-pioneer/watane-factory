@@ -440,13 +440,29 @@ function entryText(raw) {
   }
   if (kind === 'tool') return `tool: ${body.title === undefined ? body.toolCallId : body.title} [${body.status}]`;
   if (kind === 'ask') {
-    const title = body.toolCall && body.toolCall.title !== undefined ? body.toolCall.title : '';
     return body.decision === undefined
-      ? `ask ${body.id}: ${title}`
-      : `ask ${body.id}: ${typeof body.decision === 'string' ? body.decision : JSON.stringify(body.decision)}`;
+      ? `ask ${body.id}: ${askWhat(body)}`
+      : `ask ${body.id}: ${askWhat(body)}: ${typeof body.decision === 'string' ? body.decision : JSON.stringify(body.decision)}`;
   }
   if (kind === 'turn') return `turn: ${JSON.stringify(body)}`;
   return `${kind}: ${JSON.stringify(body)}`;
+}
+
+// What an ask asks (the kernel's ask entry, harness 9.4): the tool's title and the path it names.
+function askWhat(body) {
+  const call = body.toolCall && typeof body.toolCall === 'object' ? body.toolCall : {};
+  const title = call.title !== undefined ? String(call.title) : (call.kind !== undefined ? String(call.kind) : 'a tool');
+  return body.path === undefined ? title : `${title} ${String(body.path)}`;
+}
+
+// The open ask's entry in the transcript read so far, newest first: what Alice answers.
+function openAsk(t, id) {
+  for (let n = t.entries.length - 1; n >= 0; n--) {
+    let e;
+    try { e = JSON.parse(t.entries[n]); } catch (_) { continue; }
+    if (e && e.kind === 'ask' && e.body && String(e.body.id) === String(id)) return e.body;
+  }
+  return null;
 }
 
 function entryIndex(raw) {
@@ -478,8 +494,10 @@ function sessionView(run, a, answer) {
   }
   box.append(actions);
   if (s.status === 'waiting') {
+    const t = transcriptOf(run, a.number);
     for (const id of s.asks) {
-      const ask = el('p', `Open tool ask ${id} `, 'ask');
+      const body = openAsk(t, id);
+      const ask = el('p', `Open tool ask ${id}${body ? `: ${askWhat(body)}` : ''} `, 'ask');
       ask.append(button('Allow', () => act(run, answer, 'answer-ask', { attempt: a.number, ask: id, allow: true })),
         ' ', button('Deny', () => act(run, answer, 'answer-ask', { attempt: a.number, ask: id, allow: false })));
       box.append(ask);
