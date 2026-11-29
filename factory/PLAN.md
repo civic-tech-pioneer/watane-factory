@@ -6,7 +6,7 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ### S176: JF1-2b, Alice runs the implementer session from Foreman (main line, consumer half)
 
-Sketched 2026-11-29 by Deputy Rock. Builder claude, reviewer codex: rule 3 says Codex (last two handed out: watane S175 codex, S174 claude), but the Codex `watane` environment still has no Cargo or watane-dev for this repository (S173's reason). spec-check not run: S173 and S174 checked TECHNICAL 1.2 and 6 against FUNCTIONAL JF1; this slice adds no new rule there.
+Sketched 2026-11-29 by Deputy Rock. Builder claude, reviewer codex: rule 3 says Codex (last two handed out: watane S175 codex, S174 claude), but the Codex `watane` environment still has no Cargo or watane-dev for this repository (S173's reason). spec-check not run: S173 and S174 checked TECHNICAL 1.2 and 6 against FUNCTIONAL JF1; this slice adds no new rule there. In flight (cloud, builder claude, routine `trig_0151gLc4NL5aZnjh45WcGxMr`, 00:52 UTC).
 
 Why now: harness F is built and approved on its branches (agentic-harness S170, PR civic-tech-pioneer/agentic-harness#158; watane S172, PR civic-tech-pioneer/watane#145); S173 left a stand-in where the session goes. The "waits on V27" claim was checked: the shell path is blocked (host stubs `claude-code-shell.start`, no shell provider, V27 undecided), but JF1-2 does not need it (Deputy decisions).
 
