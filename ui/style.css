@@ -33,3 +33,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f4f4; paddi
 .findings .location { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
 .review-form, .merge-form, .receipt { border-left: 3px solid #2a6a2a; padding-left: 0.75rem; margin: 0.75rem 0; }
 .result p { margin: 0.25rem 0; overflow-wrap: anywhere; }
+.session { margin: 0.5rem 0; }
+.transcript { max-height: 20rem; overflow-y: auto; background: #f4f4f4; padding: 0.25rem 0.5rem; }
+.transcript .entry { margin: 0.25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
