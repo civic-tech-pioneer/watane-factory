@@ -128,3 +128,15 @@ Outcomes: an approved review with one finding renders `#k approved` (a test); a 
 Touches: `ui/`, `tests/`. Constraints: no interface, format or grant change. Protects: *polish*.
 
   Merged 2026-11-29 ~20:00 UTC by Deputy Rock (PR #39, rebase fc7c9627; builder claude, reviewer codex; r1 0/1 approve; ~80 min in flight). Digest: an approved review with findings now reads `#k approved` (#37 closed). Polish P1.1 (the new label tests are not in the gate) as #40.
+
+### S195: Foreman upkeep, label tests into the gate (upkeep lane)
+
+Sketched 2026-11-29 by Deputy Rock. Builder claude by rule 4 (the Codex environment has no watane-dev here); reviewer codex. Exempt from size (upkeep). spec-check not run: no rule changes. Gate scan: unchanged; the main line waits on the human.
+
+Issues: #40 (the Node label tests added by S194 pass locally, but neither the gate of `factory/config.toml` nor CI runs them, so #37's behaviour has no guard).
+
+Outcomes: the gate (and so CI) runs the UI's Node tests; a deliberately broken label fails the gate (shown once in the PR); the PR body says `Fixes #40`; CI green.
+
+Touches: `factory/config.toml` (the gate line), the gate script or CI workflow it calls, `tests/` or `ui/` test wiring. Constraints: no product change; keep the gate's wall time within its budget. Protects: *guard*.
+
+  Merged 2026-11-29 ~20:45 UTC by Deputy Paper (PR #42, rebase 173c8eca; builder claude, reviewer codex GPT-6 Sol; r1 0/0 approve; ~40 min in flight). Digest: the gate (check.sh and CI's gate job) now runs the UI's Node tests, so a broken review label fails it (#40 closed). User-sim ACCEPTED; adversary not run (no boundary).
