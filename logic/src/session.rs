@@ -226,6 +226,17 @@ fn unreadable(s: &mut Session, what: &str) {
     );
 }
 
+/// An unreadable answer about a known session does not show that it stopped: its status stays
+/// live, so the attempt stays unreconciled until a sync reads it stopped or gone (review S176 r1).
+fn unclear(s: &mut Session, what: &str) {
+    s.reason = Some(cut(&format!(
+        "The kernel's {what} of session {} is unreadable: it is kept {} until a sync reads that it \
+         stopped or is gone (stop it to end it).",
+        s.id.as_deref().unwrap_or_default(),
+        s.status.word()
+    )));
+}
+
 /// Sends a pending start with its stored key, refreshes a live session from the kernel (its
 /// backend, its turn and the transcript cursor), and holds the session's owner stream while it is
 /// live: attached when none is held or the held one ended (`ended`), released once the session is
@@ -305,7 +316,7 @@ fn refresh(kernel: &mut impl Kernel, s: &mut Session, brief: &str, folder: &str)
         Err(e) => s.reason = Some(cut(&format!("The kernel's list failed: {}.", words(&e)))),
         Ok(Some(info)) => {
             if info.backend.is_empty() || info.backend.len() > NAME_LIMIT {
-                return unreadable(s, "backend");
+                return unclear(s, "backend");
             }
             s.backend = Some(info.backend.clone());
             if info.backend != BACKEND {
@@ -323,7 +334,7 @@ fn refresh(kernel: &mut impl Kernel, s: &mut Session, brief: &str, folder: &str)
                     set(s, status, reason);
                     s.asks = asks;
                 }
-                None => return unreadable(s, "turn state"),
+                None => return unclear(s, "turn state"),
             }
         }
     }
@@ -769,7 +780,9 @@ mod tests {
         k.sessions[0].backend = "b".repeat(65);
         let mut s = started();
         sync(&mut k, &mut s, "[]", "/c", false);
-        assert_eq!((s.status, s.backend.clone()), (Status::Failed, None));
+        // Review S176 r1, F1.1: the session is known, so it stays live and is not replaced.
+        assert_eq!((s.status, s.backend.clone()), (Status::Running, None));
+        assert!(s.reason.as_deref().unwrap().contains("backend of session s1 is unreadable"));
         let huge = json!({"state":"idle","stop":{"kind":"failed","error":"é".repeat(2000)}});
         let mut k = Fake::claude(&huge.to_string());
         let mut s = started();
