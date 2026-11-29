@@ -857,6 +857,20 @@ mod tests {
         assert!(!reply_text("not json"));
     }
 
+    /// Review S186 r3 F3.1: only the kernel's reviewer role, `agent`, makes a reply.
+    #[test]
+    fn r3_f3_1_only_a_message_of_the_agent_role_is_a_reply() {
+        let msg = |role: &str| {
+            json!({"v": 1, "i": 1, "kind": "message",
+                "body": {"role": role, "content": [{"type": "text", "text": "Approve."}]}})
+            .to_string()
+        };
+        assert!(reply_text(&msg("agent")));
+        for role in ["tool", "system", "user"] {
+            assert!(!reply_text(&msg(role)), "role {role} is not the reviewer");
+        }
+    }
+
     #[test]
     fn s176_1_ac1_only_claude_profiles_in_the_kernels_order() {
         let mut k = Fake::claude(DONE);
