@@ -4,18 +4,7 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## In flight
 
-
 ## Sketched
-
-### S195: Foreman upkeep, label tests into the gate (upkeep lane)
-
-Sketched 2026-11-29 by Deputy Rock. Builder claude by rule 4 (the Codex environment has no watane-dev here); reviewer codex. Exempt from size (upkeep). spec-check not run: no rule changes. Gate scan: unchanged; the main line waits on the human.
-
-Issues: #40 (the Node label tests added by S194 pass locally, but neither the gate of `factory/config.toml` nor CI runs them, so #37's behaviour has no guard).
-
-Outcomes: the gate (and so CI) runs the UI's Node tests; a deliberately broken label fails the gate (shown once in the PR); the PR body says `Fixes #40`; CI green.
-
-Touches: `factory/config.toml` (the gate line), the gate script or CI workflow it calls, `tests/` or `ui/` test wiring. Constraints: no product change; keep the gate's wall time within its budget. Protects: *guard*.
 
 ## Done
 
