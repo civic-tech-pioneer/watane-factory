@@ -790,4 +790,12 @@ mod tests {
         let reason = s.reason.unwrap();
         assert!(reason.len() <= REASON + "…".len(), "{}", reason.len());
     }
+
+    /// Review S176 r2: a stored reason stays within the 1,000-byte bound of TECHNICAL 4.
+    #[test]
+    fn adv_s176_cut_reason_within_bound() {
+        assert!(cut(&"a".repeat(REASON + 1)).len() <= REASON);
+        assert!(cut(&"é".repeat(REASON)).len() <= REASON);
+        assert_eq!(cut(&"a".repeat(REASON)), "a".repeat(REASON));
+    }
 }
