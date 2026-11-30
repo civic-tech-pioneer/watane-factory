@@ -83,6 +83,26 @@ interface foreman {
   /// A same-head excerpt Alice added to a review: the reviewed head, its text, and whether the
   /// foreman sent it to the session yet.
   record excerpt { head: string, text: string, sent: bool }
+  /// What Alice's judge said of one action of a checked implementer session (harness 10, 9.4):
+  /// `checking` until its verdict is in the transcript.
+  enum judge-outcome { checking, safe, unsafe, unsure }
+  /// One judged action of a checked implementer attempt (S216), as the mod read it from the
+  /// session's transcript: `on` the kernel's ask or check id, `input` for the brief, or `breaker`;
+  /// `kind` check, ask, input or breaker; the Claude tool call and its tool's title; `index` where
+  /// it first appeared; the judge's outcome and reasons; the decision that closed it (`none` lets
+  /// the tool run, `allow`, `deny`) and by whom (`checked`, `owner`, `kernel`, ...). A verdict is the
+  /// implementer's tool guard, never the review nor Alice's merge decision.
+  record tool-check {
+    on: string,
+    kind: string,
+    call: option<string>,
+    tool: option<string>,
+    index: u64,
+    outcome: judge-outcome,
+    reasons: list<string>,
+    decision: option<string>,
+    decided-by: option<string>,
+  }
   /// An attempt: `role` implementer or reviewer, each running a kernel session; `backend` is its
   /// expected backend ("claude" for an implementer, "openai" for a reviewer; "stand-in" for an
   /// S174 review attempt without a session). A review attempt names the evidence revision it was
@@ -95,6 +115,9 @@ interface foreman {
     review: option<review>,
     session: option<session-attempt>,
     excerpts: list<excerpt>,
+    /// A checked implementer attempt (S216) and its judged actions, at most 64, the newest kept.
+    checked: bool,
+    checks: list<tool-check>,
   }
   /// A page of a session's transcript: the kernel's entries, JSON text that is input data, and the
   /// session's highest index.
@@ -200,13 +223,19 @@ interface foreman {
   /// Alice confirms her dedicated checkout for a dispatched run. `code` of a refusal (each action):
   /// no-run, stale, terminal, wrong-state, invalid-field, fixed, open-decisions, no-checkout,
   /// no-attempt, unreconciled, no-profile, refused, no-session, no-ask, not-usable, kernel,
-  /// too-large, child.
+  /// too-large, child, unchecked.
   confirm-checkout: func(id: string, step: u32, path: string) -> result<run, problem>;
   /// Records an implementer attempt under an authorized Claude profile, with the request key of its
   /// start, and puts the run at building; it sends nothing. Refused while decisions are open, with
   /// no checkout, while the active attempt is unreconciled or live, for a profile the kernel does
   /// not authorize or refuses.
   start-implementer: func(id: string, step: u32, profile: string) -> result<run, problem>;
+  /// As start-implementer, as a checked attempt: under a Claude profile while the host's Claude
+  /// provider is the checked one (harness 10), Alice's judge checks the brief and each tool call.
+  /// Each sync reads the checks and verdicts from the transcript; a session that does Claude's work
+  /// before any verdict on its brief is not checked, and the sync stops it. Once a run has a
+  /// checked attempt, start-implementer is refused `unchecked`: there is no unchecked fallback.
+  start-checked-implementer: func(id: string, step: u32, profile: string) -> result<run, problem>;
   /// Sends the active attempt's pending start (`start-in-folder` in the checkout, with its stored
   /// key), then records the session's id, actual backend, status and transcript cursor.
   sync-implementer: func(id: string, step: u32) -> result<run, problem>;

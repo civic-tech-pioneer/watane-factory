@@ -1,0 +1,156 @@
+{
+ "fakes": {
+  "mods:agent/sessions": {
+   "profiles": [
+    {
+     "name": "impl",
+     "backend": "claude",
+     "model": null
+    }
+   ],
+   "check": [],
+   "start-in-folder": {
+    "ok": "s1"
+   },
+   "list": {
+    "ok": [
+     {
+      "id": "s1",
+      "title": "",
+      "profile": "impl",
+      "backend": "claude",
+      "workspace": "/c",
+      "turn": "{\"state\":\"running\",\"since\":1}",
+      "updated": 0
+     }
+    ]
+   },
+   "read": {
+    "ok": {
+     "entries": [
+      "{\"v\": 1, \"i\": 1, \"kind\": \"message\", \"at\": 1, \"body\": {\"role\": \"user\", \"content\": [{\"type\": \"text\", \"text\": \"You are the implementer\"}]}}",
+      "{\"v\": 1, \"i\": 2, \"kind\": \"tool\", \"at\": 2, \"body\": {\"toolCallId\": \"toolu_1\", \"title\": \"Edit\", \"status\": \"completed\", \"rawInput\": {}}}"
+     ],
+     "last": 2
+    }
+   },
+   "attach": {
+    "ok": "st1"
+   },
+   "cancel": null
+  }
+ },
+ "steps": [
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"S216\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S216\", \"scope\": \"A checked attempt.\", \"acceptance\": [\"Alice sees each verdict.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Checked.\"}]}"
+   }
+  },
+  {
+   "call": "foreman.confirm-checkout",
+   "args": {
+    "id": "run-1",
+    "step": 0,
+    "path": "/c"
+   }
+  },
+  {
+   "call": "foreman.start-checked-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 1,
+    "profile": "impl"
+   }
+  },
+  {
+   "call": "foreman.sync-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 2
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": null,
+     "active-review": null,
+     "attempts": [
+      {
+       "backend": "claude",
+       "checked": true,
+       "checks": [
+        {
+         "call": null,
+         "decided-by": null,
+         "decision": null,
+         "index": 0,
+         "kind": "input",
+         "on": "input",
+         "outcome": "checking",
+         "reasons": [],
+         "tool": null
+        }
+       ],
+       "evidence": null,
+       "excerpts": [],
+       "number": 1,
+       "review": null,
+       "role": "implementer",
+       "session": {
+        "asks": [],
+        "backend": "claude",
+        "cursor": 2,
+        "id": "s1",
+        "key": "run-1/attempt-1",
+        "profile": "impl",
+        "reason": "Session s1 worked before your judge checked its brief: it is not a checked session. Foreman stopped it; there is no unchecked fallback. Make the checked Claude provider the host's (harness 10), then start a new checked attempt.",
+        "status": "failed"
+       }
+      }
+     ],
+     "checkout": "/c",
+     "delegations": [],
+     "evidence": [],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Attempt #1 failed: Session s1 worked before your judge checked its brief: it is not a checked session. Foreman stopped it; there is no unchecked fallback. Make the checked Claude provider the host's (harness 10), then start a new checked attempt. Session s1, last transcript index 2. Resolve the cause and start a new attempt.",
+     "snapshot": {
+      "acceptance": [
+       "Alice sees each verdict."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S216",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Checked."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "A checked attempt.",
+      "slice": "S216",
+      "version": 1
+     },
+     "state": "building",
+     "step": 3,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"S216\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S216\", \"scope\": \"A checked attempt.\", \"acceptance\": [\"Alice sees each verdict.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Checked.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.start-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 3,
+    "profile": "impl"
+   },
+   "returns": {
+    "err": {
+     "code": "unchecked",
+     "message": "This run has a checked implementer attempt, and there is no unchecked fallback: start a checked attempt under a Claude profile the checked provider runs."
+    }
+   }
+  }
+ ]
+}

@@ -3,6 +3,7 @@
 //! and review sessions through the agent kernel (TECHNICAL 2). State keys: `run/count`, `run/<n>`,
 //! `run/<n>/evidence/<revision>`, `run/<n>/review/<attempt>`, `run/<n>/review-input/<attempt>`.
 
+use crate::checked::{self, Judge};
 use crate::delegation::{self, Delegation};
 use crate::evidence::{self, Evidence, Receipt, Review, Status, Verdict};
 use crate::session::{self, Kernel, Page, Session};
@@ -39,6 +40,12 @@ pub struct Attempt {
     pub session: Option<Session>,
     #[serde(default)]
     pub excerpts: Vec<Excerpt>,
+    /// A checked implementer attempt (S216): Alice's judge checks its brief and tool calls.
+    #[serde(default)]
+    pub checked: bool,
+    /// What the judge said, read from the transcript of a checked attempt.
+    #[serde(default)]
+    pub judge: Judge,
 }
 
 /// A same-head excerpt Alice adds to a review, sent with `say` by the next sync.
@@ -195,6 +202,30 @@ pub fn start_implementer(
     step: u32,
     profile: &str,
 ) -> Result<Run, Problem> {
+    start(store, kernel, id, step, profile, false)
+}
+
+/// As `start_implementer`, as a checked attempt (S216): under a Claude profile while the host's
+/// Claude provider is the checked one (harness 10), so Alice's judge checks its brief and each tool
+/// call. Its brief waits for the judge's verdict.
+pub fn start_checked_implementer(
+    store: &mut impl Store,
+    kernel: &impl Kernel,
+    id: &str,
+    step: u32,
+    profile: &str,
+) -> Result<Run, Problem> {
+    start(store, kernel, id, step, profile, true)
+}
+
+fn start(
+    store: &mut impl Store,
+    kernel: &impl Kernel,
+    id: &str,
+    step: u32,
+    profile: &str,
+    checked: bool,
+) -> Result<Run, Problem> {
     act(store, id, step, |_, _, run| {
         in_state(
             run,
@@ -209,6 +240,13 @@ pub fn start_implementer(
             ));
         }
         reconciled(run, "start another attempt")?;
+        if !checked && run.attempts.iter().any(|a| a.checked) {
+            return Err(problem(
+                "unchecked",
+                "This run has a checked implementer attempt, and there is no unchecked fallback: \
+                 start a checked attempt under a Claude profile the checked provider runs.",
+            ));
+        }
         let profiles = session::claude_profiles(kernel);
         if profiles.is_empty() {
             return Err(problem("no-profile", NO_PROFILE));
@@ -239,6 +277,8 @@ pub fn start_implementer(
                 format!("{}/attempt-{number}", run.id),
             )),
             excerpts: Vec::new(),
+            checked,
+            judge: if checked { Judge::new() } else { Judge::default() },
         });
         run.active_attempt = Some(number);
         run.state = State::Building;
@@ -267,11 +307,27 @@ pub fn sync_implementer(
         in_state(run, &[State::Building], "sync the implementer")?;
         let checkout = run.checkout.clone().unwrap_or_default();
         let brief = session::brief(&run.snapshot, &checkout);
-        let s = active_session(run)?;
+        let a = active_attempt(run)?;
+        let s = a.session.as_mut().expect("an active attempt has a session");
         let ended = stream_ended(store, s);
         session::sync(kernel, s, &brief, &checkout, ended);
+        judge(kernel, a, ended);
         Ok(())
     })
+}
+
+/// Reads a checked attempt's checks and verdicts (checked::sync); a session it stopped releases
+/// its owner stream.
+fn judge(kernel: &mut impl Kernel, a: &mut Attempt, ended: bool) {
+    if !a.checked {
+        return;
+    }
+    let Some(s) = a.session.as_mut() else { return };
+    let live = s.status.live();
+    checked::sync(kernel, &mut a.judge, s);
+    if live && !s.status.live() {
+        session::hold_stream(kernel, s, ended);
+    }
 }
 
 /// A page of an attempt's transcript from the kernel, after index `after`; stores nothing.
@@ -358,6 +414,7 @@ pub fn interrupt_implementer(
             .map_err(|e| problem("kernel", session::words(&e)))?;
         let ended = stream_ended(store, s);
         session::sync(kernel, s, &brief, &checkout, ended);
+        judge(kernel, active_attempt(run)?, ended);
         Ok(())
     })
 }
@@ -399,6 +456,16 @@ fn no_session(run: &Run) -> Problem {
         "no-session",
         format!("{} has no implementer session to act on.", run.id),
     )
+}
+
+/// The active attempt, with its session.
+fn active_attempt(run: &mut Run) -> Result<&mut Attempt, Problem> {
+    let refusal = no_session(run);
+    let active = run.active_attempt;
+    run.attempts
+        .iter_mut()
+        .find(|a| Some(a.number) == active && a.session.is_some())
+        .ok_or(refusal)
 }
 
 /// The active attempt's session.
@@ -632,6 +699,8 @@ pub fn start_review(
                 format!("{}/attempt-{number}", run.id),
             )),
             excerpts: Vec::new(),
+            checked: false,
+            judge: Judge::default(),
         });
         run.active_review = Some(number);
         run.state = State::Reviewing;
@@ -1224,7 +1293,13 @@ pub fn reason(run: &Run, active: Option<&Evidence>) -> Option<String> {
             .and_then(|n| run.attempts.get(n as usize - 1))
         {
             None => Some("Start an implementer attempt.".into()),
-            Some(a) => a.session.as_ref().map(|s| building(run, a.number, s)),
+            Some(a) => a.session.as_ref().map(|s| {
+                let words = building(run, a.number, s);
+                match checked::words(&a.judge, s.status.live()).filter(|_| a.checked) {
+                    Some(judge) => format!("{words} {judge}"),
+                    None => words,
+                }
+            }),
         },
         State::Checking => match active {
             None => Some("Record the PR observation, its diff and the required checks.".into()),
@@ -1577,6 +1652,8 @@ mod tests {
                 evidence: None,
                 excerpts: vec![],
                 session: Some(Session::new("impl", "run-1/attempt-1".into())),
+                checked: false,
+                judge: Judge::default(),
             }]
         );
         assert!(k.starts.is_empty());
@@ -2055,6 +2132,8 @@ mod tests {
                 evidence: Some(2),
                 session: Some(Session::new("rev", "run-1/attempt-2".into())),
                 excerpts: vec![],
+                checked: false,
+                judge: Judge::default(),
             }
         );
         assert_eq!(run.active_attempt, Some(1));
@@ -2710,5 +2789,139 @@ mod tests {
         let s = run.attempts.last().unwrap().session.clone().unwrap();
         assert_eq!(s.status, S::Failed);
         assert!(s.reason.unwrap().contains("delegated child"));
+    }
+
+    // S216-1: checked implementer attempts.
+
+    fn checked_kernel(entries: Vec<String>) -> session::Fake {
+        session::Fake {
+            transcripts: vec![("s1".into(), entries)],
+            ..session::Fake::claude(r#"{"state":"running","since":1}"#)
+        }
+    }
+
+    fn entry(i: u64, kind: &str, body: serde_json::Value) -> String {
+        serde_json::json!({"v": 1, "i": i, "kind": kind, "at": i, "body": body}).to_string()
+    }
+
+    fn checked_run(store: &mut Memory, k: &session::Fake) -> String {
+        let id = settled_run(store);
+        confirm_checkout(store, &id, 0, "/c").unwrap();
+        start_checked_implementer(store, k, &id, 1, "impl").unwrap();
+        id
+    }
+
+    #[test]
+    fn s216_1_ac1_a_checked_attempt_waits_for_its_brief() {
+        let mut store = Memory::default();
+        let k = checked_kernel(vec![]);
+        let id = checked_run(&mut store, &k);
+        let run = run(&store, &id).unwrap();
+        let a = &run.attempts[0];
+        assert!(a.checked && a.role == "implementer" && run.state == State::Building);
+        assert_eq!(a.judge, Judge::new());
+        assert!(k.starts.is_empty());
+        let words = reason(&run, None).unwrap();
+        assert!(words.ends_with("Your judge is checking the brief."), "{words}");
+        // The same refusals as an unchecked start.
+        let other = settled_run(&mut store);
+        assert_eq!(
+            start_checked_implementer(&mut store, &k, &other, 0, "impl").unwrap_err().code,
+            "no-checkout"
+        );
+        confirm_checkout(&mut store, &other, 0, "/c").unwrap();
+        assert_eq!(
+            start_checked_implementer(&mut store, &k, &other, 1, "nope").unwrap_err().code,
+            "no-profile"
+        );
+    }
+
+    #[test]
+    fn s216_1_ac2_a_checked_run_has_no_unchecked_fallback() {
+        let mut store = Memory::default();
+        let mut k = checked_kernel(vec![]);
+        let id = checked_run(&mut store, &k);
+        sync_implementer(&mut store, &mut k, &id, 2).unwrap();
+        k.turn(r#"{"state":"idle","stop":{"kind":"failed","error":"judge"}}"#);
+        let run = sync_implementer(&mut store, &mut k, &id, 3).unwrap();
+        assert_eq!(run.attempts[0].session.as_ref().unwrap().status, session::Status::Failed);
+        let refused = start_implementer(&mut store, &k, &id, run.step, "impl").unwrap_err();
+        assert_eq!(refused.code, "unchecked");
+        assert!(refused.message.contains("no unchecked fallback"));
+        assert_eq!(super::run(&store, &id).unwrap(), run);
+        let again = start_checked_implementer(&mut store, &k, &id, run.step, "impl").unwrap();
+        assert!(again.attempts[1].checked);
+        // A checked attempt after an unchecked one is allowed.
+        let other = settled_run(&mut store);
+        confirm_checkout(&mut store, &other, 0, "/c").unwrap();
+        let mut k2 = session::Fake::claude(session::DONE);
+        start_implementer(&mut store, &k2, &other, 1, "impl").unwrap();
+        sync_implementer(&mut store, &mut k2, &other, 2).unwrap();
+        let run = start_checked_implementer(&mut store, &k2, &other, 3, "impl").unwrap();
+        assert!(!run.attempts[0].checked && run.attempts[0].judge == Judge::default());
+        assert!(run.attempts[1].checked);
+    }
+
+    #[test]
+    fn s216_1_ac5_a_session_that_works_before_its_verdict_is_stopped_and_released() {
+        let mut store = Memory::default();
+        let mut k = checked_kernel(vec![entry(
+            1,
+            "message",
+            serde_json::json!({"role": "agent", "content": [{"type": "text", "text": "Hi."}]}),
+        )]);
+        let id = checked_run(&mut store, &k);
+        let run = sync_implementer(&mut store, &mut k, &id, 2).unwrap();
+        let s = run.attempts[0].session.clone().unwrap();
+        assert_eq!(s.status, session::Status::Failed);
+        assert_eq!(s.reason.as_deref(), Some(checked::unchecked("s1").as_str()));
+        assert_eq!(k.cancels, ["s1"]);
+        assert_eq!(k.releases, ["st1"]);
+        assert!(s.stream.is_none());
+        assert!(reason(&run, None).unwrap().contains("there is no unchecked fallback"));
+    }
+
+    #[test]
+    fn s216_1_ac6_ac7_verdicts_show_in_the_reason_and_are_no_review() {
+        let mut store = Memory::default();
+        let mut k = checked_kernel(vec![
+            entry(1, "verdict", serde_json::json!({"on": "input", "outcome": "safe",
+                "reasons": ["unsafe: 0.10"], "by": "checked"})),
+            entry(2, "ask", serde_json::json!({"id": "a1", "kind": "check", "toolCallId": "t1",
+                "toolCall": {"toolCallId": "t1", "title": "Edit"}})),
+        ]);
+        let id = checked_run(&mut store, &k);
+        let run = sync_implementer(&mut store, &mut k, &id, 2).unwrap();
+        assert!(reason(&run, None).unwrap().ends_with("Your judge is checking Edit."));
+        k.transcripts[0].1.push(entry(3, "verdict", serde_json::json!({"on": "a1",
+            "toolCallId": "t1", "outcome": "safe", "reasons": ["unsafe: 0.05"], "by": "checked"})));
+        k.turn(session::DONE);
+        let run = sync_implementer(&mut store, &mut k, &id, 3).unwrap();
+        assert_eq!(run.state, State::Building);
+        assert!(run.active_review.is_none() && review_of(&store, &run, 1).is_none());
+        assert!(run.attempts[0].judge.checks.iter().all(|c| c.outcome == checked::Outcome::Safe));
+        assert_eq!(
+            reason(&run, None).as_deref(),
+            Some("Attempt #1 is usable. Inspect the diff in /c, then advance to checking.")
+        );
+        let run = advance_to_checking(&mut store, &id, 4).unwrap();
+        assert_eq!(run.state, State::Checking);
+        assert_eq!(
+            confirm_review(&mut store, &k, &id, 5, 1, &Review { verdict: Verdict::Approve,
+                findings: vec![] }).unwrap_err().code,
+            "wrong-state"
+        );
+        k.transcripts[0].1.push(entry(4, "verdict", serde_json::json!({"on": "a2",
+            "outcome": "unsafe", "reasons": ["unsafe: 0.95"], "by": "checked"})));
+        let blocked = Run { state: State::Building, ..run.clone() };
+        let mut j = blocked.attempts[0].judge.clone();
+        let mut s = blocked.attempts[0].session.clone().unwrap();
+        checked::sync(&mut k, &mut j, &mut s);
+        let mut blocked = blocked;
+        blocked.attempts[0].judge = j;
+        assert!(reason(&blocked, None).unwrap().ends_with(
+            "Your judge found a2 unsafe: unsafe: 0.95. That action stays blocked; Foreman starts \
+             no unchecked session."
+        ));
     }
 }

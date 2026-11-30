@@ -173,7 +173,9 @@
         "profile": "impl",
         "reason": null,
         "status": "starting"
-       }
+       },
+       "checked": false,
+       "checks": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -234,7 +236,9 @@
         "profile": "impl",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -295,7 +299,9 @@
         "profile": "impl",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -377,7 +383,9 @@
         "profile": "impl",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -471,7 +479,9 @@
         "profile": "impl",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       },
       {
        "backend": "openai",
@@ -489,7 +499,9 @@
         "profile": "rev",
         "reason": null,
         "status": "starting"
-       }
+       },
+       "checked": false,
+       "checks": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -583,7 +595,9 @@
         "profile": "impl",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       },
       {
        "backend": "openai",
@@ -601,7 +615,9 @@
         "profile": "rev",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -704,7 +720,9 @@
         "profile": "impl",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       },
       {
        "backend": "openai",
@@ -728,7 +746,9 @@
         "profile": "rev",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -812,7 +832,9 @@
         "profile": "impl",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       },
       {
        "backend": "openai",
@@ -836,7 +858,9 @@
         "profile": "rev",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",
@@ -930,7 +954,9 @@
         "profile": "impl",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       },
       {
        "backend": "openai",
@@ -962,7 +988,9 @@
         "profile": "rev",
         "reason": null,
         "status": "usable"
-       }
+       },
+       "checked": false,
+       "checks": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory",

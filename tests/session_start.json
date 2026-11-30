@@ -177,7 +177,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -238,7 +240,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -295,7 +299,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -356,7 +362,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -418,7 +426,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       },
       {
        "number": 2,
@@ -436,7 +446,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 2,
@@ -497,7 +509,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       },
       {
        "number": 2,
@@ -515,7 +529,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 2,
@@ -556,7 +572,9 @@
         "reason": null,
         "status": "usable"
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       },
       {
        "backend": "claude",
@@ -574,7 +592,9 @@
         "reason": null,
         "status": "usable"
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory-S173",
