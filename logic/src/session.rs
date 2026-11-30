@@ -392,11 +392,23 @@ pub fn sync(kernel: &mut impl Kernel, s: &mut Session, brief: &str, folder: &str
 /// Sends a review's pending start (`start`, no folder) with its stored key and input, then
 /// refreshes it as `sync` does, expecting the OpenAI backend and no workspace. A reviewer holds no
 /// owner stream, so the kernel denies any tool ask it makes (harness 9.4, `by: kernel`).
-/// It returns what this sync found of the kernel's record: `Some(true)` when it holds,
+/// It returns whether the kernel's current record held at this sync: `Some(true)` when it holds,
 /// `Some(false)` when it failed the session (another profile, backend or a workspace), `None` when
 /// it was not checked (the session is not live, or the kernel's list did not answer).
 pub fn sync_review(kernel: &mut impl Kernel, s: &mut Session, input: &str) -> Option<bool> {
     refresh(kernel, s, &Launch::Review { input })
+}
+
+/// Checks the kernel's current record of a review session that is no longer live, as `holds`
+/// does (review S208 r2 F2.2): true when it holds; a changed record fails the session; a session
+/// the kernel no longer lists, or a list that did not answer, is false and keeps the session as it
+/// is.
+pub fn record_holds(kernel: &impl Kernel, s: &mut Session) -> bool {
+    let Some(id) = s.id.clone() else { return false };
+    match kernel.find(&id) {
+        Ok(Some(info)) => holds(s, &id, &info, REVIEW_BACKEND, true),
+        _ => false,
+    }
 }
 
 /// Sends one excerpt with `say` under its key: on success the session is running again; an error
