@@ -392,8 +392,11 @@ pub fn sync(kernel: &mut impl Kernel, s: &mut Session, brief: &str, folder: &str
 /// Sends a review's pending start (`start`, no folder) with its stored key and input, then
 /// refreshes it as `sync` does, expecting the OpenAI backend and no workspace. A reviewer holds no
 /// owner stream, so the kernel denies any tool ask it makes (harness 9.4, `by: kernel`).
-pub fn sync_review(kernel: &mut impl Kernel, s: &mut Session, input: &str) {
-    refresh(kernel, s, &Launch::Review { input });
+/// It returns what this sync found of the kernel's record: `Some(true)` when it holds,
+/// `Some(false)` when it failed the session (another profile, backend or a workspace), `None` when
+/// it was not checked (the session is not live, or the kernel's list did not answer).
+pub fn sync_review(kernel: &mut impl Kernel, s: &mut Session, input: &str) -> Option<bool> {
+    refresh(kernel, s, &Launch::Review { input })
 }
 
 /// Sends one excerpt with `say` under its key: on success the session is running again; an error
@@ -457,7 +460,7 @@ pub fn hold_stream(kernel: &mut impl Kernel, s: &mut Session, ended: bool) {
     }
 }
 
-fn refresh(kernel: &mut impl Kernel, s: &mut Session, launch: &Launch) {
+fn refresh(kernel: &mut impl Kernel, s: &mut Session, launch: &Launch) -> Option<bool> {
     let expected = match launch {
         Launch::InFolder { .. } => BACKEND,
         Launch::Review { .. } => REVIEW_BACKEND,
@@ -474,20 +477,24 @@ fn refresh(kernel: &mut impl Kernel, s: &mut Session, launch: &Launch) {
                 s.id = Some(id);
                 s.status = Status::Running;
             }
-            Ok(_) => return unreadable(s, "session id"),
+            Ok(_) => {
+                unreadable(s, "session id");
+                return None;
+            }
             Err(e) => {
-                return set(
+                set(
                     s,
                     Status::Failed,
                     Some(format!("The kernel refused the start: {}.", words(&e))),
                 );
+                return None;
             }
         }
     }
     if !s.status.live() {
-        return;
+        return None;
     }
-    let Some(id) = s.id.clone() else { return };
+    let id = s.id.clone()?;
     let gone = |s: &mut Session| {
         let cursor = s.cursor;
         set(
@@ -498,31 +505,42 @@ fn refresh(kernel: &mut impl Kernel, s: &mut Session, launch: &Launch) {
             )),
         )
     };
-    match kernel.find(&id) {
-        Ok(None) | Err(KernelError::UnknownSession) => return gone(s),
-        Err(e) => s.reason = Some(cut(&format!("The kernel's list failed: {}.", words(&e)))),
+    let held = match kernel.find(&id) {
+        Ok(None) | Err(KernelError::UnknownSession) => {
+            gone(s);
+            return None;
+        }
+        Err(e) => {
+            s.reason = Some(cut(&format!("The kernel's list failed: {}.", words(&e))));
+            None
+        }
         Ok(Some(info)) => {
             if !holds(s, &id, &info, expected, matches!(launch, Launch::Review { .. })) {
-                return;
+                return Some(false);
             }
             match turn(&info.turn) {
                 Some((status, asks, reason)) => {
                     set(s, status, reason);
                     s.asks = asks;
                 }
-                None => return unclear(s, "turn state"),
+                None => {
+                    unclear(s, "turn state");
+                    return Some(true);
+                }
             }
+            Some(true)
         }
-    }
+    };
     match kernel.read(&id, s.cursor, 1) {
         Ok(page) if page.last > s.cursor => s.cursor = page.last,
         Err(KernelError::UnknownSession) => gone(s),
         _ => {}
     }
+    held
 }
 
-/// Checks the kernel's record of a known session: a bounded backend, the expected one, and for a
-/// reviewer no workspace. Otherwise the session is unclear (an unreadable backend) or failed, and
+/// Checks the kernel's record of a known session: a bounded backend, the expected one, the profile
+/// Alice selected (review S208 r1 F1.1), and for a reviewer no workspace. Otherwise the session is unclear (an unreadable backend) or failed, and
 /// this is false.
 fn holds(s: &mut Session, id: &str, info: &SessionInfo, expected: &str, review: bool) -> bool {
     if info.backend.is_empty() || info.backend.len() > NAME_LIMIT {
@@ -532,6 +550,8 @@ fn holds(s: &mut Session, id: &str, info: &SessionInfo, expected: &str, review: 
     s.backend = Some(info.backend.clone());
     let wrong = if info.backend != expected {
         format!("Session {id} runs on backend {}, not {expected}.", info.backend)
+    } else if info.profile != s.profile {
+        format!("Session {id} runs on profile {}, not {}.", info.profile, s.profile)
     } else if review && info.workspace.is_some() {
         format!("Session {id} has a workspace; a reviewer has no checkout.")
     } else {
