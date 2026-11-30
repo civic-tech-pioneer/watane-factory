@@ -72,6 +72,11 @@ pub struct Delegation {
     /// Every `child` entry the scan saw, also past `CHILDREN_LIMIT`.
     #[serde(default)]
     pub total: u32,
+    /// Whether the kernel's record of the root held (the planning profile, OpenAI, no workspace):
+    /// `None` until a sync checks it. Its transcript is read only once it held, and never after it
+    /// failed (review S208 r1 F1.1). Local run data, not in the WIT record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held: Option<bool>,
 }
 
 impl Delegation {
@@ -139,8 +144,11 @@ pub fn input(s: &Snapshot, child: &str, round: &str) -> String {
 /// (OpenAI, no workspace, no owner stream), reads the children and refused calls from its
 /// transcript, and refreshes each child that is live or whose call is open.
 pub fn sync(kernel: &mut impl Kernel, d: &mut Delegation, input: &str) {
-    session::sync_review(kernel, &mut d.session, input);
-    if d.session.id.is_some() {
+    let held = session::sync_review(kernel, &mut d.session, input);
+    if d.held != Some(false) {
+        d.held = held.or(d.held);
+    }
+    if d.session.id.is_some() && d.held == Some(true) {
         scan(kernel, d);
     }
     for c in d.children.iter_mut().filter(|c| c.live || c.status.live()) {
@@ -291,6 +299,10 @@ fn output(d: &mut Delegation, i: u64, call: &str, text: Option<&str>) {
         .and_then(|e| text_field(e, "code"))
         .and_then(|c| bounded(c, session::NAME_LIMIT));
     match (child, ok, code) {
+        // A success must name the call's child (review S208 r1 F1.2).
+        (Some(k), Some(ok), _) if text_field(ok, "session") != Some(d.children[k].session.as_str()) => {
+            end(d, k, "The parent's call ended with a result for another session: unreadable.".into())
+        }
         (Some(k), Some(ok), _) => match text_field(ok, "message") {
             Some(m) => {
                 let c = &mut d.children[k];
@@ -303,7 +315,10 @@ fn output(d: &mut Delegation, i: u64, call: &str, text: Option<&str>) {
         (Some(k), None, None) => {
             end(d, k, "The parent's call ended with an unreadable output.".into())
         }
-        (None, Some(_), _) => {}
+        (None, Some(_), _) => note(
+            d,
+            &format!("The task call at transcript index {i} returned a result for no known child: unreadable."),
+        ),
         (None, None, code) => {
             let refusals = err
                 .and_then(|e| e.get("refusals"))
@@ -451,6 +466,7 @@ mod tests {
             children: Vec::new(),
             refusals: Vec::new(),
             total: 0,
+            held: None,
         }
     }
 

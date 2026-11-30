@@ -839,6 +839,7 @@ pub fn start_delegation(
             children: Vec::new(),
             refusals: Vec::new(),
             total: 0,
+            held: None,
         });
         Ok(())
     })
