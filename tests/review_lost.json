@@ -85,7 +85,8 @@
      },
      "state": "dispatched",
      "step": 0,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -127,7 +128,8 @@
      },
      "state": "dispatched",
      "step": 1,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -188,7 +190,8 @@
      },
      "state": "building",
      "step": 2,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -248,7 +251,8 @@
      },
      "state": "building",
      "step": 3,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -308,7 +312,8 @@
      },
      "state": "checking",
      "step": 4,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -412,7 +417,8 @@
      },
      "state": "checking",
      "step": 5,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -514,7 +520,8 @@
      },
      "state": "reviewing",
      "step": 6,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -615,7 +622,8 @@
      },
      "state": "reviewing",
      "step": 7,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -712,7 +720,8 @@
      },
      "state": "reviewing",
      "step": 7,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}",
+     "delegations": []
     }
    ]
   },
@@ -836,7 +845,8 @@
      },
      "state": "abandoned",
      "step": 8,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3b\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S186\", \"scope\": \"Review sessions.\", \"acceptance\": [\"Alice runs the review.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI reviews.\"}]}",
+     "delegations": []
     }
    }
   }

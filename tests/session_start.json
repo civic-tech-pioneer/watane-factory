@@ -80,7 +80,8 @@
      "active-evidence": null,
      "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S173.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -122,7 +123,8 @@
      "active-evidence": null,
      "reason": "Pick an authorized Claude profile and start the implementer in the checkout.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -183,7 +185,8 @@
      "active-evidence": null,
      "reason": "The start of attempt #1 (key run-1/attempt-1) is not reconciled: sync it.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -243,7 +246,8 @@
      "active-evidence": null,
      "reason": "Attempt #1 is usable. Inspect the diff in /Users/alice/src/watane-factory-S173, then advance to checking.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -299,7 +303,8 @@
      "active-evidence": null,
      "reason": "Attempt #1 is usable. Inspect the diff in /Users/alice/src/watane-factory-S173, then advance to checking.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    ]
   },
@@ -359,7 +364,8 @@
      "active-evidence": null,
      "reason": "Attempt #1 is usable. Inspect the diff in /Users/alice/src/watane-factory-S173, then advance to checking.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -438,7 +444,8 @@
      "active-evidence": null,
      "reason": "The start of attempt #2 (key run-1/attempt-2) is not reconciled: sync it.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -516,7 +523,8 @@
      "active-evidence": null,
      "reason": "Attempt #2 is usable. Inspect the diff in /Users/alice/src/watane-factory-S173, then advance to checking.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -594,7 +602,8 @@
      },
      "state": "checking",
      "step": 6,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-2a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S173\", \"scope\": \"The run's evidence.\", \"acceptance\": [\"Alice records evidence.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"No session yet.\"}]}",
+     "delegations": []
     }
    }
   }

@@ -68,7 +68,8 @@
      "active-evidence": null,
      "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S173.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -105,7 +106,8 @@
      "active-evidence": null,
      "reason": "Pick an authorized Claude profile and start the implementer in the checkout.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -168,7 +170,8 @@
      "active-evidence": null,
      "reason": "Attempt #1 is usable. Inspect the diff in /Users/alice/src/factory-S173, then advance to checking.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -257,7 +260,8 @@
      "active-evidence": null,
      "reason": "Record the PR observation, its diff and the required checks.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -573,7 +577,8 @@
      "active-evidence": null,
      "reason": "Record the PR observation, its diff and the required checks.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    ]
   },
@@ -684,7 +689,8 @@
      "active-evidence": 1,
      "reason": "Pending checks: `factory-ci`.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -823,7 +829,8 @@
      "active-evidence": 2,
      "reason": "Check `factory-ci` failed: macOS gate red.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -962,7 +969,8 @@
      "active-evidence": 2,
      "reason": "Check `factory-ci` failed: macOS gate red.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -1129,7 +1137,8 @@
      "active-evidence": 3,
      "reason": "Start the review of evidence revision 3.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -1386,7 +1395,8 @@
      "active-evidence": 3,
      "reason": "Start the review of evidence revision 3.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    ]
   },
@@ -1526,7 +1536,8 @@
      "active-evidence": null,
      "reason": "Start an implementer attempt.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -1692,7 +1703,8 @@
      "active-evidence": null,
      "reason": "Attempt #2 is usable. Inspect the diff in /Users/alice/src/factory-S173, then advance to checking.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -1850,7 +1862,8 @@
      "active-evidence": null,
      "reason": "Record the PR observation, its diff and the required checks.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -2063,7 +2076,8 @@
      "active-evidence": 4,
      "reason": "Start the review of evidence revision 4.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -2278,7 +2292,8 @@
      "active-evidence": 5,
      "reason": "Start the review of evidence revision 5.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -2479,7 +2494,8 @@
      "active-evidence": 5,
      "reason": null,
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -2716,7 +2732,8 @@
      "active-evidence": 5,
      "reason": null,
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    ]
   }

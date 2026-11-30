@@ -3,6 +3,7 @@
 //! and review sessions through the agent kernel (TECHNICAL 2). State keys: `run/count`, `run/<n>`,
 //! `run/<n>/evidence/<revision>`, `run/<n>/review/<attempt>`, `run/<n>/review-input/<attempt>`.
 
+use crate::delegation::{self, Delegation};
 use crate::evidence::{self, Evidence, Receipt, Review, Status, Verdict};
 use crate::session::{self, Kernel, Page, Session};
 use crate::snapshot::{self, Problem, Snapshot};
@@ -73,6 +74,9 @@ pub struct Run {
     pub active_review: Option<u32>,
     #[serde(default)]
     pub merge: Option<Receipt>,
+    /// The delegated rounds (S208), in number order.
+    #[serde(default)]
+    pub delegations: Vec<Delegation>,
 }
 
 /// The longest checkout path, in bytes.
@@ -106,6 +110,7 @@ pub fn import(store: &mut impl Store, text: &str) -> Result<Run, Problem> {
         active_evidence: None,
         active_review: None,
         merge: None,
+        delegations: Vec::new(),
     };
     save(store, n, &run);
     store.put("run/count", n.to_string().as_bytes());
@@ -590,6 +595,16 @@ pub fn start_review(
                 ),
             ));
         }
+        if child_profiles(run).iter().any(|c| c == profile) {
+            return Err(problem(
+                "child",
+                format!(
+                    "`{profile}` is a delegated child profile of {}: the review is a separately \
+                     selected top-level session; pick another OpenAI profile.",
+                    run.id
+                ),
+            ));
+        }
         refused(kernel, profile)?;
         let input = session::review_input(&run.snapshot, &evidence);
         if input.len() > session::INPUT_LIMIT {
@@ -666,6 +681,7 @@ pub fn sync_review(
             .and_then(|b| String::from_utf8(b).ok())
             .ok_or_else(|| refusal.clone())?;
         let run_id = run.id.clone();
+        let children = child_sessions(run);
         let Attempt {
             session,
             excerpts,
@@ -674,6 +690,14 @@ pub fn sync_review(
         } = &mut run.attempts[number as usize - 1];
         let s = session.as_mut().ok_or(refusal)?;
         session::sync_review(kernel, s, &input);
+        if let Some(id) = s.id.clone().filter(|id| children.contains(id)) {
+            s.status = session::Status::Failed;
+            s.reason = Some(format!(
+                "Session {id} is a delegated child: the review is a top-level session."
+            ));
+            s.asks.clear();
+            return Ok(());
+        }
         let open = s.id.is_some() && (s.status.live() || s.status == session::Status::Usable);
         if open && excerpts.iter().any(|e| !e.sent) && session::holds_review(kernel, s) {
             for (k, e) in excerpts.iter_mut().enumerate().filter(|(_, e)| !e.sent) {
@@ -688,6 +712,216 @@ pub fn sync_review(
         }
         Ok(())
     })
+}
+
+/// The child profiles of the run's delegations: each one Alice named and each one a child runs.
+fn child_profiles(run: &Run) -> Vec<String> {
+    let mut names = Vec::new();
+    for d in &run.delegations {
+        names.push(d.child_profile.clone());
+        names.extend(d.children.iter().filter_map(|c| c.profile.clone()));
+    }
+    names
+}
+
+/// The session ids of the run's delegated children.
+fn child_sessions(run: &Run) -> Vec<String> {
+    run.delegations
+        .iter()
+        .flat_map(|d| d.children.iter().map(|c| c.session.clone()))
+        .collect()
+}
+
+/// The OpenAI profiles the kernel authorizes for this mod: a planning session's.
+pub fn planning_profiles(kernel: &impl Kernel) -> Vec<session::ProfileInfo> {
+    session::openai_profiles(kernel)
+}
+
+fn no_delegation(run: &Run) -> Problem {
+    problem(
+        "no-session",
+        format!("{} has no planning session to act on.", run.id),
+    )
+}
+
+/// Refused while the latest delegation's planning session is not reconciled or is live.
+fn delegation_reconciled(run: &Run, what: &str) -> Result<(), Problem> {
+    let Some(d) = run.delegations.last() else {
+        return Ok(());
+    };
+    let s = &d.session;
+    match s.status {
+        session::Status::Starting => Err(problem(
+            "unreconciled",
+            format!(
+                "The start of planning session #{} (key {}) is not reconciled: sync it before you \
+                 {what}.",
+                d.number, s.key
+            ),
+        )),
+        st if st.live() => Err(problem(
+            "unreconciled",
+            format!(
+                "Planning session #{} is {}: stop it before you {what}.",
+                d.number,
+                st.word()
+            ),
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// Records a delegation: a planning session under the OpenAI profile Alice picked, the child
+/// profile she names and her bounded round, with its request key and frozen input. It sends
+/// nothing and leaves the run's state as it is.
+pub fn start_delegation(
+    store: &mut impl Store,
+    kernel: &impl Kernel,
+    id: &str,
+    step: u32,
+    profile: &str,
+    child_profile: &str,
+    round: &str,
+) -> Result<Run, Problem> {
+    act(store, id, step, |store, n, run| {
+        in_state(
+            run,
+            &[State::Dispatched, State::Building],
+            "start a planning session",
+        )?;
+        settled(run)?;
+        delegation_reconciled(run, "start another planning session")?;
+        let profiles = session::openai_profiles(kernel);
+        if profiles.is_empty() {
+            return Err(problem("no-profile", NO_PLANNER));
+        }
+        if profile.len() > session::NAME_LIMIT || !profiles.iter().any(|p| p.name == profile) {
+            return Err(problem(
+                "no-profile",
+                format!(
+                    "`{}` is not an OpenAI profile authorized for the factory mod; pick one of: {}.",
+                    session::cut(profile),
+                    profiles
+                        .iter()
+                        .map(|p| p.name.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            ));
+        }
+        refused(kernel, profile)?;
+        delegation::check_child_profile(child_profile, profile)
+            .and_then(|_| delegation::check_round(round))
+            .map_err(|m| problem("invalid-field", m))?;
+        let input = delegation::input(&run.snapshot, child_profile, round);
+        if input.len() > session::INPUT_LIMIT {
+            return Err(problem(
+                "too-large",
+                format!(
+                    "The planning session's input is {} bytes, over the kernel's limit of {} for \
+                     one call. Nothing was cut or sent: delegate a smaller round.",
+                    input.len(),
+                    session::INPUT_LIMIT
+                ),
+            ));
+        }
+        let number = run.delegations.len() as u32 + 1;
+        store.put(
+            &format!("run/{n}/delegation-input/{number}"),
+            input.as_bytes(),
+        );
+        run.delegations.push(Delegation {
+            number,
+            child_profile: child_profile.into(),
+            round: round.into(),
+            session: Session::new(profile, format!("{}/delegation-{number}", run.id)),
+            scanned: 0,
+            children: Vec::new(),
+            refusals: Vec::new(),
+            total: 0,
+        });
+        Ok(())
+    })
+}
+
+/// No OpenAI profile is authorized: where Alice allows one.
+pub const NO_PLANNER: &str = "No OpenAI profile is authorized for the factory mod: allow an OpenAI \
+     planning profile with a model that names the child profile in its delegates, then pick it here.";
+
+/// Sends the latest delegation's pending start, refreshes its planning session and reads its
+/// children and refused calls (delegation::sync).
+pub fn sync_delegation(
+    store: &mut impl Store,
+    kernel: &mut impl Kernel,
+    id: &str,
+    step: u32,
+) -> Result<Run, Problem> {
+    act(store, id, step, |store, n, run| {
+        let refusal = no_delegation(run);
+        let d = run.delegations.last_mut().ok_or_else(|| refusal.clone())?;
+        let input = store
+            .get(&format!("run/{n}/delegation-input/{}", d.number))
+            .and_then(|b| String::from_utf8(b).ok())
+            .ok_or(refusal)?;
+        delegation::sync(kernel, d, &input);
+        Ok(())
+    })
+}
+
+/// Stops the latest delegation's planning session (`cancel`); the kernel cancels its live
+/// children (harness 9.7), which this call then reads.
+pub fn stop_delegation(
+    store: &mut impl Store,
+    kernel: &mut impl Kernel,
+    id: &str,
+    step: u32,
+) -> Result<Run, Problem> {
+    act(store, id, step, |_, _, run| {
+        let refusal = no_delegation(run);
+        let d = run.delegations.last_mut().ok_or_else(|| refusal.clone())?;
+        let s = &mut d.session;
+        let working = s.id.is_some()
+            && matches!(s.status, session::Status::Running | session::Status::Waiting);
+        if !working {
+            return Err(refusal);
+        }
+        kernel.cancel(s.id.as_deref().unwrap_or_default());
+        s.status = session::Status::Stopped;
+        s.reason = Some("Stopped by Alice.".into());
+        s.asks.clear();
+        // The cancel aborts the open calls and cancels the live children (harness 9.7): read
+        // them now, as an interrupt of the implementer syncs it, so a later abandon keeps them.
+        delegation::sync(kernel, d, "");
+        Ok(())
+    })
+}
+
+/// A page of the transcript of a delegation's planning session or one of its children.
+pub fn delegation_transcript(
+    store: &impl Store,
+    kernel: &impl Kernel,
+    id: &str,
+    number: u32,
+    session_id: &str,
+    after: u64,
+) -> Result<Page, Problem> {
+    let (_, run) = find(store, id)?;
+    let known = run.delegations.iter().find(|d| d.number == number).is_some_and(|d| {
+        d.session.id.as_deref() == Some(session_id)
+            || d.children.iter().any(|c| c.session == session_id)
+    });
+    if !known {
+        return Err(problem(
+            "no-session",
+            format!(
+                "Delegation #{number} of {id} has no session {}.",
+                session::cut(session_id)
+            ),
+        ));
+    }
+    kernel
+        .read(session_id, after, 256)
+        .map_err(|e| problem("kernel", session::words(&e)))
 }
 
 /// The exact input a review attempt was started with; stores nothing.
@@ -968,6 +1202,7 @@ pub fn evidence_of(store: &impl Store, run: &Run) -> Vec<Evidence> {
 pub fn abandon(store: &mut impl Store, id: &str, step: u32) -> Result<Run, Problem> {
     act(store, id, step, |_, _, run| {
         reconciled(run, "abandon the run")?;
+        delegation_reconciled(run, "abandon the run")?;
         run.state = State::Abandoned;
         Ok(())
     })
@@ -2357,5 +2592,118 @@ mod tests {
         let why = run.attempts[1].session.clone().unwrap().reason.unwrap_or_default();
         assert!(why.contains("busy"), "{why:?}");
         assert!(reason(&run, None).unwrap().contains("busy"));
+    }
+
+    /// The kernel of a delegation: the reviewer's kernel with an OpenAI profile `fore`, the
+    /// planning session p1 (its start), whose transcript holds child c1 of call k1.
+    fn dk() -> Fake {
+        let mut k = rk();
+        k.profiles.push(session::ProfileInfo {
+            name: "fore".into(),
+            backend: "openai".into(),
+            model: Some("gpt".into()),
+        });
+        k.review_start = Some(Ok("p1".into()));
+        for (id, profile) in [("p1", "rev"), ("c1", "fore")] {
+            k.sessions.push(session::SessionInfo {
+                id: id.into(),
+                profile: profile.into(),
+                backend: "openai".into(),
+                workspace: None,
+                turn: r#"{"state":"running","since":1}"#.into(),
+            });
+        }
+        k.transcripts.push((
+            "p1".into(),
+            vec![r#"{"v":1,"i":2,"kind":"child","body":{"session":"c1","toolCallId":"k1"}}"#.into()],
+        ));
+        k
+    }
+
+    #[test]
+    fn s208_1_ac2_start_delegation_refusals_store_and_send_nothing() {
+        let mut store = Memory::default();
+        let open = import(&mut store, &text(r#"[{"status":"open","text":"a"}]"#)).unwrap().id;
+        let id = settled_run(&mut store);
+        let k = dk();
+        let code = |r: Result<Run, Problem>| r.unwrap_err().code;
+        assert_eq!(code(start_delegation(&mut store, &k, &open, 0, "rev", "fore", "r")), "open-decisions");
+        assert_eq!(code(start_delegation(&mut store, &Fake::claude(DONE), &id, 0, "rev", "fore", "r")), "no-profile");
+        assert_eq!(code(start_delegation(&mut store, &k, &id, 0, "impl", "fore", "r")), "no-profile");
+        assert_eq!(code(start_delegation(&mut store, &k, &id, 0, "rev", "rev", "r")), "invalid-field");
+        assert_eq!(code(start_delegation(&mut store, &k, &id, 0, "rev", "", "r")), "invalid-field");
+        assert_eq!(code(start_delegation(&mut store, &k, &id, 0, "rev", "fore", "")), "invalid-field");
+        let mut refusing = dk();
+        refusing.refusals = vec![session::Refusal { field: "model".into(), reason: "none".into() }];
+        assert_eq!(code(start_delegation(&mut store, &refusing, &id, 0, "rev", "fore", "r")), "refused");
+        assert!(runs(&store)[0].delegations.is_empty());
+        assert!(store.get("run/2/delegation-input/1").is_none());
+        let run = start_delegation(&mut store, &k, &id, 0, "rev", "fore", "Cut the briefs.").unwrap();
+        assert_eq!(run.state, State::Dispatched, "the state is unchanged");
+        assert_eq!(run.step, 1);
+        let d = &run.delegations[0];
+        assert_eq!((d.number, d.child_profile.as_str(), d.session.key.as_str()), (1, "fore", "run-2/delegation-1"));
+        assert_eq!(d.session.status, S::Starting);
+        assert!(store.get("run/2/delegation-input/1").is_some());
+        assert!(k.plain.is_empty(), "nothing is sent");
+        assert_eq!(code(start_delegation(&mut store, &k, &id, 1, "rev", "fore", "r")), "unreconciled");
+        assert_eq!(code(abandon(&mut store, &id, 1)), "unreconciled");
+    }
+
+    #[test]
+    fn s208_1_ac4_ac9_ac10_sync_stop_and_transcripts() {
+        let mut store = Memory::default();
+        let id = settled_run(&mut store);
+        let mut k = dk();
+        assert_eq!(sync_delegation(&mut store, &mut k, &id, 0).unwrap_err().code, "no-session");
+        start_delegation(&mut store, &k, &id, 0, "rev", "fore", "Cut the briefs.").unwrap();
+        let run = sync_delegation(&mut store, &mut k, &id, 1).unwrap();
+        assert_eq!(k.plain[0].0, "run-1/delegation-1");
+        assert!(k.plain[0].3.contains("Cut the briefs."));
+        let d = &run.delegations[0];
+        assert_eq!(d.session.id.as_deref(), Some("p1"));
+        assert_eq!((d.live(), d.total), (1, 1));
+        assert_eq!(d.children[0].profile.as_deref(), Some("fore"));
+        assert_eq!(abandon(&mut store, &id, 2).unwrap_err().code, "unreconciled");
+        assert!(delegation_transcript(&store, &k, &id, 1, "c1", 0).is_ok());
+        assert!(delegation_transcript(&store, &k, &id, 1, "p1", 0).is_ok());
+        assert_eq!(delegation_transcript(&store, &k, &id, 1, "s1", 0).unwrap_err().code, "no-session");
+        assert_eq!(delegation_transcript(&store, &k, &id, 2, "c1", 0).unwrap_err().code, "no-session");
+        // The kernel's cancel aborts the open call (harness 9.7); the stop reads it.
+        k.transcripts[0].1.push(
+            r#"{"v":1,"i":3,"kind":"tool","body":{"toolCallId":"k1","title":"task","status":"failed","content":[{"type":"content","content":{"type":"text","text":"aborted"}}]}}"#.into(),
+        );
+        let run = stop_delegation(&mut store, &mut k, &id, 2).unwrap();
+        assert_eq!(k.cancels, ["p1"]);
+        assert_eq!(run.delegations[0].session.status, S::Stopped);
+        assert_eq!(run.delegations[0].live(), 0);
+        assert_eq!(
+            run.delegations[0].children[0].reason.as_deref(),
+            Some("The parent's call was aborted.")
+        );
+        assert_eq!(stop_delegation(&mut store, &mut k, &id, 3).unwrap_err().code, "no-session");
+        assert_eq!(abandon(&mut store, &id, 3).unwrap().state, State::Abandoned);
+    }
+
+    #[test]
+    fn s208_1_ac11_a_child_is_never_the_reviewer() {
+        let mut store = Memory::default();
+        let id = settled_run(&mut store);
+        let mut k = dk();
+        start_delegation(&mut store, &k, &id, 0, "rev", "fore", "Cut the briefs.").unwrap();
+        sync_delegation(&mut store, &mut k, &id, 1).unwrap();
+        confirm_checkout(&mut store, &id, 2, "/Users/alice/secret").unwrap();
+        usable_attempt(&mut store, &id, 3);
+        advance_to_checking(&mut store, &id, 5).unwrap();
+        record_evidence(&mut store, &mut rk(), &id, 6, &passing_input('c')).unwrap();
+        let child = start_review(&mut store, &k, &id, 7, "fore").unwrap_err();
+        assert_eq!(child.code, "child");
+        // A review session that the kernel answers with a child's id fails.
+        k.review_start = Some(Ok("c1".into()));
+        start_review(&mut store, &k, &id, 7, "rev").unwrap();
+        let run = sync_review(&mut store, &mut k, &id, 8).unwrap();
+        let s = run.attempts.last().unwrap().session.clone().unwrap();
+        assert_eq!(s.status, S::Failed);
+        assert!(s.reason.unwrap().contains("delegated child"));
     }
 }

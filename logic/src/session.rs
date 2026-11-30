@@ -27,6 +27,8 @@ pub struct Refusal {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SessionInfo {
     pub id: String,
+    /// The profile the session runs under: a delegated child's is its admitted child profile.
+    pub profile: String,
     pub backend: String,
     /// The session's workspace folder, if it has one; a reviewer has none.
     pub workspace: Option<String>,
@@ -691,6 +693,9 @@ pub struct Fake {
     pub attach: Option<KernelError>,
     /// The text of the reviewer's message at the last index; without it no entry has a body.
     pub reply: Option<String>,
+    /// Sessions with a transcript of their own: these entries (each with its `i`) in place of the
+    /// generic ones, read after `after`, at most `max`.
+    pub transcripts: Vec<(String, Vec<String>)>,
 }
 
 #[cfg(test)]
@@ -706,6 +711,7 @@ impl Fake {
             start: Some(Ok("s1".into())),
             sessions: vec![SessionInfo {
                 id: "s1".into(),
+                profile: "impl".into(),
                 backend: "claude".into(),
                 workspace: Some("/c".into()),
                 turn: turn.into(),
@@ -729,6 +735,7 @@ impl Fake {
         self.review_start = Some(Ok("r1".into()));
         self.sessions.push(SessionInfo {
             id: "r1".into(),
+            profile: "rev".into(),
             backend: "openai".into(),
             workspace: None,
             turn: turn.into(),
@@ -785,9 +792,23 @@ impl Kernel for Fake {
     fn find(&self, session: &str) -> Result<Option<SessionInfo>, KernelError> {
         Ok(self.sessions.iter().find(|s| s.id == session).cloned())
     }
-    fn read(&self, session: &str, after: u64, _: u32) -> Result<Page, KernelError> {
+    fn read(&self, session: &str, after: u64, max: u32) -> Result<Page, KernelError> {
         if !self.sessions.iter().any(|s| s.id == session) {
             return Err(KernelError::UnknownSession);
+        }
+        if let Some((_, entries)) = self.transcripts.iter().find(|(id, _)| id == session) {
+            let index = |e: &String| {
+                serde_json::from_str::<Value>(e).ok().and_then(|v| v.get("i")?.as_u64())
+            };
+            return Ok(Page {
+                entries: entries
+                    .iter()
+                    .filter(|e| index(e).is_some_and(|i| i > after))
+                    .take(max as usize)
+                    .cloned()
+                    .collect(),
+                last: entries.iter().filter_map(index).max().unwrap_or(0),
+            });
         }
         Ok(Page {
             entries: (after + 1..=self.last)
