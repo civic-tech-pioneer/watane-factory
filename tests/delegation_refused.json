@@ -34,9 +34,10 @@
     "ok": {
      "entries": [
       "{\"v\": 1, \"i\": 3, \"kind\": \"tool\", \"body\": {\"toolCallId\": \"call-1\", \"title\": \"task\", \"rawInput\": {\"profile\": \"fore\", \"input\": \"Cut the briefs.\"}, \"status\": \"completed\", \"content\": [{\"type\": \"content\", \"content\": {\"type\": \"text\", \"text\": \"{\\\"err\\\": {\\\"code\\\": \\\"refused\\\", \\\"refusals\\\": [{\\\"field\\\": \\\"model\\\", \\\"backend\\\": \\\"openai\\\", \\\"model\\\": \\\"gpt-x\\\", \\\"reason\\\": \\\"not the root's model\\\"}]}}\"}}]}}",
-      "{\"v\": 1, \"i\": 4, \"kind\": \"tool\", \"body\": {\"toolCallId\": \"call-2\", \"title\": \"task\", \"rawInput\": {\"profile\": \"fore\", \"input\": \"Cut the briefs.\"}, \"status\": \"completed\", \"content\": [{\"type\": \"content\", \"content\": {\"type\": \"text\", \"text\": \"{\\\"err\\\": {\\\"code\\\": \\\"refused\\\", \\\"refusals\\\": [{\\\"field\\\": \\\"subagent-limits.live\\\", \\\"backend\\\": \\\"openai\\\", \\\"model\\\": \\\"\\\", \\\"reason\\\": \\\"at the live cap\\\"}]}}\"}}]}}"
+      "{\"v\": 1, \"i\": 4, \"kind\": \"tool\", \"body\": {\"toolCallId\": \"call-2\", \"title\": \"task\", \"rawInput\": {\"profile\": \"fore\", \"input\": \"Cut the briefs.\"}, \"status\": \"completed\", \"content\": [{\"type\": \"content\", \"content\": {\"type\": \"text\", \"text\": \"{\\\"err\\\": {\\\"code\\\": \\\"refused\\\", \\\"refusals\\\": [{\\\"field\\\": \\\"subagent-limits.live\\\", \\\"backend\\\": \\\"openai\\\", \\\"model\\\": \\\"\\\", \\\"reason\\\": \\\"at the live cap\\\"}]}}\"}}]}}",
+      "{\"v\": 1, \"i\": 5, \"kind\": \"tool\", \"body\": {\"toolCallId\": \"call_task_3\", \"title\": \"task\", \"rawInput\": {\"profile\": \"fore\", \"input\": \"Cut the briefs.\"}, \"status\": \"failed\", \"content\": [{\"type\": \"content\", \"content\": {\"type\": \"text\", \"text\": \"{\\\"error\\\":\\\"denied: no-owner\\\"}\"}}]}}"
      ],
-     "last": 4
+     "last": 5
     }
    },
    "cancel": null
@@ -184,13 +185,22 @@
          "refusals": [
           "subagent-limits.live: at the live cap"
          ]
+        },
+        {
+         "call": "call_task_3",
+         "code": "denied",
+         "index": 5,
+         "refusals": [
+          "denied: no-owner",
+          "The kernel asked the session's owner to allow the task call; Foreman holds no owner stream for a planning session, so the kernel denied it. Allow `task` in the planning profile's rules (\"allow\": [\"task\"]), then start a new delegation."
+         ]
         }
        ],
        "round": "Cut the briefs.",
        "session": {
         "asks": [],
         "backend": "openai",
-        "cursor": 4,
+        "cursor": 5,
         "id": "p1",
         "key": "run-1/delegation-1",
         "profile": "plan",
