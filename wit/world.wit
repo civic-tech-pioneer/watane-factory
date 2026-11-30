@@ -130,6 +130,40 @@ interface foreman {
     checks: list<check>,
     status: checks-status,
   }
+  /// A child session that a planning session's `task` call started (harness 9.7), as the mod read
+  /// it from the planning session's transcript (its `child` entry at `index`, the parent's `call`)
+  /// and from the kernel's owner-scoped list (its profile, status and the counters of its last
+  /// turn). `live` until the parent's call resolved; then `result` holds the child's final message
+  /// as the parent received it, or `reason` how the call ended.
+  record child-session {
+    session: string,
+    call: string,
+    index: u64,
+    profile: option<string>,
+    status: session-status,
+    live: bool,
+    seconds: option<u64>,
+    tools: option<u64>,
+    tokens: option<u64>,
+    %result: option<string>,
+    reason: option<string>,
+  }
+  /// A `task` call that started no child: the kernel refused it at admission (`refused`, with its
+  /// refusal rows as `field: reason`) or ended it (`busy`, `quota`, `backend`), at transcript `index`.
+  record task-refusal { call: string, index: u64, code: string, refusals: list<string> }
+  /// A delegated round (S208): Alice's planning session, an authorized OpenAI root session started
+  /// with `start` (no folder) to delegate the `round` to the named child profile; its children and
+  /// refused calls; `live` children whose call is open, of `total` started.
+  record delegation {
+    number: u32,
+    child-profile: string,
+    round: string,
+    session: session-attempt,
+    children: list<child-session>,
+    refusals: list<task-refusal>,
+    live: u32,
+    total: u32,
+  }
   /// An imported run: its own id, its state, and its immutable copy of the snapshot. `step` counts
   /// its changes: every action names the step the page showed and is refused when it is older.
   /// `checkout` is Alice's confirmed absolute path: local run data, in no snapshot. `reason` says
@@ -151,6 +185,8 @@ interface foreman {
     /// Alice's merge receipt, once the run is merged.
     merge: option<merge-receipt>,
     reason: option<string>,
+    /// The planning sessions Alice started for a delegated round, in number order (S208).
+    delegations: list<delegation>,
   }
 
   /// Parses pasted text and stores nothing.
@@ -164,7 +200,7 @@ interface foreman {
   /// Alice confirms her dedicated checkout for a dispatched run. `code` of a refusal (each action):
   /// no-run, stale, terminal, wrong-state, invalid-field, fixed, open-decisions, no-checkout,
   /// no-attempt, unreconciled, no-profile, refused, no-session, no-ask, not-usable, kernel,
-  /// too-large.
+  /// too-large, child.
   confirm-checkout: func(id: string, step: u32, path: string) -> result<run, problem>;
   /// Records an implementer attempt under an authorized Claude profile, with the request key of its
   /// start, and puts the run at building; it sends nothing. Refused while decisions are open, with
@@ -209,8 +245,27 @@ interface foreman {
   confirm-review: func(id: string, step: u32, attempt: u32, review: review) -> result<run, problem>;
   /// At ready: Alice's receipt of her merge, for the approved head and PR. The run is merged.
   record-merge: func(id: string, step: u32, receipt: merge-receipt) -> result<run, problem>;
-  /// Ends the run; it keeps its records. Refused while the active attempt is unreconciled or live.
+  /// Ends the run; it keeps its records. Refused while the active attempt is unreconciled or live,
+  /// or the latest delegation's planning session is.
   abandon: func(id: string, step: u32) -> result<run, problem>;
+  /// The OpenAI profiles the agent kernel authorizes for this mod, in its order: a planning
+  /// session's.
+  planning-profiles: func() -> list<profile>;
+  /// Records a delegation: a planning session under an authorized OpenAI profile, with the request
+  /// key of its start and its frozen input (the brief, the child profile and Alice's bounded
+  /// round); it sends nothing and leaves the run's state as it is. Refused outside Dispatched and
+  /// Building, while decisions are open, while the latest delegation's planning session is
+  /// unreconciled or live, for a profile the kernel does not authorize or refuses.
+  start-delegation: func(id: string, step: u32, profile: string, child-profile: string, round: string) -> result<run, problem>;
+  /// Sends the latest delegation's pending start (`start`, no folder), refreshes its planning
+  /// session, reads the children and refused calls from its transcript and refreshes each live
+  /// child from the kernel's list.
+  sync-delegation: func(id: string, step: u32) -> result<run, problem>;
+  /// Stops the latest delegation's planning session; the kernel cancels its live children.
+  stop-delegation: func(id: string, step: u32) -> result<run, problem>;
+  /// A page of the transcript of a delegation's planning session or one of its children, after
+  /// index `after`; stores nothing.
+  delegation-transcript: func(id: string, delegation: u32, session: string, after: u64) -> result<transcript-page, problem>;
 }
 
 world factory {

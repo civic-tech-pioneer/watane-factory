@@ -273,7 +273,8 @@
      },
      "state": "checking",
      "step": 6,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -424,7 +425,8 @@
      },
      "state": "reviewing",
      "step": 8,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -606,7 +608,8 @@
      },
      "state": "building",
      "step": 9,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -854,7 +857,8 @@
      },
      "state": "checking",
      "step": 13,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -1076,7 +1080,8 @@
      },
      "state": "ready",
      "step": 16,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -1299,7 +1304,8 @@
      },
      "state": "reviewing",
      "step": 18,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -1603,7 +1609,8 @@
      },
      "state": "checking",
      "step": 19,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -1914,7 +1921,8 @@
      },
      "state": "ready",
      "step": 22,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -2198,7 +2206,8 @@
      },
      "state": "ready",
      "step": 22,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -2534,7 +2543,8 @@
      },
      "state": "merged",
      "step": 23,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}",
+     "delegations": []
     }
    }
   },
@@ -2812,7 +2822,8 @@
      },
      "state": "merged",
      "step": 23,
-     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}"
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"JF1-3a\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S174\", \"scope\": \"Review and merge receipt.\", \"acceptance\": [\"Alice records her merge.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Stand-in review.\"}]}",
+     "delegations": []
     }
    ]
   }

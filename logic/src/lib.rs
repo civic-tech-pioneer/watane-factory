@@ -2,6 +2,7 @@
 //! (TECHNICAL 1.1, 1.2). This file only converts between the WIT records and the logic's types.
 wit_bindgen::generate!({ path: "../wit", world: "factory", generate_all });
 
+mod delegation;
 mod evidence;
 mod foreman;
 mod planning;
@@ -106,6 +107,7 @@ impl session::Kernel for Agent {
             if let Some(s) = page.iter().find(|s| s.id == id) {
                 return Ok(Some(session::SessionInfo {
                     id: s.id.clone(),
+                    profile: s.profile.clone(),
                     backend: s.backend.clone(),
                     workspace: s.workspace.clone(),
                     turn: s.turn.clone(),
@@ -333,6 +335,56 @@ impl wf::Guest for Mod {
         answer(foreman::confirm_review(&mut Host, &Agent, &id, step, attempt, &review))
     }
 
+    fn planning_profiles() -> Vec<wf::Profile> {
+        foreman::planning_profiles(&Agent)
+            .into_iter()
+            .map(|p| wf::Profile {
+                name: p.name,
+                model: p.model,
+            })
+            .collect()
+    }
+
+    fn start_delegation(
+        id: String,
+        step: u32,
+        profile: String,
+        child_profile: String,
+        round: String,
+    ) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::start_delegation(
+            &mut Host,
+            &Agent,
+            &id,
+            step,
+            &profile,
+            &child_profile,
+            &round,
+        ))
+    }
+
+    fn sync_delegation(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::sync_delegation(&mut Host, &mut Agent, &id, step))
+    }
+
+    fn stop_delegation(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::stop_delegation(&mut Host, &mut Agent, &id, step))
+    }
+
+    fn delegation_transcript(
+        id: String,
+        delegation: u32,
+        session: String,
+        after: u64,
+    ) -> Result<wf::TranscriptPage, wp::Problem> {
+        foreman::delegation_transcript(&Host, &Agent, &id, delegation, &session, after)
+            .map(|p| wf::TranscriptPage {
+                entries: p.entries,
+                last: p.last,
+            })
+            .map_err(problem)
+    }
+
     fn record_merge(id: String, step: u32, receipt: wp::MergeReceipt) -> Result<wf::Run, wp::Problem> {
         let receipt = evidence::Receipt {
             repository: receipt.repository,
@@ -517,26 +569,70 @@ fn run_to_wit(r: foreman::Run) -> wf::Run {
         active_review: r.active_review,
         merge: r.merge.map(receipt_to_wit),
         reason,
+        delegations: r.delegations.into_iter().map(delegation_to_wit).collect(),
+    }
+}
+
+fn delegation_to_wit(d: delegation::Delegation) -> wf::Delegation {
+    let live = d.live();
+    wf::Delegation {
+        number: d.number,
+        child_profile: d.child_profile,
+        round: d.round,
+        session: session_to_wit(d.session),
+        children: d
+            .children
+            .into_iter()
+            .map(|c| wf::ChildSession {
+                session: c.session,
+                call: c.call,
+                index: c.index,
+                profile: c.profile,
+                status: status_to_wit(c.status),
+                live: c.live,
+                seconds: c.seconds,
+                tools: c.tools,
+                tokens: c.tokens,
+                result: c.result,
+                reason: c.reason,
+            })
+            .collect(),
+        refusals: d
+            .refusals
+            .into_iter()
+            .map(|r| wf::TaskRefusal {
+                call: r.call,
+                index: r.index,
+                code: r.code,
+                refusals: r.refusals,
+            })
+            .collect(),
+        live,
+        total: d.total,
+    }
+}
+
+fn status_to_wit(s: session::Status) -> wf::SessionStatus {
+    use session::Status as S;
+    match s {
+        S::Starting => wf::SessionStatus::Starting,
+        S::Running => wf::SessionStatus::Running,
+        S::Waiting => wf::SessionStatus::Waiting,
+        S::Usable => wf::SessionStatus::Usable,
+        S::Stopped => wf::SessionStatus::Stopped,
+        S::Failed => wf::SessionStatus::Failed,
+        S::Lost => wf::SessionStatus::Lost,
     }
 }
 
 fn session_to_wit(s: session::Session) -> wf::SessionAttempt {
-    use session::Status as S;
     wf::SessionAttempt {
         profile: s.profile,
         key: s.key,
         id: s.id,
         backend: s.backend,
         cursor: s.cursor,
-        status: match s.status {
-            S::Starting => wf::SessionStatus::Starting,
-            S::Running => wf::SessionStatus::Running,
-            S::Waiting => wf::SessionStatus::Waiting,
-            S::Usable => wf::SessionStatus::Usable,
-            S::Stopped => wf::SessionStatus::Stopped,
-            S::Failed => wf::SessionStatus::Failed,
-            S::Lost => wf::SessionStatus::Lost,
-        },
+        status: status_to_wit(s.status),
         asks: s.asks,
         reason: s.reason,
     }

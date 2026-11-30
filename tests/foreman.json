@@ -57,7 +57,8 @@
      "evidence": [],
      "active-evidence": null,
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -98,7 +99,8 @@
      "evidence": [],
      "active-evidence": null,
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -136,7 +138,8 @@
      "evidence": [],
      "active-evidence": null,
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     },
     {
      "id": "run-1",
@@ -169,7 +172,8 @@
      "evidence": [],
      "active-evidence": null,
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    ]
   },

@@ -80,7 +80,8 @@
      "active-evidence": null,
      "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S173.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -122,7 +123,8 @@
      "active-evidence": null,
      "reason": "Pick an authorized Claude profile and start the implementer in the checkout.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },
@@ -183,7 +185,8 @@
      "active-evidence": null,
      "reason": "The start of attempt #1 (key run-1/attempt-1) is not reconciled: sync it.",
      "active-review": null,
-     "merge": null
+     "merge": null,
+     "delegations": []
     }
    }
   },

@@ -1,0 +1,232 @@
+{
+ "fakes": {
+  "mods:agent/sessions": {
+   "profiles": [
+    {
+     "name": "impl",
+     "backend": "claude",
+     "model": null
+    },
+    {
+     "name": "plan",
+     "backend": "openai",
+     "model": "gpt"
+    }
+   ],
+   "check": [],
+   "start": {
+    "ok": "p1"
+   },
+   "list": {
+    "ok": [
+     {
+      "id": "p1",
+      "title": "",
+      "profile": "plan",
+      "backend": "openai",
+      "workspace": null,
+      "turn": "{\"state\": \"running\", \"since\": 1}",
+      "updated": 0
+     }
+    ]
+   },
+   "read": {
+    "ok": {
+     "entries": [
+      "{\"v\": 1, \"i\": 3, \"kind\": \"tool\", \"body\": {\"toolCallId\": \"call-1\", \"title\": \"task\", \"rawInput\": {\"profile\": \"fore\", \"input\": \"Cut the briefs.\"}, \"status\": \"completed\", \"content\": [{\"type\": \"content\", \"content\": {\"type\": \"text\", \"text\": \"{\\\"err\\\": {\\\"code\\\": \\\"refused\\\", \\\"refusals\\\": [{\\\"field\\\": \\\"model\\\", \\\"backend\\\": \\\"openai\\\", \\\"model\\\": \\\"gpt-x\\\", \\\"reason\\\": \\\"not the root's model\\\"}]}}\"}}]}}",
+      "{\"v\": 1, \"i\": 4, \"kind\": \"tool\", \"body\": {\"toolCallId\": \"call-2\", \"title\": \"task\", \"rawInput\": {\"profile\": \"fore\", \"input\": \"Cut the briefs.\"}, \"status\": \"completed\", \"content\": [{\"type\": \"content\", \"content\": {\"type\": \"text\", \"text\": \"{\\\"err\\\": {\\\"code\\\": \\\"refused\\\", \\\"refusals\\\": [{\\\"field\\\": \\\"subagent-limits.live\\\", \\\"backend\\\": \\\"openai\\\", \\\"model\\\": \\\"\\\", \\\"reason\\\": \\\"at the live cap\\\"}]}}\"}}]}}"
+     ],
+     "last": 4
+    }
+   },
+   "cancel": null
+  }
+ },
+ "steps": [
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"S208\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S208\", \"scope\": \"A delegated round.\", \"acceptance\": [\"Alice sees the child.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI plans.\"}]}"
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": null,
+     "active-evidence": null,
+     "active-review": null,
+     "attempts": [],
+     "checkout": null,
+     "delegations": [],
+     "evidence": [],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S208.",
+     "snapshot": {
+      "acceptance": [
+       "Alice sees the child."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S208",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI plans."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "A delegated round.",
+      "slice": "S208",
+      "version": 1
+     },
+     "state": "dispatched",
+     "step": 0,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"S208\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S208\", \"scope\": \"A delegated round.\", \"acceptance\": [\"Alice sees the child.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI plans.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.start-delegation",
+   "args": {
+    "id": "run-1",
+    "step": 0,
+    "profile": "plan",
+    "child-profile": "fore",
+    "round": "Cut the briefs."
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": null,
+     "active-evidence": null,
+     "active-review": null,
+     "attempts": [],
+     "checkout": null,
+     "delegations": [
+      {
+       "child-profile": "fore",
+       "children": [],
+       "live": 0,
+       "number": 1,
+       "refusals": [],
+       "round": "Cut the briefs.",
+       "session": {
+        "asks": [],
+        "backend": null,
+        "cursor": 0,
+        "id": null,
+        "key": "run-1/delegation-1",
+        "profile": "plan",
+        "reason": null,
+        "status": "starting"
+       },
+       "total": 0
+      }
+     ],
+     "evidence": [],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S208.",
+     "snapshot": {
+      "acceptance": [
+       "Alice sees the child."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S208",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI plans."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "A delegated round.",
+      "slice": "S208",
+      "version": 1
+     },
+     "state": "dispatched",
+     "step": 1,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"S208\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S208\", \"scope\": \"A delegated round.\", \"acceptance\": [\"Alice sees the child.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI plans.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.sync-delegation",
+   "args": {
+    "id": "run-1",
+    "step": 1
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": null,
+     "active-evidence": null,
+     "active-review": null,
+     "attempts": [],
+     "checkout": null,
+     "delegations": [
+      {
+       "child-profile": "fore",
+       "children": [],
+       "live": 0,
+       "number": 1,
+       "refusals": [
+        {
+         "call": "call-1",
+         "code": "refused",
+         "index": 3,
+         "refusals": [
+          "model: not the root's model"
+         ]
+        },
+        {
+         "call": "call-2",
+         "code": "refused",
+         "index": 4,
+         "refusals": [
+          "subagent-limits.live: at the live cap"
+         ]
+        }
+       ],
+       "round": "Cut the briefs.",
+       "session": {
+        "asks": [],
+        "backend": "openai",
+        "cursor": 4,
+        "id": "p1",
+        "key": "run-1/delegation-1",
+        "profile": "plan",
+        "reason": null,
+        "status": "running"
+       },
+       "total": 0
+      }
+     ],
+     "evidence": [],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Confirm the dedicated checkout of https://github.com/civic-tech-pioneer/watane-factory at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on branch slice/S208.",
+     "snapshot": {
+      "acceptance": [
+       "Alice sees the child."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S208",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "OpenAI plans."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "A delegated round.",
+      "slice": "S208",
+      "version": 1
+     },
+     "state": "dispatched",
+     "step": 2,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"S208\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S208\", \"scope\": \"A delegated round.\", \"acceptance\": [\"Alice sees the child.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"OpenAI plans.\"}]}"
+    }
+   }
+  }
+ ]
+}
