@@ -14,7 +14,7 @@ function childLine(c) {
 }
 
 function refusalLine(r) {
-  const what = r.code === 'refused' ? 'refused at admission' : `ended ${r.code}`;
+  const what = r.code === 'refused' ? `refused at admission: ${r.code}` : `ended ${r.code}`;
   const rows = r.refusals.length ? `: ${r.refusals.join('; ')}` : '';
   return `Call ${r.call} (transcript index ${r.index}) ${what}${rows}. The planning session keeps running.`;
 }
