@@ -13,7 +13,10 @@ function childLine(c) {
   return line;
 }
 
-const refusalLine = (r) => `Call ${r.call} (transcript index ${r.index}) ${r.code === 'refused' ? 'refused at admission: refused' : `ended ${r.code}`}: ` +
-  `${r.refusals.join('; ')}. The planning session keeps running.`;
+function refusalLine(r) {
+  const what = r.code === 'refused' ? 'refused at admission' : `ended ${r.code}`;
+  const rows = r.refusals.length ? `: ${r.refusals.join('; ')}` : '';
+  return `Call ${r.call} (transcript index ${r.index}) ${what}${rows}. The planning session keeps running.`;
+}
 
 if (typeof module !== 'undefined') module.exports = { counters, limits, childLine, refusalLine };
