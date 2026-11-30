@@ -718,6 +718,64 @@ mod tests {
         assert!(d.session.reason.as_deref().unwrap().contains("index 7"));
     }
 
+    /// Review S208 r2 F2.1: an `err` output counts for a child only when its `session` names
+    /// that child: an error for call-1 naming c2 ends neither c1 nor c2.
+    #[test]
+    fn r2_f2_1_an_error_naming_another_session_changes_no_child() {
+        let mut k = kernel(
+            vec![
+                child_entry(2, "c1", "call-1"),
+                child_entry(3, "c2", "call-2"),
+                task_entry(5, "call-1", r#"{"err":{"code":"cancelled","session":"c2"}}"#),
+            ],
+            vec![info("p1", "plan", RUNNING), info("c1", "fore", RUNNING), info("c2", "fore", RUNNING)],
+        );
+        let mut d = delegation();
+        sync(&mut k, &mut d, "input");
+        assert!(d.children.iter().all(|c| c.live && c.ended.is_none()), "{:?}", d.children);
+        assert!(d.children.iter().all(|c| c.reason.as_deref().is_none_or(|r| !r.contains("cancelled"))));
+        assert_eq!(d.live(), 2);
+        assert!(d.refusals.is_empty());
+        assert!(d.session.reason.as_deref().unwrap().contains("index 5"));
+    }
+
+    /// Review S208 r2 F2.2: every sync that reads the root's transcript checks the root's current
+    /// kernel record; a terminal root now listed under another profile supplies no child.
+    #[test]
+    fn r2_f2_2_a_terminal_root_listed_under_another_profile_supplies_no_child() {
+        let mut k = kernel(vec![], vec![info("p1", "plan", DONE)]);
+        let mut d = delegation();
+        sync(&mut k, &mut d, "input");
+        assert_eq!(d.session.status, Status::Usable);
+        k.sessions = vec![info("p1", "elevated", DONE), info("c1", "fore", RUNNING)];
+        k.transcripts = vec![("p1".into(), vec![child_entry(2, "c1", "call-1")])];
+        sync(&mut k, &mut d, "input");
+        assert!(d.children.is_empty() && d.total == 0, "{:?}", d.children);
+        assert_eq!(d.scanned, 0);
+    }
+
+    /// The rule for the output kinds besides `ok` and `err` (review S208 r2): an `aborted` text
+    /// and a pre-dispatch `{"error": ...}` name no session, so neither changes the call's child;
+    /// they are noted as unreadable, and the error is no refusal of a call that started a child.
+    #[test]
+    fn r2_an_output_of_another_kind_changes_no_child() {
+        let mut k = kernel(
+            vec![
+                child_entry(2, "c1", "call-1"),
+                child_entry(3, "c2", "call-2"),
+                task_entry(5, "call-1", "aborted"),
+                task_entry(6, "call-2", r#"{"error":"denied: no-owner"}"#),
+            ],
+            vec![info("p1", "plan", RUNNING), info("c1", "fore", RUNNING), info("c2", "fore", RUNNING)],
+        );
+        let mut d = delegation();
+        sync(&mut k, &mut d, "input");
+        assert!(d.children.iter().all(|c| c.live && c.ended.is_none()), "{:?}", d.children);
+        assert!(d.refusals.is_empty());
+        let why = d.session.reason.clone().unwrap();
+        assert!(why.contains("index 5") && why.contains("index 6"), "{why}");
+    }
+
     #[test]
     fn ac2_ac3_the_child_profile_the_round_and_the_input() {
         assert!(check_child_profile("fore", "plan").is_ok());
