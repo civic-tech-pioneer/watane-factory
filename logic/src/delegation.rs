@@ -818,6 +818,23 @@ mod tests {
         assert!(d.session.reason.as_deref().unwrap().contains("index 5"));
     }
 
+    /// Review S208 r4 F4.1 (Codex adversary): after a Stop, a child still listed as running under
+    /// an unexpected profile is not idle under its profile, so it stays live (AC9).
+    #[test]
+    fn r4_after_a_stop_a_child_running_under_another_profile_stays_live() {
+        const STOPPED: &str = r#"{"state":"idle","stop":{"kind":"interrupted"},"seconds":23}"#;
+        let mut k = kernel(
+            vec![child_entry(2, "c1", "call-1"), task_entry(5, "call-1", "aborted")],
+            vec![info("p1", "plan", STOPPED), info("c1", "elevated", RUNNING)],
+        );
+        let mut d = delegation();
+        d.session.id = Some("p1".into());
+        d.session.status = Status::Stopped;
+        sync(&mut k, &mut d, "");
+        assert!(d.children[0].live, "{:?}", d.children);
+        assert_eq!(d.live(), 1);
+    }
+
     #[test]
     fn ac2_ac3_the_child_profile_the_round_and_the_input() {
         assert!(check_child_profile("fore", "plan").is_ok());
