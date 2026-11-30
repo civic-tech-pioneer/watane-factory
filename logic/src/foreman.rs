@@ -952,7 +952,18 @@ pub fn stop_delegation(
         let working = s.id.is_some()
             && matches!(s.status, session::Status::Running | session::Status::Waiting);
         if !working {
-            return Err(refusal);
+            // #48: the root has ended but children still count live (a restart left them
+            // unknown): Alice clears them by cancelling each one.
+            if d.live() == 0 {
+                return Err(refusal);
+            }
+            for c in d.children.iter_mut().filter(|c| c.live) {
+                kernel.cancel(&c.session);
+                c.live = false;
+                c.status = session::Status::Stopped;
+                c.reason = Some("Stopped by Alice.".into());
+            }
+            return Ok(());
         }
         kernel.cancel(s.id.as_deref().unwrap_or_default());
         s.status = session::Status::Stopped;
@@ -2923,5 +2934,27 @@ mod tests {
             "Your judge found a2 unsafe: unsafe: 0.95. That action stays blocked; Foreman starts \
              no unchecked session."
         ));
+    }
+
+    /// #48: a root that ended with a child still counted live (here lost, the child listed under
+    /// another profile, which keeps it live): stop-delegation cancels the child and clears it.
+    #[test]
+    fn s216_2_ac3_stop_clears_a_live_child_of_an_ended_root() {
+        let mut store = Memory::default();
+        let id = settled_run(&mut store);
+        let mut k = dk();
+        start_delegation(&mut store, &k, &id, 0, "rev", "fore", "Cut the briefs.").unwrap();
+        sync_delegation(&mut store, &mut k, &id, 1).unwrap();
+        k.sessions.retain(|s| s.id != "p1");
+        k.session("c1").profile = "elevated".into();
+        let run = sync_delegation(&mut store, &mut k, &id, 2).unwrap();
+        assert_eq!(run.delegations[0].session.status, S::Lost);
+        assert_eq!(run.delegations[0].live(), 1);
+        let run = stop_delegation(&mut store, &mut k, &id, 3).unwrap();
+        assert_eq!(k.cancels, ["c1"]);
+        let c = &run.delegations[0].children[0];
+        assert!(!c.live && c.status == S::Stopped && c.reason.as_deref() == Some("Stopped by Alice."));
+        assert_eq!(run.delegations[0].live(), 0);
+        assert_eq!(stop_delegation(&mut store, &mut k, &id, 4).unwrap_err().code, "no-session");
     }
 }

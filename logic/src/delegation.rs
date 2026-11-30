@@ -153,8 +153,10 @@ pub fn sync(kernel: &mut impl Kernel, d: &mut Delegation, input: &str) {
     }
     // Once the root has ended (AC9; review S208 r3 F3.1, r4 F4.1): its open `task` calls end with
     // a plain `aborted` output that names no child, so the child's own kernel record is the
-    // evidence. Only a child listed idle under the named child profile stops being live; any other
-    // record (running, another profile, an unknown turn, a failed list) leaves `live` as it is.
+    // evidence. Only a child listed under the named child profile idle, or in state `unknown` or
+    // `resume-lost` (nothing resumes it once its root ended: only the parent's call says to it,
+    // harness 9.3; #48), stops being live; any other record (running, another profile, a failed
+    // list) leaves `live` as it is.
     let ended = matches!(d.session.status, Status::Stopped | Status::Lost | Status::Failed);
     for c in d.children.iter_mut().filter(|c| c.live || c.status.live()) {
         if refresh_child(kernel, c, &d.child_profile) && ended {
@@ -403,7 +405,7 @@ fn fail(c: &mut Child, status: Status, why: String) -> bool {
 
 /// A child as the kernel's owner-scoped list shows it: on OpenAI, without a workspace, under the
 /// named child profile; its turn's status and, once idle, the turn's counters. True only when the
-/// kernel lists the child idle under that profile (AC9).
+/// kernel lists the child under that profile idle, or `unknown` or `resume-lost` (AC9; #48).
 fn refresh_child(kernel: &impl Kernel, c: &mut Child, child_profile: &str) -> bool {
     let id = c.session.clone();
     let info = match kernel.find(&id) {
@@ -459,8 +461,10 @@ fn refresh_child(kernel: &impl Kernel, c: &mut Child, child_profile: &str) -> bo
     c.status = status;
     c.reason = c.ended.clone().or(reason);
     let Ok(v) = serde_json::from_str::<Value>(&info.turn) else { return false };
-    if text_field(&v, "state") != Some("idle") {
-        return false;
+    match text_field(&v, "state") {
+        Some("idle") => {}
+        Some("unknown" | "resume-lost") => return true,
+        _ => return false,
     }
     c.seconds = v.get("seconds").and_then(Value::as_u64);
     c.tools = v.get("tools").and_then(Value::as_u64);
@@ -860,5 +864,34 @@ mod tests {
             "profile \"fore\"", "Cut the briefs.", "no checkout", "`task`"] {
             assert!(text.contains(part), "{part}");
         }
+    }
+
+    /// #48 (S208 user-sim r4 F4.1): after a watane restart the root is lost and the kernel lists
+    /// the child `unknown`; nothing resumes it, so it is no longer live. While the root is live, a
+    /// child listed `unknown` stays live.
+    #[test]
+    fn s216_2_ac2_a_child_listed_unknown_ends_only_with_its_root() {
+        const UNKNOWN: &str = r#"{"state":"unknown"}"#;
+        for (root, live) in [(UNKNOWN, false), (RUNNING, true)] {
+            let mut k = kernel(
+                vec![child_entry(2, "c1", "call-1"), task_entry(5, "call-1", "aborted")],
+                vec![info("p1", "plan", root), info("c1", "fore", UNKNOWN)],
+            );
+            let mut d = delegation();
+            d.session.id = Some("p1".into());
+            d.session.status = Status::Running;
+            sync(&mut k, &mut d, "");
+            assert_eq!(d.children[0].live, live, "{root}: {:?}", d.children);
+            assert_eq!(d.children[0].status, Status::Lost);
+        }
+        let mut k = kernel(
+            vec![child_entry(2, "c1", "call-1")],
+            vec![info("p1", "plan", UNKNOWN), info("c1", "elevated", UNKNOWN)],
+        );
+        let mut d = delegation();
+        d.session.id = Some("p1".into());
+        d.session.status = Status::Running;
+        sync(&mut k, &mut d, "");
+        assert!(d.children[0].live, "another profile keeps the S208 rule");
     }
 }
