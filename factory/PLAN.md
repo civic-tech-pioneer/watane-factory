@@ -27,6 +27,8 @@ Touches: `factory/config.toml` (the gate line), the gate script or CI workflow i
 
 ## Human answers
 
+- 2026-11-30 (in the human's sync session): **the guarded-merge project for JF1-3 is a new scratch repository**, https://github.com/civic-tech-pioneer/factory-sandbox (public). Its ruleset on `main` (id 28372859, no bypass): changes by pull request only (0 approvals required, since Alice authors and merges; stale reviews dismissed on push), the Actions job `check` must pass on a head up to date with `main` (strict), no force push, no deletion. A direct push to `main` was refused (GH013). The head guard of the merge itself is Foreman's (merge only at the reviewed head). Undo: delete the repository.
+
 - 2026-11-29 (to Deputy Rock): **V7 sequencing for JF1-3: (a)**. A supervised first cut on GitHub evidence precedes the V7 statements: Alice carries PR, head, checks and review by hand, her merge is a local receipt bound to the head; signed statements (slice intent, verdict at a head, merge decision, release) come in a later slice. JF1-3b writes this into TECHNICAL 5 row "V7 statements and sequencing" with spec-change. Undo: a migration of local receipts to statements.
 
 - 2026-11-28 (to Deputy Paper, JF1-ADOPT): adopt this repository into the collection; the mod's slug is `factory`, signed with the human's own maker identity (as for the other watane-mods). On the human's request Deputy Paper added this repository to the Codex `watane` environment (2026-11-28).
@@ -34,8 +36,6 @@ Touches: `factory/config.toml` (the gate line), the gate script or CI workflow i
 ## Waiting on the human
 
 - (2026-11-29, Deputy Rock) **Ahead (needed by JF1-3b): an OpenAI sign-in for Alice on the Mac.** JF1-3's outcome is a real OpenAI review session started from Alice's account (TECHNICAL 6, JF1-3 row "Alice's account"); no cloud team can sign in for her. When JF1-3b's last task reaches the real host, you sign the Codex/ChatGPT backend in on the Mac.
-
-- (2026-11-29, Deputy Rock) **Ahead (needed by JF1-3b): a project with required gates and a head-guarded merge that Alice can use** (TECHNICAL 6, JF1-3 row). Which repository (watane-factory itself, or a scratch repository), and may its ruleset require a check and a reviewed head? A repository setting, so yours.
 
 - (2026-11-29, Deputy Rock) **Ahead (needed by "After JF1" 1, checked roles): a real judge account.** Checked Claude roles wait on stage E's judge account and measured check budget (TECHNICAL 6, After JF1 item 1). Not needed by JF1.
 
