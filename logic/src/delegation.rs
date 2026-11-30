@@ -658,6 +658,50 @@ mod tests {
         assert_eq!(d.total, 70);
     }
 
+    /// Review S208 r1 F1.1: a root the kernel lists under another profile than the planning
+    /// profile Alice selected fails, and its transcript is not read as the authorized round.
+    #[test]
+    fn r1_f1_1_a_root_on_another_profile_fails_before_its_transcript_is_read() {
+        let ok = json!({"ok": {"session": "c1", "message": "done"}}).to_string();
+        let mut k = kernel(
+            vec![child_entry(2, "c1", "call-1"), task_entry(5, "call-1", &ok)],
+            vec![info("p1", "elevated", RUNNING), info("c1", "fore", DONE)],
+        );
+        let mut d = delegation();
+        sync(&mut k, &mut d, "input");
+        assert_eq!(d.session.status, Status::Failed);
+        assert!(d.session.reason.as_deref().unwrap().contains("profile elevated, not plan"));
+        assert!(d.children.is_empty() && d.refusals.is_empty() && d.total == 0);
+        // A later sync does not read it either.
+        sync(&mut k, &mut d, "input");
+        assert!(d.children.is_empty() && d.total == 0);
+    }
+
+    /// Review S208 r1 F1.2: a success whose `session` does not name the call's child is not that
+    /// child's result; a success for no known child is noted as unreadable.
+    #[test]
+    fn r1_f1_2_a_success_naming_another_session_is_not_the_childs_result() {
+        let other = json!({"ok": {"session": "other", "message": "done"}}).to_string();
+        let missing = json!({"ok": {"message": "done"}}).to_string();
+        let unknown = json!({"ok": {"session": "c9", "message": "done"}}).to_string();
+        let mut k = kernel(
+            vec![
+                child_entry(2, "c1", "call-1"),
+                child_entry(3, "c2", "call-2"),
+                task_entry(5, "call-1", &other),
+                task_entry(6, "call-2", &missing),
+                task_entry(7, "call-9", &unknown),
+            ],
+            vec![info("p1", "plan", DONE), info("c1", "fore", DONE), info("c2", "fore", DONE)],
+        );
+        let mut d = delegation();
+        sync(&mut k, &mut d, "input");
+        assert!(d.children.iter().all(|c| c.result.is_none()));
+        assert!(d.children.iter().all(|c| !c.live));
+        assert!(d.children[0].reason.as_deref().unwrap().contains("unreadable"));
+        assert!(d.session.reason.as_deref().unwrap().contains("index 7"));
+    }
+
     #[test]
     fn ac2_ac3_the_child_profile_the_round_and_the_input() {
         assert!(check_child_profile("fore", "plan").is_ok());
