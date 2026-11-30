@@ -151,8 +151,15 @@ pub fn sync(kernel: &mut impl Kernel, d: &mut Delegation, input: &str) {
     if holds {
         scan(kernel, d);
     }
+    // After a Stop (review S208 r3 F3.1): the kernel's cancel resolves the open `task` calls
+    // (harness 9.7) but writes a plain `aborted` output that names no child, so the child's own
+    // kernel record is the evidence: a child it no longer lists as running is not live.
+    let stopped = d.session.status == Status::Stopped;
     for c in d.children.iter_mut().filter(|c| c.live || c.status.live()) {
         refresh_child(kernel, c, &d.child_profile);
+        if stopped && !c.status.live() {
+            c.live = false;
+        }
     }
 }
 
@@ -273,7 +280,8 @@ fn output_text(body: &Value) -> Option<&str> {
 /// carries the child's result, an `err` how its call ended. A call with no child is a refusal when
 /// its output names no session (an `err` with a code, or a pre-dispatch `{"error": ...}`).
 /// Anything else (another session, no session for a child, an `aborted` text that names none, an
-/// unreadable output) is noted as unreadable evidence and changes no child.
+/// unreadable output) is noted as unreadable evidence and changes no child; after a Stop, `sync`
+/// ends a child from the child's own kernel record instead (review S208 r3 F3.1).
 fn output(d: &mut Delegation, i: u64, call: &str, text: Option<&str>) {
     let unreadable = |d: &mut Delegation| {
         note(
@@ -783,6 +791,31 @@ mod tests {
         assert!(d.refusals.is_empty());
         let why = d.session.reason.clone().unwrap();
         assert!(why.contains("index 5") && why.contains("index 6"), "{why}");
+    }
+
+    /// After a Stop (review S208 r3 F3.1): the `aborted` output still changes no child, but a
+    /// child the kernel no longer lists as running is not live; one it still lists as running is.
+    #[test]
+    fn r3_after_a_stop_a_child_the_kernel_lists_idle_is_not_live() {
+        const STOPPED: &str = r#"{"state":"idle","stop":{"kind":"interrupted"},"seconds":23}"#;
+        let mut k = kernel(
+            vec![
+                child_entry(2, "c1", "call-1"),
+                child_entry(3, "c2", "call-2"),
+                task_entry(5, "call-1", "aborted"),
+            ],
+            vec![info("p1", "plan", STOPPED), info("c1", "fore", STOPPED), info("c2", "fore", RUNNING)],
+        );
+        let mut d = delegation();
+        d.session.id = Some("p1".into());
+        d.session.status = Status::Stopped;
+        sync(&mut k, &mut d, "");
+        assert_eq!(d.session.status, Status::Stopped);
+        assert_eq!(d.live(), 1);
+        assert!(!d.children[0].live && d.children[0].status == Status::Stopped);
+        assert!(d.children[0].ended.is_none() && d.children[0].result.is_none());
+        assert!(d.children[1].live && d.children[1].status == Status::Running);
+        assert!(d.session.reason.as_deref().unwrap().contains("index 5"));
     }
 
     #[test]
