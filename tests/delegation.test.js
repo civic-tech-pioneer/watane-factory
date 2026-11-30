@@ -32,8 +32,8 @@ test('ac2 a child whose profile is not listed yet', () => {
 
 test('ac2 a refusal with and without rows', () => {
   const r = { call: 'k2', index: 7, code: 'refused', refusals: ['depth: 2 > 1', 'model differs'] };
-  assert.strictEqual(refusalLine(r), 'Call k2 (transcript index 7) refused at admission: depth: 2 > 1; model differs. The planning session keeps running.');
-  assert.strictEqual(refusalLine({ ...r, refusals: [] }), 'Call k2 (transcript index 7) refused at admission. The planning session keeps running.');
+  assert.strictEqual(refusalLine(r), 'Call k2 (transcript index 7) refused at admission: refused: depth: 2 > 1; model differs. The planning session keeps running.');
+  assert.strictEqual(refusalLine({ ...r, refusals: [] }), 'Call k2 (transcript index 7) refused at admission: refused. The planning session keeps running.');
 });
 
 test('ac2 another code reads as ended', () => {
