@@ -72,11 +72,6 @@ pub struct Delegation {
     /// Every `child` entry the scan saw, also past `CHILDREN_LIMIT`.
     #[serde(default)]
     pub total: u32,
-    /// Whether the kernel's record of the root held (the planning profile, OpenAI, no workspace):
-    /// `None` until a sync checks it. Its transcript is read only once it held, and never after it
-    /// failed (review S208 r1 F1.1). Local run data, not in the WIT record.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub held: Option<bool>,
 }
 
 impl Delegation {
@@ -143,12 +138,17 @@ pub fn input(s: &Snapshot, child: &str, round: &str) -> String {
 /// Sends a pending start and refreshes the planning session as a review session is refreshed
 /// (OpenAI, no workspace, no owner stream), reads the children and refused calls from its
 /// transcript, and refreshes each child that is live or whose call is open.
+///
+/// The transcript is the kernel's answer for Alice's round only when, at this sync, the root's
+/// current kernel record carries the planning profile she chose (TECHNICAL 4; review S208 r1 F1.1,
+/// r2 F2.2): a live root is checked by its refresh, one that is no longer live by `record_holds`.
 pub fn sync(kernel: &mut impl Kernel, d: &mut Delegation, input: &str) {
-    let held = session::sync_review(kernel, &mut d.session, input);
-    if d.held != Some(false) {
-        d.held = held.or(d.held);
-    }
-    if d.session.id.is_some() && d.held == Some(true) {
+    let holds = if d.session.id.is_some() && !d.session.status.live() {
+        session::record_holds(kernel, &mut d.session)
+    } else {
+        session::sync_review(kernel, &mut d.session, input) == Some(true)
+    };
+    if holds {
         scan(kernel, d);
     }
     for c in d.children.iter_mut().filter(|c| c.live || c.status.live()) {
@@ -268,21 +268,52 @@ fn output_text(body: &Value) -> Option<&str> {
     })
 }
 
-/// The 9.7 output of the `task` call `call`, at index `i`.
+/// The 9.7 output of the `task` call `call`, at index `i`. An output of any kind counts for the
+/// call's child only when its `session` names that child (review S208 r1 F1.2, r2 F2.1): an `ok`
+/// carries the child's result, an `err` how its call ended. A call with no child is a refusal when
+/// its output names no session (an `err` with a code, or a pre-dispatch `{"error": ...}`).
+/// Anything else (another session, no session for a child, an `aborted` text that names none, an
+/// unreadable output) is noted as unreadable evidence and changes no child.
 fn output(d: &mut Delegation, i: u64, call: &str, text: Option<&str>) {
+    let unreadable = |d: &mut Delegation| {
+        note(
+            d,
+            &format!("The output of the task call at transcript index {i} names no child of that call: unreadable, no child changed."),
+        )
+    };
     let parsed = text.and_then(|t| serde_json::from_str::<Value>(t).ok());
     let child = d.children.iter().position(|c| c.call == call);
-    let end = |d: &mut Delegation, k: usize, why: String| {
+    let ok = parsed.as_ref().and_then(|v| v.get("ok"));
+    let err = parsed.as_ref().and_then(|v| v.get("err"));
+    let named = ok.or(err).and_then(|o| text_field(o, "session"));
+    if let Some(k) = child {
+        if named != Some(d.children[k].session.as_str()) {
+            return unreadable(d);
+        }
         let c = &mut d.children[k];
         c.live = false;
+        let why = match (ok, err) {
+            (Some(o), _) => match text_field(o, "message") {
+                Some(m) => {
+                    c.result = Some(cut_at(m, RESULT_LIMIT));
+                    return;
+                }
+                None => "The parent's call ended with an unreadable result.".to_string(),
+            },
+            (None, e) => match e
+                .and_then(|e| text_field(e, "code"))
+                .and_then(|code| bounded(code, session::NAME_LIMIT))
+            {
+                Some(code) => format!("The parent's call ended {code}."),
+                None => "The parent's call ended with an unreadable output.".into(),
+            },
+        };
         c.ended = Some(session::cut(&why));
         c.reason = c.ended.clone();
-    };
-    if text.map(str::trim) == Some("aborted") {
-        if let Some(k) = child {
-            end(d, k, "The parent's call was aborted.".into());
-        }
         return;
+    }
+    if named.is_some() || ok.is_some() {
+        return unreadable(d);
     }
     // A call the loop denied or failed before dispatch: `{"error": "<text>"}` (harness 9.7,
     // "Limits"; seen on the real kernel for an ask denied `no-owner`, S208 preview).
@@ -293,53 +324,30 @@ fn output(d: &mut Delegation, i: u64, call: &str, text: Option<&str>) {
         }
         return refuse(d, i, call, if words.starts_with("denied") { "denied" } else { "error" }, rows);
     }
-    let ok = parsed.as_ref().and_then(|v| v.get("ok"));
-    let err = parsed.as_ref().and_then(|v| v.get("err"));
+    if err.is_none() && text.map(str::trim) == Some("aborted") {
+        return unreadable(d);
+    }
+    let refusals = err
+        .and_then(|e| e.get("refusals"))
+        .and_then(Value::as_array)
+        .map(|rows| {
+            rows.iter()
+                .take(ROWS_LIMIT)
+                .map(|r| {
+                    session::cut(&format!(
+                        "{}: {}",
+                        text_field(r, "field").unwrap_or_default(),
+                        text_field(r, "reason").unwrap_or_default()
+                    ))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     let code = err
         .and_then(|e| text_field(e, "code"))
-        .and_then(|c| bounded(c, session::NAME_LIMIT));
-    match (child, ok, code) {
-        // A success must name the call's child (review S208 r1 F1.2).
-        (Some(k), Some(ok), _) if text_field(ok, "session") != Some(d.children[k].session.as_str()) => {
-            end(d, k, "The parent's call ended with a result for another session: unreadable.".into())
-        }
-        (Some(k), Some(ok), _) => match text_field(ok, "message") {
-            Some(m) => {
-                let c = &mut d.children[k];
-                c.live = false;
-                c.result = Some(cut_at(m, RESULT_LIMIT));
-            }
-            None => end(d, k, "The parent's call ended with an unreadable result.".into()),
-        },
-        (Some(k), None, Some(code)) => end(d, k, format!("The parent's call ended {code}.")),
-        (Some(k), None, None) => {
-            end(d, k, "The parent's call ended with an unreadable output.".into())
-        }
-        (None, Some(_), _) => note(
-            d,
-            &format!("The task call at transcript index {i} returned a result for no known child: unreadable."),
-        ),
-        (None, None, code) => {
-            let refusals = err
-                .and_then(|e| e.get("refusals"))
-                .and_then(Value::as_array)
-                .map(|rows| {
-                    rows.iter()
-                        .take(ROWS_LIMIT)
-                        .map(|r| {
-                            session::cut(&format!(
-                                "{}: {}",
-                                text_field(r, "field").unwrap_or_default(),
-                                text_field(r, "reason").unwrap_or_default()
-                            ))
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            let code = code.unwrap_or_else(|| "unreadable".into());
-            refuse(d, i, call, &code, refusals);
-        }
-    }
+        .and_then(|c| bounded(c, session::NAME_LIMIT))
+        .unwrap_or_else(|| "unreadable".into());
+    refuse(d, i, call, &code, refusals);
 }
 
 /// Why a `task` call was denied `no-owner`, and what Alice does about it.
@@ -466,7 +474,6 @@ mod tests {
             children: Vec::new(),
             refusals: Vec::new(),
             total: 0,
-            held: None,
         }
     }
 
@@ -582,7 +589,7 @@ mod tests {
     }
 
     #[test]
-    fn ac6_a_limit_stop_and_an_abort_end_the_call() {
+    fn ac6_a_limit_stop_ends_the_call_and_an_abort_names_no_child() {
         let mut k = kernel(
             vec![
                 child_entry(2, "c1", "call-1"),
@@ -598,10 +605,11 @@ mod tests {
         );
         let mut d = delegation();
         sync(&mut k, &mut d, "input");
-        assert_eq!(d.live(), 0);
+        assert_eq!(d.live(), 1, "the `aborted` text names no session (review S208 r2)");
         assert_eq!(d.children[0].status, Status::Stopped);
         assert_eq!(d.children[0].reason.as_deref(), Some("The parent's call ended max-turns."));
-        assert_eq!(d.children[1].reason.as_deref(), Some("The parent's call was aborted."));
+        assert_eq!(d.children[1].ended, None);
+        assert!(d.session.reason.as_deref().unwrap().contains("index 7"));
         assert!(d.refusals.is_empty());
     }
 
@@ -694,7 +702,8 @@ mod tests {
     }
 
     /// Review S208 r1 F1.2: a success whose `session` does not name the call's child is not that
-    /// child's result; a success for no known child is noted as unreadable.
+    /// child's result and changes no child (r2 ruling); a success for no known child is noted as
+    /// unreadable.
     #[test]
     fn r1_f1_2_a_success_naming_another_session_is_not_the_childs_result() {
         let other = json!({"ok": {"session": "other", "message": "done"}}).to_string();
@@ -713,9 +722,9 @@ mod tests {
         let mut d = delegation();
         sync(&mut k, &mut d, "input");
         assert!(d.children.iter().all(|c| c.result.is_none()));
-        assert!(d.children.iter().all(|c| !c.live));
-        assert!(d.children[0].reason.as_deref().unwrap().contains("unreadable"));
-        assert!(d.session.reason.as_deref().unwrap().contains("index 7"));
+        assert!(d.children.iter().all(|c| c.live && c.ended.is_none()));
+        let why = d.session.reason.clone().unwrap();
+        assert!(why.contains("index 5") && why.contains("index 6") && why.contains("index 7"), "{why}");
     }
 
     /// Review S208 r2 F2.1: an `err` output counts for a child only when its `session` names
