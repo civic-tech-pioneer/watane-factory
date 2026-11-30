@@ -151,13 +151,13 @@ pub fn sync(kernel: &mut impl Kernel, d: &mut Delegation, input: &str) {
     if holds {
         scan(kernel, d);
     }
-    // After a Stop (review S208 r3 F3.1): the kernel's cancel resolves the open `task` calls
-    // (harness 9.7) but writes a plain `aborted` output that names no child, so the child's own
-    // kernel record is the evidence: a child it no longer lists as running is not live.
-    let stopped = d.session.status == Status::Stopped;
+    // Once the root has ended (AC9; review S208 r3 F3.1, r4 F4.1): its open `task` calls end with
+    // a plain `aborted` output that names no child, so the child's own kernel record is the
+    // evidence. Only a child listed idle under the named child profile stops being live; any other
+    // record (running, another profile, an unknown turn, a failed list) leaves `live` as it is.
+    let ended = matches!(d.session.status, Status::Stopped | Status::Lost | Status::Failed);
     for c in d.children.iter_mut().filter(|c| c.live || c.status.live()) {
-        refresh_child(kernel, c, &d.child_profile);
-        if stopped && !c.status.live() {
+        if refresh_child(kernel, c, &d.child_profile) && ended {
             c.live = false;
         }
     }
@@ -394,14 +394,17 @@ fn cut_at(s: &str, limit: usize) -> String {
     format!("{}…", &s[..end])
 }
 
-fn fail(c: &mut Child, status: Status, why: String) {
+/// Ends a child's refresh on a record that is not the expected one: never idle under its profile.
+fn fail(c: &mut Child, status: Status, why: String) -> bool {
     c.status = status;
     c.reason = Some(c.ended.clone().unwrap_or_else(|| session::cut(&why)));
+    false
 }
 
 /// A child as the kernel's owner-scoped list shows it: on OpenAI, without a workspace, under the
-/// named child profile; its turn's status and, once idle, the turn's counters.
-fn refresh_child(kernel: &impl Kernel, c: &mut Child, child_profile: &str) {
+/// named child profile; its turn's status and, once idle, the turn's counters. True only when the
+/// kernel lists the child idle under that profile (AC9).
+fn refresh_child(kernel: &impl Kernel, c: &mut Child, child_profile: &str) -> bool {
     let id = c.session.clone();
     let info = match kernel.find(&id) {
         Ok(Some(info)) => info,
@@ -413,12 +416,12 @@ fn refresh_child(kernel: &impl Kernel, c: &mut Child, child_profile: &str) {
                 "The kernel's list failed: {}.",
                 session::words(&e)
             )));
-            return;
+            return false;
         }
     };
     if info.backend.is_empty() || info.backend.len() > session::NAME_LIMIT {
         c.reason = Some("The kernel's backend of this child is unreadable.".into());
-        return;
+        return false;
     }
     if info.backend != session::REVIEW_BACKEND {
         return fail(
@@ -436,7 +439,7 @@ fn refresh_child(kernel: &impl Kernel, c: &mut Child, child_profile: &str) {
     }
     if info.profile.is_empty() || info.profile.len() > session::NAME_LIMIT {
         c.reason = Some("The kernel's profile of this child is unreadable.".into());
-        return;
+        return false;
     }
     c.profile = Some(info.profile.clone());
     if info.profile != child_profile {
@@ -451,17 +454,18 @@ fn refresh_child(kernel: &impl Kernel, c: &mut Child, child_profile: &str) {
     }
     let Some((status, _, reason)) = session::turn(&info.turn) else {
         c.reason = Some("The kernel's turn state of this child is unreadable.".into());
-        return;
+        return false;
     };
     c.status = status;
     c.reason = c.ended.clone().or(reason);
-    if let Ok(v) = serde_json::from_str::<Value>(&info.turn) {
-        if text_field(&v, "state") == Some("idle") {
-            c.seconds = v.get("seconds").and_then(Value::as_u64);
-            c.tools = v.get("tools").and_then(Value::as_u64);
-            c.tokens = v.get("tokens").and_then(Value::as_u64);
-        }
+    let Ok(v) = serde_json::from_str::<Value>(&info.turn) else { return false };
+    if text_field(&v, "state") != Some("idle") {
+        return false;
     }
+    c.seconds = v.get("seconds").and_then(Value::as_u64);
+    c.tools = v.get("tools").and_then(Value::as_u64);
+    c.tokens = v.get("tokens").and_then(Value::as_u64);
+    true
 }
 
 #[cfg(test)]
