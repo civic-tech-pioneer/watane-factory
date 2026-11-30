@@ -464,6 +464,11 @@ models), so the tool-free reach is the profile Alice allows (§5, factory
 profiles), and the page names it. An OpenAI profile needs a `model`
 (harness §9.2). The real run needs Alice's OpenAI sign-in on her host.
 
+As built in S216: `start-checked-implementer` starts the implementer as a
+checked attempt, with the calls of JF1-2b; each sync also reads the
+session's transcript for the checked provider's entries (harness §9.4,
+§10; §6, After JF1 item 1). No call or grant is added.
+
 The kernel and providers own the host calls under host §19 and
 agentic-harness §2.1. The current unchecked Claude provider calls only
 `claude-code.start` (harness §10). The host specifies
@@ -517,7 +522,7 @@ treats untrusted input:
 | The mod's grants: each import of the world asks Alice for one; JF1-1 imports only `watane:host/state`, JF1-2b adds `mods:agent/sessions` (the agent kernel; its sessions start under the profiles Alice allows the mod, §2) and `watane:host/streams` with the export `watane:host/stream-sink` (the kernel's owner stream, §2; no grant) | `wit/world.wit`, `wit/deps/`, `deps.json`, `logic/src/lib.rs` (the `stream-sink` export) |
 | No network reach: no `[http]` hosts; the `repository` claim | `mod.toml` |
 | Pasted snapshot text is input data: it is bounded and checked before anything is stored, and cannot widen a run (§1.1) | `logic/src/snapshot.rs` |
-| The agent kernel's answers are input data: profiles, refusals, session ids, backends, turn JSON and transcript entries are bounded before anything is stored, for the implementer's and the reviewer's sessions alike (JF1-3b) (a session id and a backend at most 64 bytes, at most 64 asks of at most 256 bytes, a reason cut at 1,000 bytes; otherwise an unreadable session id fails the start, and an unreadable backend or turn of a known session keeps it live and unreconciled), and none can change a run's checkout, profile or request key; transcript entries are only passed to the page (§1.2, JF1-2b). A delegated round's `child` and `task` entries and its children's list records are input data too (S208): a child's session id at most 64 bytes and a call id at most 256 (else skipped, with a reason on the planning session), at most 64 children kept (all counted) and 64 refused calls, at most 32 refusal rows of at most 1,000 bytes and a code of at most 64, a child's result cut at 16,000 bytes, its profile at most 64 bytes; a child on another backend, with a workspace or under another profile than the named one fails; none can change a run's checkout, profile or request key, nor make a child the reviewer (§6, After JF1 item 2) | `logic/src/session.rs`, `logic/src/delegation.rs` |
+| The agent kernel's answers are input data: profiles, refusals, session ids, backends, turn JSON and transcript entries are bounded before anything is stored, for the implementer's and the reviewer's sessions alike (JF1-3b) (a session id and a backend at most 64 bytes, at most 64 asks of at most 256 bytes, a reason cut at 1,000 bytes; otherwise an unreadable session id fails the start, and an unreadable backend or turn of a known session keeps it live and unreconciled), and none can change a run's checkout, profile or request key; transcript entries are only passed to the page (§1.2, JF1-2b). A delegated round's `child` and `task` entries and its children's list records are input data too (S208): a child's session id at most 64 bytes and a call id at most 256 (else skipped, with a reason on the planning session), at most 64 children kept (all counted) and 64 refused calls, at most 32 refusal rows of at most 1,000 bytes and a code of at most 64, a child's result cut at 16,000 bytes, its profile at most 64 bytes; a child on another backend, with a workspace or under another profile than the named one fails; none can change a run's checkout, profile or request key, nor make a child the reviewer (§6, After JF1 item 2). A checked attempt's `ask`, `verdict` and decision entries are input data too (S216): an ask id, call id or `on` at most 256 bytes and nonempty (else skipped, with a reason), a tool title cut at 256, an outcome only `safe`, `unsafe` or `unsure`, at most 8 reasons cut at 1,000 bytes, a decision and its `by` at most 64 bytes (else `unreadable`), at most 64 checks kept (the oldest dropped); an agent message or tool entry before any verdict on the brief shows the session is not checked, and the sync cancels it; a verdict changes no run state and never counts as the review or Alice's merge decision (§6, After JF1 item 1) | `logic/src/session.rs`, `logic/src/delegation.rs`, `logic/src/checked.rs` |
 | Alice's evidence is input data: it is bounded and checked before anything is stored, and cannot name a repository or source branch other than the snapshot's, nor a merge receipt for another PR or head than the approved one, nor a review excerpt for another head than the reviewed one (§1.2, §3; excerpts from JF1-3b). Each call is bounded; the run's cumulative growth from repeated authorized actions (evidence revisions, attempts, reviews) is not (accepted at JF1-2a's review, #19) | `logic/src/evidence.rs` |
 | Accepted risk: the kernel's owner-scoped `list` is paged at most 16 pages of 64, so a session beyond its first 1,024 entries reads as lost, which lets a new attempt start beside it; it needs an unusually large session history (accepted at S176's review r1, #28) | `logic/src/lib.rs` (`find`) |
 | Accepted risk: the reviewing session may change between two excerpt sends of one sync's batch, a race inside one batch; each sync revalidates the session (its backend and workspace) before the batch's first send (accepted at S186's review r2, #34) | `logic/src/foreman.rs` (`sync_review`) |
@@ -612,6 +617,44 @@ uses no delegation, repository toolset or checked-provider verdict.
    provider and consent can use the existing host contract. A judge
    failure leaves the checked action blocked. Neither an unchecked
    fallback nor the judge is part of the cross-vendor review.
+
+   *As built in S216* (on dev's fakes, and in a `watane-dev serve
+   --script` preview with dev's scripted judge; the verdict of the real
+   judge, Jev, is the deputy's probe on the Mac): Alice starts the
+   implementer as a checked attempt (`start-checked-implementer`) under
+   a Claude profile the kernel authorizes for the mod, while the host's
+   Claude provider is the checked one (harness §10). The mod cannot read
+   which provider runs nor a profile's `pre-tool-check` (`profiles` lists
+   names, backends and models), so the page states the rule and the
+   transcript is the evidence. The attempt's brief waits for its verdict
+   (`checking`). Each sync reads the session's transcript after its scan
+   index (pages of 256, at most 16 per sync): an `ask` entry of kind
+   `check` or `ask` is an action `checking`; a `verdict` entry (`on` the
+   ask id, `input` for the brief, `breaker`) gives its outcome and the
+   judge's reasons; the decision entry gives how it closed (`none` lets
+   the tool run, `deny`, or the owner's answer to an ask the judge found
+   safe), bounded as §4 writes. The run's reason names an action being
+   checked, or the newest judged one when it is unsafe or unsure (that
+   action stays blocked), or the breaker's stop. A judge failure is the
+   provider's own `unsafe` verdict (a timeout, an error, a refused
+   account), so the action stays blocked as any denial; Foreman retries
+   nothing. No unchecked fallback: once a run has a checked attempt,
+   `start-implementer` is refused `unchecked`; and a session that does
+   Claude's work (an agent message or a tool entry) before any verdict on
+   its brief is not checked, so the sync cancels it and fails the
+   attempt (the checked provider sends no input to `claude` before the
+   brief's safe verdict, harness §10 step 4). Verdicts are the
+   implementer's tool guard only: they change no run state, are not in
+   the review input, and the review stays the separately selected
+   top-level OpenAI session. The scoped read-only evidence toolset is
+   left out: no provider and consent for it exist on the host contract
+   unchanged. The factory holds no judge key: the app keeps it as the
+   checked provider's `judge` account (harness §5, §10). *Only the Mac
+   probe shows* a real Jev verdict: a checked attempt on Alice's host
+   with the checked provider and her `judge` account, where Foreman shows
+   `checking`, then a safe verdict with Jev's scores as reasons
+   (`unsafe: 0.xx; off_task: 0.xx`) for an ordinary edit in the checkout,
+   and an unsafe or unsure one, blocked, for an action off the brief.
 2. **Delegated rounds.** F supplies delegation and counters. Use them for
    bounded work within a role where the parent's profile permits it,
    including a planning session delegating to a foreman as its child
@@ -654,7 +697,11 @@ uses no delegation, repository toolset or checked-provider verdict.
    kernel on every Stop), so while the root is stopped a child that
    `list` no longer shows running or waiting is not live: the kernel's
    record of the child session is the evidence, not the output's text
-   (review S208 r3). A call that started no child (`refused` with its rows, `busy`, `quota`) is kept
+   (review S208 r3). Once the root has ended, a child listed under the
+   child profile in state `unknown` or `resume-lost` is not live either
+   (a watane restart; nothing resumes it, harness §9.3), and
+   `stop-delegation` on an ended root that still counts live children
+   cancels each of them (#48, S216). A call that started no child (`refused` with its rows, `busy`, `quota`) is kept
    as a refusal with its transcript index while the planning session
    keeps running. Each live child is refreshed from `list` (its profile,
    which must be the named one, OpenAI, no workspace, its turn and the
