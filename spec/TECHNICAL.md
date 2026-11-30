@@ -649,7 +649,12 @@ uses no delegation, repository toolset or checked-provider verdict.
    session, none, an `aborted` text) is noted as unreadable and changes
    no child, and the transcript is read only at a sync whose check of
    the root's current `list` record shows the planning profile (review
-   S208 r2). A call that started no child (`refused` with its rows, `busy`, `quota`) is kept
+   S208 r2). After a Stop the kernel cancels the live children but
+   writes a plain `aborted` output that names none (seen on the real
+   kernel on every Stop), so while the root is stopped a child that
+   `list` no longer shows running or waiting is not live: the kernel's
+   record of the child session is the evidence, not the output's text
+   (review S208 r3). A call that started no child (`refused` with its rows, `busy`, `quota`) is kept
    as a refusal with its transcript index while the planning session
    keeps running. Each live child is refreshed from `list` (its profile,
    which must be the named one, OpenAI, no workspace, its turn and the
