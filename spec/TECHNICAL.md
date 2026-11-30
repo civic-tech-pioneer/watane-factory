@@ -644,8 +644,12 @@ uses no delegation, repository toolset or checked-provider verdict.
    `child` entries and `task` tool entries (harness §9.4): a child
    (session, call, index) is live until its call's output arrives, then
    carries the result (`ok.message`) or how the call ended (a limit,
-   `backend`, `interrupted`, `no-result`, `aborted`); a call that
-   started no child (`refused` with its rows, `busy`, `quota`) is kept
+   `backend`, `interrupted`, `no-result`). An output counts for a child
+   only when its `session` names that child; any other (another
+   session, none, an `aborted` text) is noted as unreadable and changes
+   no child, and the transcript is read only at a sync whose check of
+   the root's current `list` record shows the planning profile (review
+   S208 r2). A call that started no child (`refused` with its rows, `busy`, `quota`) is kept
    as a refusal with its transcript index while the planning session
    keeps running. Each live child is refreshed from `list` (its profile,
    which must be the named one, OpenAI, no workspace, its turn and the
