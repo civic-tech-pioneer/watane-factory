@@ -140,3 +140,22 @@ Outcomes: the gate (and so CI) runs the UI's Node tests; a deliberately broken l
 Touches: `factory/config.toml` (the gate line), the gate script or CI workflow it calls, `tests/` or `ui/` test wiring. Constraints: no product change; keep the gate's wall time within its budget. Protects: *guard*.
 
   Merged 2026-11-29 ~20:45 UTC by Deputy Paper (PR #42, rebase 173c8eca; builder claude, reviewer codex GPT-6 Sol; r1 0/0 approve; ~40 min in flight). Digest: the gate (check.sh and CI's gate job) now runs the UI's Node tests, so a broken review label fails it (#40 closed). User-sim ACCEPTED; adversary not run (no boundary).
+
+### S208: After JF1 item 2, Alice's planning session delegates a bounded round to a foreman child (main line, experiment)
+
+Sketched 2026-11-30 by Deputy Paper. **Experiment: building ahead of a human gate.** The human, through the sync session (2026-11-30): "Let's try and see how well it works". The JF1-3 Mac run with Alice's OpenAI sign-in has not happened yet (Waiting on the human); this slice is built on dev's fakes, as S186 (JF1-3b) was, so that nothing is rebuilt when that run lands. Report at merge: what the fakes covered, what only the Mac run can show, and whether anything had to change after it. Builder claude by rule 3 (last two handed out: agentic-harness S207 codex, watane S206 codex) and rule 4 (the Codex environment has no watane-dev for this repository); reviewer codex. Gate scan: the judge is Jev (Human answers); no other human gate for this slice; the Mac run stays under Waiting on the human.
+
+Why now: JF1 runs end to end on the fakes (S186). TECHNICAL 6 "After JF1" item 2 is the next step that needs no human answer: agentic-harness F's delegation and counters exist since its S134 (kernel 9.7).
+
+Story: Alice's planning session runs as an authorized OpenAI root session. For one bounded piece of work inside its role it delegates to a foreman child under a named OpenAI child profile on the same model that passes the profile comparison (TECHNICAL 5, planning and foreman split row; agentic-harness 9.7). Foreman shows the child, its limits and its counters; the child's work comes back to the parent; the independent review stays a separately selected top-level role on the other vendor.
+
+Outcomes (user-sim on `watane-dev serve` with dev's fakes; the real-host run is the Mac's):
+1. From a planning session, Alice sees a child started under the named child profile, with its live and total counters and the parent's limits.
+2. A child whose profile fails the comparison, or one past a limit, is refused with step, reason and last evidence; the parent keeps running.
+3. The child's result returns to the parent; the run's evidence names which session did which part.
+4. The review stays a top-level session on the other vendor; a child can never be selected as the reviewer.
+5. The cloud's last task names, in the PR, the Mac run that remains and what it must show; nothing in the slice assumes a fake-only behaviour.
+
+Touches: `logic/`, `ui/`, `tests/`, `spec/TECHNICAL.md` (6, "After JF1" item 2, only to record what was built). Interfaces: a client of agentic-harness `mods:agent@0.1.0/sessions` and 9.7 exactly as its TECHNICAL writes them, and of watane `agent-access` as host 19 writes it; a needed change goes back as `BLOCKED`, never a local workaround. Constraints: no new grant beyond TECHNICAL 4, else `BLOCKED`; no separate `access/<identity>` entry for the child; no unattended dispatch (it needs its own scope and consent); one checkout prepared by Alice (no worktree workspace). Protects: *core*. Boundary: TECHNICAL 4 (the mod's authority) and agentic-harness 14 ("A child cannot widen its owner's authority"): the adversary runs.
+
+  Merged 2026-11-30 ~16:35 UTC by Deputy Paper (PR #46, rebase; builder claude, reviewer codex GPT-6 Sol, user-sim Claude cloud; r1 2/1, r2 2/0, r3 1/0, r4 1/0 cut, r5 0/0 approve + user-sim ACCEPTED; ~10 h in flight). Digest: Alice's planning session delegates a bounded round to a foreman child and sees it live, with limits; after the root ends, a child stops counting live only when the kernel lists it idle under its expected profile. Cut at r4: the unknown-state child and clearing it are #48. Experiment: the build ran the real kernel in a scripted preview and found the `task` allow-rule gap the fakes missed; Mac-only: a real model choosing task, real usage.
