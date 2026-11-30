@@ -623,8 +623,9 @@ uses no delegation, repository toolset or checked-provider verdict.
    scope and consent. Parallel work also depends on a worktree workspace
    design (harness FUNCTIONAL §5). JF1 uses one checkout prepared by Alice.
 
-   *As built in S208* (on dev's fakes; the real run is Alice's, on the
-   Mac): a run holds delegations. Alice picks an OpenAI profile the
+   *As built in S208* (on dev's fakes, and on the agentic-harness kernel
+   in a `watane-dev serve --script` preview with scripted Responses; the
+   run with Alice's OpenAI sign-in is the Mac's): a run holds delegations. Alice picks an OpenAI profile the
    kernel authorizes for the mod (`planning-profiles`, `check`), names
    the child profile and writes the bounded round; Foreman stores the
    frozen input (the brief, the child profile and the round, no
@@ -632,7 +633,11 @@ uses no delegation, repository toolset or checked-provider verdict.
    the next sync, in Dispatched or Building, with every decision settled.
    The root is refreshed as a reviewer is (`list`: OpenAI, no workspace)
    and holds no owner stream, so the kernel denies any ask of it
-   (`no-owner`): its profile's rules must allow `task`. The mod never
+   (`no-owner`): its profile's rules must allow `task` (`"allow":
+   ["task"]`). Without that rule the kernel asks the owner for each
+   `task` call and denies it `no-owner` with the output `{"error":
+   "denied: no-owner"}` (seen on the real kernel), which Foreman shows
+   as a refused call that names the rule. The mod never
    calls `task` and writes no `access/<identity>` entry for the child;
    the model calls `task`, the kernel admits or refuses (harness §9.7).
    Each sync reads the root's transcript after its scan index for
@@ -653,11 +658,16 @@ uses no delegation, repository toolset or checked-provider verdict.
    a delegation's child profile (`child`), and a review session that is
    a delegated child fails, so the review stays a separately selected
    top-level session. No grant is added: `start`, `list`, `read` and
-   `cancel` are in the existing `mods:agent/sessions` import. *Only the
-   Mac run shows* the real kernel admitting a child under Alice's
-   OpenAI sign-in: the actual `task` tool-entry and output shapes, the
-   root profile's rules for `task` without an owner stream, the child's
-   listed profile, and the turn counters of a real OpenAI turn.
+   `cancel` are in the existing `mods:agent/sessions` import. The
+   scripted preview showed, on the real kernel, a child admitted under a
+   child profile with no `access/<identity>` entry, its result returned
+   to the parent, and a child on another model refused at the
+   comparison while the parent completed its turn. *Only the Mac run
+   shows* these with Alice's OpenAI sign-in on her host: a real model
+   choosing to call `task`, the real Responses output and usage (the
+   turn counters), the profile manager's consent prompts in the app in
+   place of the preview's fake answers, and the live cap and turn limits
+   reached by real work.
 3. **Self-change · JF2.** Build on JF1 and the ordinary publication and
    installation paths, with the factory mod's own repository as the
    source under change. Requires the approved updates and V7 decisions
