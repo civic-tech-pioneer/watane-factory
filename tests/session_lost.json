@@ -167,7 +167,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -208,7 +210,9 @@
         "reason": "The kernel no longer knows session s1 (last transcript index 0).",
         "status": "lost"
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "checkout": "/Users/alice/src/watane-factory-S173",

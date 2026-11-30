@@ -353,7 +353,8 @@ pub fn cut(s: &str) -> String {
     format!("{}…", &s[..end])
 }
 
-fn set(s: &mut Session, status: Status, reason: Option<String>) {
+/// Sets the status and its reason (cut); the open asks stay only while waiting.
+pub fn set(s: &mut Session, status: Status, reason: Option<String>) {
     s.status = status;
     s.reason = reason.map(|r| cut(&r));
     if status != Status::Waiting {

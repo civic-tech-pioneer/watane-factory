@@ -177,7 +177,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,

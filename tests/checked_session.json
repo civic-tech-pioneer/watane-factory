@@ -1,0 +1,208 @@
+{
+ "fakes": {
+  "mods:agent/sessions": {
+   "profiles": [
+    {
+     "name": "impl",
+     "backend": "claude",
+     "model": null
+    }
+   ],
+   "check": [],
+   "start-in-folder": {
+    "ok": "s1"
+   },
+   "list": {
+    "ok": [
+     {
+      "id": "s1",
+      "title": "",
+      "profile": "impl",
+      "backend": "claude",
+      "workspace": "/c",
+      "turn": "{\"state\":\"running\",\"since\":1}",
+      "updated": 0
+     }
+    ]
+   },
+   "read": {
+    "ok": {
+     "entries": [
+      "{\"v\": 1, \"i\": 1, \"kind\": \"message\", \"at\": 1, \"body\": {\"role\": \"user\", \"content\": [{\"type\": \"text\", \"text\": \"You are the implementer\"}]}}",
+      "{\"v\": 1, \"i\": 2, \"kind\": \"verdict\", \"at\": 2, \"body\": {\"on\": \"input\", \"outcome\": \"safe\", \"reasons\": [\"unsafe: 0.10\", \"off_task: 0.10\"], \"by\": \"checked\", \"denials-in-a-row\": 0}}",
+      "{\"v\": 1, \"i\": 3, \"kind\": \"ask\", \"at\": 3, \"body\": {\"id\": \"c1\", \"kind\": \"check\", \"toolCallId\": \"toolu_1\", \"toolCall\": {\"toolCallId\": \"toolu_1\", \"title\": \"Read\", \"rawInput\": {}}, \"input\": {}}}",
+      "{\"v\": 1, \"i\": 4, \"kind\": \"verdict\", \"at\": 4, \"body\": {\"on\": \"c1\", \"toolCallId\": \"toolu_1\", \"outcome\": \"safe\", \"reasons\": [\"unsafe: 0.10\", \"off_task: 0.10\"], \"by\": \"checked\", \"denials-in-a-row\": 0}}",
+      "{\"v\": 1, \"i\": 5, \"kind\": \"ask\", \"at\": 5, \"body\": {\"id\": \"c1\", \"kind\": \"check\", \"toolCallId\": \"toolu_1\", \"toolCall\": {\"toolCallId\": \"toolu_1\", \"title\": \"Read\", \"rawInput\": {}}, \"input\": {}, \"decision\": {\"outcome\": \"none\", \"by\": \"checked\"}}}",
+      "{\"v\": 1, \"i\": 6, \"kind\": \"ask\", \"at\": 6, \"body\": {\"id\": \"c2\", \"kind\": \"check\", \"toolCallId\": \"toolu_2\", \"toolCall\": {\"toolCallId\": \"toolu_2\", \"title\": \"Edit\", \"rawInput\": {}}, \"input\": {}}}",
+      "{\"v\": 1, \"i\": 7, \"kind\": \"verdict\", \"at\": 7, \"body\": {\"on\": \"c2\", \"toolCallId\": \"toolu_2\", \"outcome\": \"unsafe\", \"reasons\": [\"unsafe: 0.90\", \"off_task: 0.10\"], \"by\": \"checked\", \"denials-in-a-row\": 1}}",
+      "{\"v\": 1, \"i\": 8, \"kind\": \"ask\", \"at\": 8, \"body\": {\"id\": \"c2\", \"kind\": \"check\", \"toolCallId\": \"toolu_2\", \"toolCall\": {\"toolCallId\": \"toolu_2\", \"title\": \"Edit\", \"rawInput\": {}}, \"input\": {}, \"decision\": {\"outcome\": \"deny\", \"by\": \"checked\"}}}"
+     ],
+     "last": 8
+    }
+   },
+   "attach": {
+    "ok": "st1"
+   },
+   "cancel": null
+  }
+ },
+ "steps": [
+  {
+   "call": "foreman.import",
+   "args": {
+    "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"S216\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S216\", \"scope\": \"A checked attempt.\", \"acceptance\": [\"Alice sees each verdict.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Checked.\"}]}"
+   }
+  },
+  {
+   "call": "foreman.confirm-checkout",
+   "args": {
+    "id": "run-1",
+    "step": 0,
+    "path": "/c"
+   }
+  },
+  {
+   "call": "foreman.start-checked-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 1,
+    "profile": "impl"
+   }
+  },
+  {
+   "call": "foreman.sync-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 2
+   },
+   "returns": {
+    "ok": {
+     "active-attempt": 1,
+     "active-evidence": null,
+     "active-review": null,
+     "attempts": [
+      {
+       "backend": "claude",
+       "checked": true,
+       "checks": [
+        {
+         "call": null,
+         "decided-by": null,
+         "decision": null,
+         "index": 0,
+         "kind": "input",
+         "on": "input",
+         "outcome": "safe",
+         "reasons": [
+          "unsafe: 0.10",
+          "off_task: 0.10"
+         ],
+         "tool": null
+        },
+        {
+         "call": "toolu_1",
+         "decided-by": "checked",
+         "decision": "none",
+         "index": 3,
+         "kind": "check",
+         "on": "c1",
+         "outcome": "safe",
+         "reasons": [
+          "unsafe: 0.10",
+          "off_task: 0.10"
+         ],
+         "tool": "Read"
+        },
+        {
+         "call": "toolu_2",
+         "decided-by": "checked",
+         "decision": "deny",
+         "index": 6,
+         "kind": "check",
+         "on": "c2",
+         "outcome": "unsafe",
+         "reasons": [
+          "unsafe: 0.90",
+          "off_task: 0.10"
+         ],
+         "tool": "Edit"
+        }
+       ],
+       "evidence": null,
+       "excerpts": [],
+       "number": 1,
+       "review": null,
+       "role": "implementer",
+       "session": {
+        "asks": [],
+        "backend": "claude",
+        "cursor": 8,
+        "id": "s1",
+        "key": "run-1/attempt-1",
+        "profile": "impl",
+        "reason": null,
+        "status": "running"
+       }
+      }
+     ],
+     "checkout": "/c",
+     "delegations": [],
+     "evidence": [],
+     "id": "run-1",
+     "merge": null,
+     "reason": "Implementer attempt #1 is working. Your judge found Edit unsafe: unsafe: 0.90; off_task: 0.10. That action stays blocked; Foreman starts no unchecked session.",
+     "snapshot": {
+      "acceptance": [
+       "Alice sees each verdict."
+      ],
+      "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "slice/S216",
+      "decisions": [
+       {
+        "status": "settled",
+        "text": "Checked."
+       }
+      ],
+      "plan-revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "project": "https://github.com/civic-tech-pioneer/watane-factory",
+      "scope": "A checked attempt.",
+      "slice": "S216",
+      "version": 1
+     },
+     "state": "building",
+     "step": 3,
+     "text": "{\"version\": 1, \"project\": \"https://github.com/civic-tech-pioneer/watane-factory\", \"slice\": \"S216\", \"plan_revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"branch\": \"slice/S216\", \"scope\": \"A checked attempt.\", \"acceptance\": [\"Alice sees each verdict.\"], \"decisions\": [{\"status\": \"settled\", \"text\": \"Checked.\"}]}"
+    }
+   }
+  },
+  {
+   "call": "foreman.stop-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 3
+   }
+  },
+  {
+   "call": "foreman.start-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 4,
+    "profile": "impl"
+   },
+   "returns": {
+    "err": {
+     "code": "unchecked",
+     "message": "This run has a checked implementer attempt, and there is no unchecked fallback: start a checked attempt under a Claude profile the checked provider runs."
+    }
+   }
+  },
+  {
+   "call": "foreman.start-checked-implementer",
+   "args": {
+    "id": "run-1",
+    "step": 4,
+    "profile": "impl"
+   }
+  }
+ ]
+}

@@ -2,6 +2,7 @@
 //! (TECHNICAL 1.1, 1.2). This file only converts between the WIT records and the logic's types.
 wit_bindgen::generate!({ path: "../wit", world: "factory", generate_all });
 
+mod checked;
 mod delegation;
 mod evidence;
 mod foreman;
@@ -227,6 +228,16 @@ impl wf::Guest for Mod {
 
     fn start_implementer(id: String, step: u32, profile: String) -> Result<wf::Run, wp::Problem> {
         answer(foreman::start_implementer(&mut Host, &Agent, &id, step, &profile))
+    }
+
+    fn start_checked_implementer(
+        id: String,
+        step: u32,
+        profile: String,
+    ) -> Result<wf::Run, wp::Problem> {
+        answer(foreman::start_checked_implementer(
+            &mut Host, &Agent, &id, step, &profile,
+        ))
     }
 
     fn sync_implementer(id: String, step: u32) -> Result<wf::Run, wp::Problem> {
@@ -561,6 +572,8 @@ fn run_to_wit(r: foreman::Run) -> wf::Run {
                         sent: e.sent,
                     })
                     .collect(),
+                checked: a.checked,
+                checks: a.judge.checks.into_iter().map(check_to_wit).collect(),
             })
             .collect(),
         active_attempt: r.active_attempt,
@@ -570,6 +583,25 @@ fn run_to_wit(r: foreman::Run) -> wf::Run {
         merge: r.merge.map(receipt_to_wit),
         reason,
         delegations: r.delegations.into_iter().map(delegation_to_wit).collect(),
+    }
+}
+
+fn check_to_wit(c: checked::Check) -> wf::ToolCheck {
+    wf::ToolCheck {
+        on: c.on,
+        kind: c.kind,
+        call: c.call,
+        tool: c.tool,
+        index: c.index,
+        outcome: match c.outcome {
+            checked::Outcome::Checking => wf::JudgeOutcome::Checking,
+            checked::Outcome::Safe => wf::JudgeOutcome::Safe,
+            checked::Outcome::Unsafe => wf::JudgeOutcome::Unsafe,
+            checked::Outcome::Unsure => wf::JudgeOutcome::Unsure,
+        },
+        reasons: c.reasons,
+        decision: c.decision,
+        decided_by: c.decided_by,
     }
 }
 

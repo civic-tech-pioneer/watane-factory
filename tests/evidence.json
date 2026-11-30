@@ -162,7 +162,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -252,7 +254,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -569,7 +573,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -652,7 +658,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -764,7 +772,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -904,7 +914,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -1044,7 +1056,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -1302,7 +1316,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 1,
@@ -1443,7 +1459,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": null,
@@ -1592,7 +1610,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       },
       {
        "number": 2,
@@ -1610,7 +1630,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 2,
@@ -1751,7 +1773,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       },
       {
        "number": 2,
@@ -1769,7 +1793,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 2,
@@ -1937,7 +1963,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       },
       {
        "number": 2,
@@ -1955,7 +1983,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 2,
@@ -2138,7 +2168,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       },
       {
        "number": 2,
@@ -2156,7 +2188,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 2,
@@ -2340,7 +2374,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       },
       {
        "number": 2,
@@ -2358,7 +2394,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 2,
@@ -2578,7 +2616,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       },
       {
        "number": 2,
@@ -2596,7 +2636,9 @@
         "asks": [],
         "reason": null
        },
-       "excerpts": []
+       "excerpts": [],
+       "checked": false,
+       "checks": []
       }
      ],
      "active-attempt": 2,
