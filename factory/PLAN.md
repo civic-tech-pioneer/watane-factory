@@ -6,6 +6,23 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
+### S216: After JF1 item 1, the implementer runs on checked Claude tools with Alice's judge (main line)
+
+Sketched 2026-11-30 by Deputy Scissors. Builder claude by rule 4 (the Codex environment has no watane-dev for this repository); reviewer codex (GPT-6 Sol). spec-check not run: the slice records what it built in TECHNICAL 6 item 1, as S208 did for item 2; the reviewer checks the spec diff. Gate scan: item 1 waited on E (landed, agentic-harness S127) and the judge account (the judge is Jev, Human answers); the measured check budget is E's (harness 17). Item 3 (JF2) still waits on the human (below). Also fixes #48, which touches the same files (`logic/src/delegation.rs`).
+
+Why now: item 2 merged (S208); item 1 waited only on the judge, which is answered.
+
+Story: Alice picks a checked Claude profile (the checked provider of harness stage E, her judge) for the implementer. Each tool call of that session is checked before it runs; Foreman shows the check, the verdict and its reason. A denied, unsure or failed check blocks that action and says why; the run's evidence keeps the verdicts apart from the review, which stays the other vendor's top-level session.
+
+Outcomes (user-sim on `watane-dev serve` with dev's scripted judge; a check against Jev is the deputy's Mac probe):
+1. Alice selects a checked Claude profile for the implementer and sees, per tool call, `checking`, then the verdict and its reason.
+2. A denied or unsure call is blocked with its reason; a judge failure (timeout, error, breaker) leaves the action blocked, with no unchecked fallback.
+3. The run's evidence keeps judge verdicts separate from the review: a verdict never counts as the review or the merge decision, and the review stays a top-level session on the other vendor.
+4. #48: a child whose kernel state is unknown after a lost root no longer stays counted live forever, and stop-delegation can clear it (`Fixes #48`).
+5. The PR names the Mac probe that remains (a real Jev verdict) and what it must show.
+
+Touches: `logic/`, `ui/`, `tests/`, `spec/TECHNICAL.md` (6, "After JF1" item 1, only to record what was built). Interfaces: a client of agentic-harness's checked provider and `mods:agent@0.1.0/sessions` exactly as its TECHNICAL writes them, and of watane `agent-access` as host 19 writes it; a needed change goes back as `BLOCKED`. Constraints: no new grant beyond TECHNICAL 4, else `BLOCKED`; the scoped read-only evidence toolset is left out unless its provider and consent use the existing host contract unchanged; the factory never holds the judge's key. Protects: *core*. Boundary: TECHNICAL 4 (the mod's authority): the adversary runs.
+
 ## Done
 
 ## Deputy decisions
