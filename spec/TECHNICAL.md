@@ -517,7 +517,7 @@ treats untrusted input:
 | The mod's grants: each import of the world asks Alice for one; JF1-1 imports only `watane:host/state`, JF1-2b adds `mods:agent/sessions` (the agent kernel; its sessions start under the profiles Alice allows the mod, §2) and `watane:host/streams` with the export `watane:host/stream-sink` (the kernel's owner stream, §2; no grant) | `wit/world.wit`, `wit/deps/`, `deps.json`, `logic/src/lib.rs` (the `stream-sink` export) |
 | No network reach: no `[http]` hosts; the `repository` claim | `mod.toml` |
 | Pasted snapshot text is input data: it is bounded and checked before anything is stored, and cannot widen a run (§1.1) | `logic/src/snapshot.rs` |
-| The agent kernel's answers are input data: profiles, refusals, session ids, backends, turn JSON and transcript entries are bounded before anything is stored, for the implementer's and the reviewer's sessions alike (JF1-3b) (a session id and a backend at most 64 bytes, at most 64 asks of at most 256 bytes, a reason cut at 1,000 bytes; otherwise an unreadable session id fails the start, and an unreadable backend or turn of a known session keeps it live and unreconciled), and none can change a run's checkout, profile or request key; transcript entries are only passed to the page (§1.2, JF1-2b) | `logic/src/session.rs` |
+| The agent kernel's answers are input data: profiles, refusals, session ids, backends, turn JSON and transcript entries are bounded before anything is stored, for the implementer's and the reviewer's sessions alike (JF1-3b) (a session id and a backend at most 64 bytes, at most 64 asks of at most 256 bytes, a reason cut at 1,000 bytes; otherwise an unreadable session id fails the start, and an unreadable backend or turn of a known session keeps it live and unreconciled), and none can change a run's checkout, profile or request key; transcript entries are only passed to the page (§1.2, JF1-2b). A delegated round's `child` and `task` entries and its children's list records are input data too (S208): a child's session id at most 64 bytes and a call id at most 256 (else skipped, with a reason on the planning session), at most 64 children kept (all counted) and 64 refused calls, at most 32 refusal rows of at most 1,000 bytes and a code of at most 64, a child's result cut at 16,000 bytes, its profile at most 64 bytes; a child on another backend, with a workspace or under another profile than the named one fails; none can change a run's checkout, profile or request key, nor make a child the reviewer (§6, After JF1 item 2) | `logic/src/session.rs`, `logic/src/delegation.rs` |
 | Alice's evidence is input data: it is bounded and checked before anything is stored, and cannot name a repository or source branch other than the snapshot's, nor a merge receipt for another PR or head than the approved one, nor a review excerpt for another head than the reviewed one (§1.2, §3; excerpts from JF1-3b). Each call is bounded; the run's cumulative growth from repeated authorized actions (evidence revisions, attempts, reviews) is not (accepted at JF1-2a's review, #19) | `logic/src/evidence.rs` |
 | Accepted risk: the kernel's owner-scoped `list` is paged at most 16 pages of 64, so a session beyond its first 1,024 entries reads as lost, which lets a new attempt start beside it; it needs an unusually large session history (accepted at S176's review r1, #28) | `logic/src/lib.rs` (`find`) |
 | Accepted risk: the reviewing session may change between two excerpt sends of one sync's batch, a race inside one batch; each sync revalidates the session (its backend and workspace) before the batch's first send (accepted at S186's review r2, #34) | `logic/src/foreman.rs` (`sync_review`) |
@@ -622,6 +622,42 @@ uses no delegation, repository toolset or checked-provider verdict.
    other vendor. A later unattended dispatch decision would need its own
    scope and consent. Parallel work also depends on a worktree workspace
    design (harness FUNCTIONAL §5). JF1 uses one checkout prepared by Alice.
+
+   *As built in S208* (on dev's fakes; the real run is Alice's, on the
+   Mac): a run holds delegations. Alice picks an OpenAI profile the
+   kernel authorizes for the mod (`planning-profiles`, `check`), names
+   the child profile and writes the bounded round; Foreman stores the
+   frozen input (the brief, the child profile and the round, no
+   checkout) with a request key and sends it with `start` (no folder) on
+   the next sync, in Dispatched or Building, with every decision settled.
+   The root is refreshed as a reviewer is (`list`: OpenAI, no workspace)
+   and holds no owner stream, so the kernel denies any ask of it
+   (`no-owner`): its profile's rules must allow `task`. The mod never
+   calls `task` and writes no `access/<identity>` entry for the child;
+   the model calls `task`, the kernel admits or refuses (harness §9.7).
+   Each sync reads the root's transcript after its scan index for
+   `child` entries and `task` tool entries (harness §9.4): a child
+   (session, call, index) is live until its call's output arrives, then
+   carries the result (`ok.message`) or how the call ended (a limit,
+   `backend`, `interrupted`, `no-result`, `aborted`); a call that
+   started no child (`refused` with its rows, `busy`, `quota`) is kept
+   as a refusal with its transcript index while the planning session
+   keeps running. Each live child is refreshed from `list` (its profile,
+   which must be the named one, OpenAI, no workspace, its turn and the
+   `seconds`, `tools` and `tokens` of an idle turn). The counters are
+   the live children and the `child` entries seen. The kernel enforces
+   the limits; the mod cannot read a profile's values (`profiles` lists
+   names, backends and models), so the page states the §9.7 rules and
+   each refusal names the limit it hit. Stopping the planning session
+   is `cancel`, which cancels its live children. `start-review` refuses
+   a delegation's child profile (`child`), and a review session that is
+   a delegated child fails, so the review stays a separately selected
+   top-level session. No grant is added: `start`, `list`, `read` and
+   `cancel` are in the existing `mods:agent/sessions` import. *Only the
+   Mac run shows* the real kernel admitting a child under Alice's
+   OpenAI sign-in: the actual `task` tool-entry and output shapes, the
+   root profile's rules for `task` without an owner stream, the child's
+   listed profile, and the turn counters of a real OpenAI turn.
 3. **Self-change · JF2.** Build on JF1 and the ordinary publication and
    installation paths, with the factory mod's own repository as the
    source under change. Requires the approved updates and V7 decisions
