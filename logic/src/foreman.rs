@@ -2669,8 +2669,12 @@ mod tests {
         assert!(delegation_transcript(&store, &k, &id, 1, "p1", 0).is_ok());
         assert_eq!(delegation_transcript(&store, &k, &id, 1, "s1", 0).unwrap_err().code, "no-session");
         assert_eq!(delegation_transcript(&store, &k, &id, 2, "c1", 0).unwrap_err().code, "no-session");
-        // The kernel's cancel aborts the open call (harness 9.7); the stop reads it, but the
-        // `aborted` text names no session, so it changes no child (review S208 r2).
+        // The kernel's cancel aborts the open call and cancels the child (harness 9.7); the stop
+        // reads it. The `aborted` text names no session (review S208 r2), but the kernel no longer
+        // lists the child as running, so after the Stop it is not live (review S208 r3 F3.1).
+        for s in &mut k.sessions {
+            s.turn = r#"{"state":"idle","stop":{"kind":"interrupted"}}"#.into();
+        }
         k.transcripts[0].1.push(
             r#"{"v":1,"i":3,"kind":"tool","body":{"toolCallId":"k1","title":"task","status":"failed","content":[{"type":"content","content":{"type":"text","text":"aborted"}}]}}"#.into(),
         );
@@ -2679,6 +2683,8 @@ mod tests {
         assert_eq!(run.delegations[0].session.status, S::Stopped);
         assert_eq!(run.delegations[0].scanned, 3, "the stop read the transcript");
         assert_eq!(run.delegations[0].children[0].ended, None);
+        assert_eq!(run.delegations[0].children[0].status, S::Stopped);
+        assert_eq!((run.delegations[0].live(), run.delegations[0].total), (0, 1));
         assert!(run.delegations[0].session.reason.as_deref().unwrap().contains("index 3"));
         assert_eq!(stop_delegation(&mut store, &mut k, &id, 3).unwrap_err().code, "no-session");
         assert_eq!(abandon(&mut store, &id, 3).unwrap().state, State::Abandoned);
