@@ -339,7 +339,7 @@
         {
          "call": "call-1",
          "index": 2,
-         "live": true,
+         "live": false,
          "profile": "fore",
          "reason": null,
          "result": null,
@@ -350,7 +350,7 @@
          "tools": 3
         }
        ],
-       "live": 1,
+       "live": 0,
        "number": 1,
        "refusals": [],
        "round": "Cut the briefs.",
@@ -415,7 +415,7 @@
         {
          "call": "call-1",
          "index": 2,
-         "live": true,
+         "live": false,
          "profile": "fore",
          "reason": null,
          "result": null,
@@ -426,7 +426,7 @@
          "tools": 3
         }
        ],
-       "live": 1,
+       "live": 0,
        "number": 1,
        "refusals": [],
        "round": "Cut the briefs.",
