@@ -858,9 +858,12 @@ function delegationView(run, answer) {
   box.append(el('h4', 'Delegation'), el('p', limits(), 'reason'));
   const latest = run.delegations[run.delegations.length - 1];
   const draft = draftOf(run);
-  if (planningProfiles.length === 0) {
+  const terminal = ['merged', 'abandoned'].includes(run.state);
+  // A delegated round starts before checking (S208-1 AC2); earlier rounds stay visible below.
+  const canStart = ['dispatched', 'building'].includes(run.state);
+  if (canStart && planningProfiles.length === 0) {
     box.append(el('p', 'No OpenAI profile is authorized for the factory mod: allow one for it in the agent\'s profile manager, then pick it here.', 'reason'));
-  } else {
+  } else if (canStart) {
     if (!planningProfiles.some((p) => p.name === draft.planProfile)) draft.planProfile = planningProfiles[0].name;
     const select = el('select');
     for (const p of planningProfiles) {
@@ -875,9 +878,11 @@ function delegationView(run, answer) {
     box.append(button('Start delegation', () => act(run, answer, 'start-delegation',
       { profile: draft.planProfile, 'child-profile': draft.childProfile, round: draft.round })));
   }
-  if (latest && LIVE.includes(latest.session.status)) {
-    box.append(button('Sync delegation', () => act(run, answer, 'sync-delegation')),
-      button('Stop delegation', () => act(run, answer, 'stop-delegation')));
+  if (!terminal && latest && (LIVE.includes(latest.session.status) || latest.live > 0)) {
+    box.append(button('Sync delegation', () => act(run, answer, 'sync-delegation')));
+  }
+  if (!terminal && latest && ['running', 'waiting'].includes(latest.session.status)) {
+    box.append(button('Stop delegation', () => act(run, answer, 'stop-delegation')));
   }
   for (const d of run.delegations) {
     const item = el('div', undefined, 'delegation-item');
