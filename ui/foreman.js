@@ -93,6 +93,7 @@ function draftOf(run) {
       checks: [], none: false,
       verdict: 'approve', findings: [],
       receiptNumber: '', approvedHead: '', mergeCommit: '',
+      planProfile: '', childProfile: '', round: '',
     };
   }
   return drafts[run.id];
@@ -841,6 +842,68 @@ function startView(run, answer) {
 }
 const NO_PROFILE_TEXT = 'No Claude profile is authorized for the factory mod: allow one for it in the agent\'s profile manager, then pick it here.';
 
+// The delegated round (S208-2): Alice starts a planning session that delegates to foreman children.
+let planningProfiles = [];
+function transcriptButton(run, d, session, out) {
+  return button('Transcript', () => {
+    out.textContent = '';
+    watane.call('foreman.delegation-transcript', { id: run.id, delegation: d.number, session, after: 0 }).then((result) => {
+      out.textContent = result.err ? refusal(result.err) : result.ok.entries.map(entryText).join('\n');
+    }, (error) => { out.textContent = refusal(error); });
+  });
+}
+
+function delegationView(run, answer) {
+  const box = el('section', undefined, 'delegation');
+  box.append(el('h4', 'Delegation'), el('p', limits(), 'reason'));
+  const latest = run.delegations[run.delegations.length - 1];
+  const draft = draftOf(run);
+  if (planningProfiles.length === 0) {
+    box.append(el('p', 'No OpenAI profile is authorized for the factory mod: allow one for it in the agent\'s profile manager, then pick it here.', 'reason'));
+  } else {
+    if (!planningProfiles.some((p) => p.name === draft.planProfile)) draft.planProfile = planningProfiles[0].name;
+    const select = el('select');
+    for (const p of planningProfiles) {
+      const option = el('option', p.model === null ? p.name : `${p.name} (${p.model})`);
+      option.value = p.name;
+      select.append(option);
+    }
+    select.value = draft.planProfile;
+    select.addEventListener('change', () => { draft.planProfile = select.value; });
+    box.append(labelled('Planning profile (OpenAI)', select), labelled('Child profile', input(draft, 'childProfile')),
+      labelled('Bounded round', input(draft, 'round', { multiline: true })));
+    box.append(button('Start delegation', () => act(run, answer, 'start-delegation',
+      { profile: draft.planProfile, 'child-profile': draft.childProfile, round: draft.round })));
+  }
+  if (latest && LIVE.includes(latest.session.status)) {
+    box.append(button('Sync delegation', () => act(run, answer, 'sync-delegation')),
+      button('Stop delegation', () => act(run, answer, 'stop-delegation')));
+  }
+  for (const d of run.delegations) {
+    const item = el('div', undefined, 'delegation-item');
+    const root = d.session;
+    item.append(el('h5', `Delegation #${d.number} · planning session ${root.id === null ? 'not started' : root.id} · `
+      + `${root.status} · ${counters(d)}`));
+    if (root.reason) item.append(el('p', root.reason, 'reason'));
+    item.append(el('p', `Child profile: ${d['child-profile']}`), el('p', `Round: ${d.round}`, 'path'));
+    const out = el('pre', '', 'transcript');
+    if (root.id !== null) item.append(transcriptButton(run, d, root.id, out));
+    const ul = el('ul');
+    for (const c of d.children) {
+      const li = el('li', childLine(c));
+      if (c.result !== null) li.append(el('p', `Result: ${c.result}`));
+      if (c.reason !== null) li.append(el('p', c.reason, 'reason'));
+      li.append(transcriptButton(run, d, c.session, out));
+      ul.append(li);
+    }
+    item.append(ul);
+    for (const r of d.refusals) item.append(el('p', refusalLine(r), 'reason'));
+    item.append(out);
+    box.append(item);
+  }
+  return box;
+}
+
 function runView(run) {
   const section = el('section', undefined, 'run');
   section.append(el('h3', `${run.id} · ${run.snapshot.slice} · ${run.state}`));
@@ -870,7 +933,7 @@ function runView(run) {
       }
     }));
   }
-  section.append(actions, answer);
+  section.append(actions, answer, delegationView(run, answer));
   if (['checking', 'reviewing', 'ready'].includes(run.state) && active && active.status === 'passing') {
     section.append(startReviewView(run, answer));
   }
@@ -889,7 +952,8 @@ function listRuns(runs) {
 }
 
 const readRuns = () => Promise.all([watane.call('foreman.runs'), watane.call('foreman.implementer-profiles')
-  .catch(() => profiles), watane.call('foreman.reviewer-profiles').catch(() => reviewerProfiles)])
-  .then(([runs, list, reviewers]) => { profiles = list; reviewerProfiles = reviewers; listRuns(runs); }, show);
+  .catch(() => profiles), watane.call('foreman.reviewer-profiles').catch(() => reviewerProfiles),
+  watane.call('foreman.planning-profiles').catch(() => planningProfiles)])
+  .then(([runs, list, reviewers, planners]) => { profiles = list; reviewerProfiles = reviewers; planningProfiles = planners; listRuns(runs); }, show);
 clearPreview();
 watane.on((message) => { if (message.type === 'changed') readRuns(); });
