@@ -276,6 +276,15 @@ fn output(d: &mut Delegation, i: u64, call: &str, text: Option<&str>) {
         }
         return;
     }
+    // A call the loop denied or failed before dispatch: `{"error": "<text>"}` (harness 9.7,
+    // "Limits"; seen on the real kernel for an ask denied `no-owner`, S208 preview).
+    if let Some(words) = parsed.as_ref().and_then(|v| text_field(v, "error")) {
+        let mut rows = vec![session::cut(words)];
+        if words.contains("no-owner") {
+            rows.push(NO_OWNER.into());
+        }
+        return refuse(d, i, call, if words.starts_with("denied") { "denied" } else { "error" }, rows);
+    }
     let ok = parsed.as_ref().and_then(|v| v.get("ok"));
     let err = parsed.as_ref().and_then(|v| v.get("err"));
     let code = err
@@ -296,15 +305,6 @@ fn output(d: &mut Delegation, i: u64, call: &str, text: Option<&str>) {
         }
         (None, Some(_), _) => {}
         (None, None, code) => {
-            if d.refusals.iter().any(|r| r.call == call) {
-                return;
-            }
-            if d.refusals.len() >= REFUSALS_LIMIT {
-                return note(
-                    d,
-                    &format!("More than {REFUSALS_LIMIT} refused calls: later ones are not kept."),
-                );
-            }
             let refusals = err
                 .and_then(|e| e.get("refusals"))
                 .and_then(Value::as_array)
@@ -321,14 +321,34 @@ fn output(d: &mut Delegation, i: u64, call: &str, text: Option<&str>) {
                         .collect()
                 })
                 .unwrap_or_default();
-            d.refusals.push(TaskRefusal {
-                call: call.into(),
-                index: i,
-                code: code.unwrap_or_else(|| "unreadable".into()),
-                refusals,
-            });
+            let code = code.unwrap_or_else(|| "unreadable".into());
+            refuse(d, i, call, &code, refusals);
         }
     }
+}
+
+/// Why a `task` call was denied `no-owner`, and what Alice does about it.
+pub const NO_OWNER: &str = "The kernel asked the session's owner to allow the task call; Foreman \
+     holds no owner stream for a planning session, so the kernel denied it. Allow `task` in the \
+     planning profile's rules (\"allow\": [\"task\"]), then start a new delegation.";
+
+/// Keeps a call that started no child, once per call, at most `REFUSALS_LIMIT`.
+fn refuse(d: &mut Delegation, i: u64, call: &str, code: &str, refusals: Vec<String>) {
+    if d.refusals.iter().any(|r| r.call == call) {
+        return;
+    }
+    if d.refusals.len() >= REFUSALS_LIMIT {
+        return note(
+            d,
+            &format!("More than {REFUSALS_LIMIT} refused calls: later ones are not kept."),
+        );
+    }
+    d.refusals.push(TaskRefusal {
+        call: call.into(),
+        index: i,
+        code: code.into(),
+        refusals,
+    });
 }
 
 /// `s` cut to at most `limit` bytes, the ellipsis included, on a character boundary.
@@ -528,6 +548,21 @@ mod tests {
         assert_eq!(d.refusals[1].code, "busy");
         assert!(d.refusals[1].refusals.is_empty());
         assert_eq!((d.live(), d.total), (0, 0));
+    }
+
+    /// Found on the real kernel (S208 preview): a `task` call the profile's rules ask for is
+    /// denied `no-owner` without an owner stream, with the output `{"error":"denied: no-owner"}`.
+    #[test]
+    fn ac6_a_call_denied_no_owner_names_the_allow_rule() {
+        let mut k = kernel(
+            vec![task_entry(5, "call_task_1", r#"{"error":"denied: no-owner"}"#)],
+            vec![info("p1", "plan", RUNNING)],
+        );
+        let mut d = delegation();
+        sync(&mut k, &mut d, "input");
+        assert_eq!(d.refusals.len(), 1);
+        assert_eq!(d.refusals[0].code, "denied");
+        assert_eq!(d.refusals[0].refusals, vec!["denied: no-owner".to_string(), NO_OWNER.into()]);
     }
 
     #[test]
