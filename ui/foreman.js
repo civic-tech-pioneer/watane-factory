@@ -659,6 +659,12 @@ function sessionView(run, a, answer) {
   row('Cursor', String(s.cursor));
   if (s.reason) row('Reason', s.reason);
   box.append(dl);
+  if (a.role === 'implementer' && a.checked) {
+    box.append(el('h5', 'Checked by your judge'));
+    const list = el('ul', undefined, 'checks');
+    for (const c of a.checks) list.append(el('li', checkLine(c)));
+    box.append(list);
+  }
   const reviewer = a.role === 'reviewer';
   if (a.number !== (reviewer ? run['active-review'] : run['active-attempt'])) return box;
   const live = LIVE.includes(s.status);
@@ -829,15 +835,18 @@ function startView(run, answer) {
   select.value = draft.profile;
   select.addEventListener('change', () => { draft.profile = select.value; });
   box.append(labelled('Claude profile', select));
-  box.append(button('Start the implementer', () => {
+  const starter = (fn) => () => {
     answer.textContent = '';
-    watane.call('foreman.start-implementer', { id: run.id, step: run.step, profile: draft.profile }).then((result) => {
+    watane.call(fn, { id: run.id, step: run.step, profile: draft.profile }).then((result) => {
       if (result.err) { answer.textContent = refusal(result.err); return; }
       return watane.call('foreman.sync-implementer', { id: run.id, step: result.ok.step }).then((synced) => {
         if (synced.err) answer.textContent = refusal(synced.err);
       });
     }).then(readRuns, (error) => { answer.textContent = refusal(error); readRuns(); });
-  }));
+  };
+  box.append(button('Start the implementer', starter('foreman.start-implementer')),
+    ' ', button('Start a checked implementer', starter('foreman.start-checked-implementer')),
+    el('p', checkedNote(), 'note'));
   return box;
 }
 const NO_PROFILE_TEXT = 'No Claude profile is authorized for the factory mod: allow one for it in the agent\'s profile manager, then pick it here.';
