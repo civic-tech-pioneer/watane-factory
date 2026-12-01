@@ -25,17 +25,6 @@ Constraints: never reproduce the consent treatment (solid surface, ink double ri
 
 ## Sketched
 
-### S265: design: signed statements (V7) and the interaction signature that travels with every call
-A design slice (no code merged): the decisions JF2 needs (TECHNICAL 5, row "C · V7 statements and sequencing", and the approved-updates decisions), written as options with a recommendation each, so the human can veto them.
-Question: what is a signed statement in watane (slice intent, verdict at a head, merge decision, release), who signs it with what key, and how does a person's interaction at the app carry a signature that propagates through every nested call and statement (the human, 2026-12-01), so a capability mod such as attitudes can store it without verifying it?
-Outcomes (a write-up in the PR, checked by the deputy, no review round):
-1. For each statement kind: its fields, signer, key and where it lives; what replaying it cannot authorize (TECHNICAL 5: "A V7 statement cannot authorize a merge or grant by replay").
-2. The interaction signature: where it is minted (app or host), what it binds (person, mod page, call), how it rides nested calls (today the page origin is lost at the first hop, host TECHNICAL 6.6), and the field a mod receives; the smallest host change.
-3. The approved-updates decision with its options.
-4. Each choice marked Door C or H where costly to undo, with the cost to undo.
-Touches: `design/` write-up only (watane-factory); reads watane `spec/` (V7), host TECHNICAL 6.6, attitudes TECHNICAL Q6 (attitudes#33).
-Constraints: watane never carries statements between people (watane VISION, never). Mods do not verify the signature (the human). No code merged; throwaway probes allowed.
-Builder claude (rule: next after codex), reviewer none (design slice).
 
 ## Done
 
@@ -47,6 +36,7 @@ Builder claude (rule: next after codex), reviewer none (design slice).
 
 ## Human answers
 
+- **2026-12-01 ~20:50 UTC, the human, on S265's design (PR #58, closed unmerged): no generic mechanism.** "We do not need a generic solution for this whole problem on all levels. All we needed was simply a parameter so that clients of these capabilities can inject a signature if need be. That's all. Nothing more." Propagation is "a user responsibility or a mod developer responsibility. I do not want a generic interface for it at this moment." None of the design's costly choices (statement format, sign request, interaction token, `caller.interaction`) is needed now. The design stays on branch `slice/S265` as a record.
 - 2026-12-01 ~19:55 UTC (relayed by the sync session): **JF2-V7: "Sounds good"**: the deputy drafts the V7 signed-statements and approved-updates design (TECHNICAL 5) as a design slice with recommendations; the human vetoes. Same day, on D-AUTH (collective-stack ledger): "It has to be guaranteed from the place where the user interacts. That user interaction probably needs to have some kind of signature, and that needs to propagate through everything. So we should make room to have such a signature propagate. But I don't think we need to concern ourselves with necessarily the verification parts". The design covers both.
 
 - 2026-11-25, the human (to deputy-5), repeated 2026-11-30 ("I already told this. Please prevent this from popping up again"): **the judge is Jev.** Its key is `TYPESAFE_API_KEY` on the Mac only (never read into a context or log, never a GitHub or cloud secret); spending limits are set at Jev. Every check against the real judge is a deputy probe on the Mac; cloud teams use the scripted judge. Source: agentic-harness PLAN, Human answers. Never ask again.
