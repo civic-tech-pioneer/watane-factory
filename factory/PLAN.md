@@ -4,6 +4,20 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## In flight
 
+### S234: upkeep, S216's check lines and page tests, two known limits (#51)
+
+Sketched 2026-12-01 06:15 UTC by Deputy Scissors. Builder claude by rule 3 (last two: S232 codex, S233 codex), reviewer codex. Exempt from size: upkeep lane, the only open upkeep issue here. spec-check not run: the spec edits are the two known-limit lines #51 names.
+
+Issues: #51 (polish and two accepted limits from the S216 r1 review).
+
+Outcomes:
+1. `ui/checks.js` `checkLine` shows a check's reasons while it is still checking (the review's red case passes).
+2. Page tests cover a checked start, ordered check lines and a refusal's display, and #48's cases: a lost resume, the other root states, stopping several children.
+3. design/TECHNICAL.md records the two limits #51 names, in the rows it names (section 4, kernel answers boundary: an empty `toolCall.title` reads as absent; section 6, After JF1 item 1: a checked session may advance while its brief still checks).
+4. The PR body lists `Fixes #51`; CI green.
+
+Touches: `ui/`, its page tests, `design/TECHNICAL.md`. No interface change, no boundary crossed (two limits written down as already accepted).
+
 ## Sketched
 
 ## Done
