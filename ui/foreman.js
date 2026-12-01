@@ -120,11 +120,6 @@ function button(text, onClick, className) {
   return b;
 }
 
-// A refusal or call error as the page shows it: its code, then its message (S186-3 AC6).
-function refusal(e) {
-  return e.code ? `${e.code}: ${e.message}` : String(e.message);
-}
-
 // Calls an action of the run at the step the page showed; a refusal shows by the run.
 function act(run, answer, fn, args = {}) {
   answer.textContent = '';
@@ -659,10 +654,11 @@ function sessionView(run, a, answer) {
   row('Cursor', String(s.cursor));
   if (s.reason) row('Reason', s.reason);
   box.append(dl);
-  if (a.role === 'implementer' && a.checked) {
+  const lines = checkLines(a);
+  if (lines) {
     box.append(el('h5', 'Checked by your judge'));
     const list = el('ul', undefined, 'checks');
-    for (const c of a.checks) list.append(el('li', checkLine(c)));
+    for (const line of lines) list.append(el('li', line));
     box.append(list);
   }
   const reviewer = a.role === 'reviewer';
@@ -837,12 +833,7 @@ function startView(run, answer) {
   box.append(labelled('Claude profile', select));
   const starter = (fn) => () => {
     answer.textContent = '';
-    watane.call(fn, { id: run.id, step: run.step, profile: draft.profile }).then((result) => {
-      if (result.err) { answer.textContent = refusal(result.err); return; }
-      return watane.call('foreman.sync-implementer', { id: run.id, step: result.ok.step }).then((synced) => {
-        if (synced.err) answer.textContent = refusal(synced.err);
-      });
-    }).then(readRuns, (error) => { answer.textContent = refusal(error); readRuns(); });
+    startAttempt((f, args) => watane.call(f, args), fn, run, draft.profile).then((text) => { answer.textContent = text; readRuns(); });
   };
   box.append(button('Start the implementer', starter('foreman.start-implementer')),
     ' ', button('Start a checked implementer', starter('foreman.start-checked-implementer')),
