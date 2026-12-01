@@ -894,4 +894,34 @@ mod tests {
         sync(&mut k, &mut d, "");
         assert!(d.children[0].live, "another profile keeps the S208 rule");
     }
+
+    /// #51 (review S216 r1 P1.2): #48's rule for each ended root and each live one, for a child
+    /// listed `unknown` or `resume-lost` under the child profile.
+    #[test]
+    fn s234_2_ac1_ac2_a_lost_child_ends_with_each_ended_root_only() {
+        let roots = [
+            (r#"{"state":"unknown"}"#, Status::Lost, false),
+            (r#"{"state":"resume-lost"}"#, Status::Lost, false),
+            (r#"{"state":"idle","stop":{"kind":"interrupted"},"seconds":2}"#, Status::Stopped, false),
+            (r#"{"state":"idle","stop":{"kind":"failed","error":"boom"}}"#, Status::Failed, false),
+            (RUNNING, Status::Running, true),
+            (r#"{"state":"waiting","asks":["a1"]}"#, Status::Waiting, true),
+        ];
+        for (root, status, live) in roots {
+            for child in [r#"{"state":"unknown"}"#, r#"{"state":"resume-lost"}"#] {
+                let mut k = kernel(
+                    vec![child_entry(2, "c1", "call-1"), task_entry(5, "call-1", "aborted")],
+                    vec![info("p1", "plan", root), info("c1", "fore", child)],
+                );
+                let mut d = delegation();
+                d.session.id = Some("p1".into());
+                d.session.status = Status::Running;
+                sync(&mut k, &mut d, "");
+                assert_eq!(d.session.status, status, "{root}");
+                assert_eq!(d.children[0].live, live, "{root} {child}: {:?}", d.children);
+                assert_eq!(d.children[0].status, Status::Lost, "{child}");
+                assert_eq!(d.live(), u32::from(live));
+            }
+        }
+    }
 }
