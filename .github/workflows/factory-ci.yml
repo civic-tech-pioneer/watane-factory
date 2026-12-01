@@ -75,6 +75,7 @@ jobs:
           gh release download v0.1.1 --repo civic-tech-pioneer/watane -p 'watane-*-aarch64-apple-darwin.tar.gz' -O - | tar xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP"/watane-*/bin >> "$GITHUB_PATH"
           rustup target add wasm32-wasip2
+          rustup target add wasm32-wasip2 --toolchain stable  # doctor checks stable (ranking S249)
           rustup component add rustfmt --toolchain nightly
       # ponytail: the whole gate is the unit of a rerun (a gate is any script); per-test reruns, as
       # watane's test-flaky.sh does, when a project's gate reports test names.
