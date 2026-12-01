@@ -178,3 +178,19 @@ Outcomes (user-sim on `watane-dev serve` with dev's scripted judge; a check agai
 Touches: `logic/`, `ui/`, `tests/`, `spec/TECHNICAL.md` (6, "After JF1" item 1, only to record what was built). Interfaces: a client of agentic-harness's checked provider and `mods:agent@0.1.0/sessions` exactly as its TECHNICAL writes them, and of watane `agent-access` as host 19 writes it; a needed change goes back as `BLOCKED`. Constraints: no new grant beyond TECHNICAL 4, else `BLOCKED`; the scoped read-only evidence toolset is left out unless its provider and consent use the existing host contract unchanged; the factory never holds the judge's key. Protects: *core*. Boundary: TECHNICAL 4 (the mod's authority): the adversary runs.
 
   Merged 2026-11-30 ~18:55 UTC by Deputy Rock (PR #50, rebase; builder claude, reviewer codex GPT-6 Sol; r1 0/2 approve, user-sim ACCEPTED in Codex, first Codex user-sim; ~2 h in flight). Digest: Alice's implementer runs on checked Claude tools, each call checked by her judge before it runs; fixes #48. Polish and two accepted limits: #51.
+
+### S234: upkeep, S216's check lines and page tests, two known limits (#51)
+
+Sketched 2026-12-01 06:15 UTC by Deputy Scissors. Builder claude by rule 3 (last two: S232 codex, S233 codex), reviewer codex. Exempt from size: upkeep lane, the only open upkeep issue here. spec-check not run: the spec edits are the two known-limit lines #51 names.
+
+Issues: #51 (polish and two accepted limits from the S216 r1 review).
+
+Outcomes:
+1. `ui/checks.js` `checkLine` shows a check's reasons while it is still checking (the review's red case passes).
+2. Page tests cover a checked start, ordered check lines and a refusal's display, and #48's cases: a lost resume, the other root states, stopping several children.
+3. design/TECHNICAL.md records the two limits #51 names, in the rows it names (section 4, kernel answers boundary: an empty `toolCall.title` reads as absent; section 6, After JF1 item 1: a checked session may advance while its brief still checks).
+4. The PR body lists `Fixes #51`; CI green.
+
+Touches: `ui/`, its page tests, `design/TECHNICAL.md`. No interface change, no boundary crossed (two limits written down as already accepted).
+
+  Merged 2026-12-01 ~07:30 UTC by Deputy Rock (PR #53, rebase; builder claude, reviewer codex GPT-6 Sol; r1 0/1 approve, user-sim ACCEPTED by source review; ~1.3 h in flight). Digest: the factory page shows a check's reasons while it still checks, with page tests for starts, check lines and refusals; fixes #51. Polish: #54.
