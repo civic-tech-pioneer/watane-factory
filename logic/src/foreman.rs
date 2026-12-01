@@ -2957,4 +2957,39 @@ mod tests {
         assert_eq!(run.delegations[0].live(), 0);
         assert_eq!(stop_delegation(&mut store, &mut k, &id, 4).unwrap_err().code, "no-session");
     }
+
+    /// #51 (review S216 r1 P1.2): a lost root with two children counted live: one stop cancels
+    /// both, in order, and clears each.
+    #[test]
+    fn s234_2_ac3_stop_clears_several_live_children_of_an_ended_root() {
+        let mut store = Memory::default();
+        let id = settled_run(&mut store);
+        let mut k = dk();
+        k.transcripts[0].1.push(
+            r#"{"v":1,"i":3,"kind":"child","body":{"session":"c2","toolCallId":"k2"}}"#.into(),
+        );
+        k.sessions.push(session::SessionInfo {
+            id: "c2".into(),
+            profile: "fore".into(),
+            backend: "openai".into(),
+            workspace: None,
+            turn: r#"{"state":"running","since":1}"#.into(),
+        });
+        start_delegation(&mut store, &k, &id, 0, "rev", "fore", "Cut the briefs.").unwrap();
+        let run = sync_delegation(&mut store, &mut k, &id, 1).unwrap();
+        assert_eq!(run.delegations[0].live(), 2);
+        k.sessions.retain(|s| s.id != "p1");
+        k.session("c1").profile = "elevated".into();
+        let run = sync_delegation(&mut store, &mut k, &id, 2).unwrap();
+        assert_eq!(run.delegations[0].session.status, S::Lost);
+        assert_eq!(run.delegations[0].live(), 2);
+        let run = stop_delegation(&mut store, &mut k, &id, 3).unwrap();
+        assert_eq!(k.cancels, ["c1", "c2"]);
+        for c in &run.delegations[0].children {
+            assert!(!c.live && c.status == S::Stopped, "{c:?}");
+            assert_eq!(c.reason.as_deref(), Some("Stopped by Alice."));
+        }
+        assert_eq!(run.delegations[0].live(), 0);
+        assert_eq!(stop_delegation(&mut store, &mut k, &id, 4).unwrap_err().code, "no-session");
+    }
 }
