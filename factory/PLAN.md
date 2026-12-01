@@ -26,7 +26,7 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Waiting on the human
 
-- (2026-11-29, Deputy Rock) **Ahead (needed by JF1-3b): an OpenAI sign-in for Alice on the Mac.** JF1-3's outcome is a real OpenAI review session started from Alice's account (TECHNICAL 6, JF1-3 row "Alice's account"); no cloud team can sign in for her. When JF1-3b's last task reaches the real host, you sign the Codex/ChatGPT backend in on the Mac.
+- (2026-12-01 ~12:25 UTC, the human, relayed by the sync session) **Done: the real Sign in with ChatGPT on the Mac succeeded** (watane main 19698a53, home ~/.watane). JF1-3's real review run, a deputy Mac probe, is unblocked; it follows watane's one real `openai` stream reply (S210 outcome 5).
 
 - (2026-11-29, Deputy Rock) **Ahead (needed by JF2, self-change): the V7 statements and the approved-updates decisions of TECHNICAL 5.** You chose (a) for JF1-3 (Human answers); JF2 still requires them before step 6 is complete.
 
