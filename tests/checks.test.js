@@ -42,3 +42,7 @@ test('ac1 note says what a verdict is not', () => {
   assert.match(n, /never the review or Alice's merge decision/);
   assert.match(n, /starts no unchecked session/);
 });
+
+test('s234-1 ac1 a checking line shows its reasons (review S216 r1 P1.1)', () => {
+  assert.strictEqual(checkLine({ kind: 'check', tool: 'Read', outcome: 'checking', reasons: ['pending detail'] }), 'Read · checking — pending detail');
+});
