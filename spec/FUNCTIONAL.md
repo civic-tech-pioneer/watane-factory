@@ -119,3 +119,30 @@ Covers FF4.
    their original revisions or releases. If compatibility prevents a
    safe update, Alice can keep the old release while deciding how to
    transfer its records.
+
+## 3. Look
+
+**FL1 · The house style.** On 2026-12-01 the human chose Drift as the
+house style of watane and every mod (watane
+[FUNCTIONAL 2.12](https://github.com/civic-tech-pioneer/watane/blob/cb28f194166cd9c9ada3a6c1ce77a019fbd729b0/spec/FUNCTIONAL.md#212-look),
+F-LOOK-1 to F-LOOK-4; slice S263). Index, Planning and Foreman wear it:
+soft corners, glass cards on an aurora ground, Geist for text and Space
+Mono for numbers and labels, in a light and a dark theme that follow
+Alice's system setting
+([TECHNICAL §1.3](TECHNICAL.md#13-the-pages-look)). On all three pages,
+in both themes:
+
+- Text keeps a contrast of 4.5:1, control edges and focus rings 3:1
+  (WCAG 2.2 AA). Controls are at least 32 px high and each shows a
+  visible focus ring.
+- No state shows by colour alone: open, settled, pass, fail, pending,
+  approve, request-changes, stopped, checking and every refusal carry
+  their word.
+- Under reduced motion nothing moves on its own; under reduced
+  transparency every surface is solid.
+- One primary action per view. A page asks for confirmation only before
+  what cannot be undone (abandoning a run, confirming a verdict,
+  recording a merge receipt); it offers no other confirmation.
+- The pages never draw the app's consent treatment (a solid surface with
+  an ink double ring and a mono consent mark): it is the watane app's
+  alone (F-LOOK-4).
