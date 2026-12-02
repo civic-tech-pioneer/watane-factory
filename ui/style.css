@@ -19,6 +19,8 @@ nav strong { color: var(--ink); font-weight: 600; }
 /* Forms: a label above its control, a hint below. */
 label { display: grid; gap: 6px; margin: var(--space-3) 0; font-size: 14px; font-weight: 500; }
 label input, label textarea, label select, li textarea { width: 100%; }
+/* Drift's input rule (0,3,1) outranks its own `.num`: a num input keeps Space Mono (S263 r1, F1.1). */
+input.num:not([type=checkbox]):not([type=radio]):not([type=range]) { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 small.hint { display: block; font-weight: 400; }
 fieldset { margin: var(--space-4) 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--r-sm); }
 legend { padding: 0 var(--space-1); font-size: 14px; font-weight: 500; }
