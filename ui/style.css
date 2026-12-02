@@ -1,40 +1,66 @@
-body { font-family: system-ui, sans-serif; max-width: 48rem; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.4; }
-label { display: block; margin: 0.75rem 0; font-weight: 600; }
-label input, label textarea, li textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; font-weight: normal; }
-textarea { font-family: ui-monospace, monospace; }
-small { display: block; font-weight: normal; color: #555; }
-fieldset { margin: 0.75rem 0; }
-#decisions .text { width: 60%; }
-.problem { color: #a00; }
-.open-note { color: #8a4b00; font-weight: 600; }
-.status.open { color: #8a4b00; font-weight: 600; }
-.status.settled { color: #2a6a2a; }
-.fields dt { font-weight: 600; margin-top: 0.4rem; }
-.fields dd { margin-left: 1rem; overflow-wrap: anywhere; }
-.run { border-top: 1px solid #ccc; padding-top: 0.5rem; margin-top: 1rem; }
-nav { margin-bottom: 1rem; }
-.reason { color: #8a4b00; font-weight: 600; }
-.path { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
-.actions button { margin: 0.25rem 0.5rem 0.25rem 0; }
-.check-row { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.25rem 0; }
-.check-row input { flex: 1 1 8rem; min-width: 0; }
-label.inline { display: inline; font-weight: normal; }
-label.inline input { display: inline; width: auto; }
-.evidence { border-left: 3px solid #ccc; padding-left: 0.75rem; margin: 0.75rem 0; }
-.evidence.active { border-left-color: #2a6a2a; }
-.status.pass, .status.passing { color: #2a6a2a; }
-.status.fail, .status.failing { color: #a00; font-weight: 600; }
-.status.pending { color: #8a4b00; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f4f4; padding: 0.5rem; }
-.status.approve, .done { color: #2a6a2a; font-weight: 600; }
-.status.request-changes { color: #a00; font-weight: 600; }
-.status.stopped { color: #555; }
-.findings .location { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
-.review-form, .merge-form, .receipt { border-left: 3px solid #2a6a2a; padding-left: 0.75rem; margin: 0.75rem 0; }
-.result p { margin: 0.25rem 0; overflow-wrap: anywhere; }
-.session { margin: 0.5rem 0; }
-.transcript { max-height: 20rem; overflow-y: auto; background: #f4f4f4; padding: 0.25rem 0.5rem; }
-.transcript .entry { margin: 0.25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.excerpts, .review-input, .start-review { margin: 0.5rem 0; }
+/* What the factory adds on top of Drift (drift.css, a copy of watane's: spec TECHNICAL 1.3).
+   Layout and the factory's own parts only, with Drift's tokens: no colour, font or corner of its own,
+   nothing that moves, nothing translucent. Every state is a word on the page; colour only repeats it. */
+[hidden] { display: none !important; }
+main { max-width: 52rem; margin: 0 auto; }
+main > .card, .run.card { margin: var(--space-4) 0 var(--space-6); }
+main > h2 { margin-top: var(--space-8); }
+h4 { font-size: 15px; font-weight: 600; margin: var(--space-4) 0 var(--space-2); }
+h5, h6 { font-size: 14px; font-weight: 600; margin: var(--space-3) 0 var(--space-2); }
+
+/* Navigation and the index's two pages. */
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-6); color: var(--muted); }
+nav a, nav strong { display: inline-flex; align-items: center; min-height: 32px; }
+nav strong { color: var(--ink); font-weight: 600; }
+.pages { list-style: none; padding: 0; margin: var(--space-6) 0 0; display: grid; gap: var(--space-4); }
+.pages li { display: grid; gap: var(--space-1); }
+.pages a { display: inline-flex; align-items: center; min-height: 32px; font-size: 17px; font-weight: 600; }
+
+/* Forms: a label above its control, a hint below. */
+label { display: grid; gap: 6px; margin: var(--space-3) 0; font-size: 14px; font-weight: 500; }
+label input, label textarea, label select, li textarea { width: 100%; }
+small.hint { display: block; font-weight: 400; }
+fieldset { margin: var(--space-4) 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--r-sm); }
+legend { padding: 0 var(--space-1); font-size: 14px; font-weight: 500; }
+label.inline { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; margin: var(--space-1) 0; font-weight: 400; }
+label.inline input { width: auto; }
+#decisions { padding-left: var(--space-6); }
+#decisions li, .check-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; }
+#decisions .text, .check-row input { flex: 1 1 8rem; min-width: 0; }
+summary { cursor: pointer; padding: 6px 0; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
+button { margin: var(--space-1) var(--space-2) var(--space-1) 0; }
+.actions button, .check-row button { margin: 0; }
+
+/* Words that carry a state: a refusal, a reason, an open decision, a status badge. */
+.problem { color: var(--danger); }
+.problem:empty { display: none; }
+.reason, .open-note { color: var(--warn); font-weight: 600; }
+.done { color: var(--ok); font-weight: 600; }
+.status.open, .status.pending, .status.checking { color: var(--warn); }
+.status.settled, .status.pass, .status.passing, .status.approve { color: var(--ok); }
+.status.fail, .status.failing, .status.request-changes { color: var(--danger); }
+.status.stopped { color: var(--muted); }
+
+/* A run: its fields, its sections, its evidence and forms. */
+.fields { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 var(--space-3); }
+.fields dt { color: var(--muted); font-size: 13px; padding-top: 2px; }
+.fields dd { margin: 0; overflow-wrap: anywhere; }
+.fields dd ol, .fields dd ul { margin: 0; padding-left: var(--space-6); }
+@media (max-width: 560px) { .fields { grid-template-columns: minmax(0, 1fr); } .fields dd { margin-bottom: var(--space-2); } }
+.run > h3 { overflow-wrap: anywhere; }
+.run > section, .run > details { border-top: 1px solid var(--line); margin-top: var(--space-4); padding-top: var(--space-3); }
+.evidence { border-left: 3px solid var(--line); padding-left: var(--space-3); margin: var(--space-3) 0; }
+.evidence.active { border-left-color: var(--ok); }
+.review-form, .merge-form, .receipt { border-left: 3px solid var(--accent); padding-left: var(--space-3); }
+.path, .findings .location, .session dd { overflow-wrap: anywhere; }
+.path, .findings .location, pre { font-family: var(--f-mono); }
+pre, .transcript { background: var(--surface-2); border-radius: var(--r-sm); padding: var(--space-2) var(--space-3); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.transcript { max-height: 20rem; overflow-y: auto; }
+.transcript .entry { margin: var(--space-1) 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.result p { margin: var(--space-1) 0; overflow-wrap: anywhere; }
+.session, .excerpts, .review-input, .start-review { margin: var(--space-2) 0; }
 .excerpt-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-fieldset[disabled] { opacity: 0.6; }
+#dispatches { padding-left: var(--space-6); }
+#dispatches > li { margin: var(--space-4) 0; }
+#dispatches textarea { width: 100%; margin-bottom: var(--space-2); }

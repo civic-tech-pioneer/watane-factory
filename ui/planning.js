@@ -104,7 +104,7 @@ function listDispatches([list, runs]) {
     const li = document.createElement('li');
     li.value = d.number;
     const area = document.createElement('textarea');
-    area.readOnly = true; area.rows = 10; area.value = d.text;
+    area.readOnly = true; area.rows = 10; area.value = d.text; area.className = 'num';
     area.setAttribute('aria-label', `Snapshot ${d.number}`);
     const button = document.createElement('button');
     button.type = 'button'; button.textContent = 'Copy';

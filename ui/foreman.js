@@ -33,7 +33,7 @@ function fields(s) {
   const ul = el('ul');
   for (const d of s.decisions) {
     const li = el('li');
-    li.append(el('span', d.status, `status ${d.status}`), ' ', el('span', d.text));
+    li.append(el('span', d.status, `badge status ${d.status}`), ' ', el('span', d.text));
     ul.append(li);
   }
   decisions.append(ul);
@@ -178,10 +178,10 @@ function attemptsView(run, answer) {
     if (a.role === 'reviewer' && a.session) li.append(reviewInputView(run, a));
     if (a.review) {
       const v = a.review.verdict;
-      li.append(' ', el('span', v === 'approve' ? 'approved' : 'changes requested', `status ${v}`));
+      li.append(' ', el('span', v === 'approve' ? 'approved' : 'changes requested', `badge status ${v}`));
       if (a.review.findings.length > 0) li.append(findingsList(a.review.findings));
     } else if (a.role === 'reviewer' && !active) {
-      li.append(' ', el('span', 'stopped: no verdict', 'status stopped'));
+      li.append(' ', el('span', 'stopped: no verdict', 'badge status stopped'));
     }
     if (a.session) li.append(sessionView(run, a, answer));
     else if (a.role === 'reviewer') li.append(el('p', 'No session: this attempt cannot be confirmed; start a fresh review.', 'reason'));
@@ -251,7 +251,7 @@ function excerptsView(run, a, answer) {
     const ul = el('ul');
     a.excerpts.forEach((x, k) => {
       const li = el('li');
-      li.append(el('span', x.sent ? 'sent' : 'unsent', x.sent ? 'status pass' : 'status pending'),
+      li.append(el('span', x.sent ? 'sent' : 'unsent', x.sent ? 'badge status pass' : 'badge status pending'),
         ` #${k + 1} (head ${x.head}) `, el('span', x.text, 'excerpt-text'));
       ul.append(li);
     });
@@ -533,11 +533,11 @@ function revisionReviews(run, revision) {
     const li = el('li');
     if (a.review) {
       const { text, status } = reviewLabel(a.review);
-      li.append(`#${a.number} `, el('span', text, `status ${status}`));
+      li.append(`#${a.number} `, el('span', text, `badge status ${status}`));
     } else if (!ended(run) && a.number === run['active-review']) {
-      li.append(`#${a.number} `, el('span', 'under way', 'status pending'));
+      li.append(`#${a.number} `, el('span', 'under way', 'badge status pending'));
     } else {
-      li.append(`#${a.number} `, el('span', 'stopped: no verdict', 'status stopped'));
+      li.append(`#${a.number} `, el('span', 'stopped: no verdict', 'badge status stopped'));
     }
     ul.append(li);
   }
@@ -568,7 +568,7 @@ function evidenceView(run) {
       for (const c of e.checks) {
         const outcome = c.outcome || 'pending';
         const li = el('li');
-        li.append(el('span', outcome, `status ${outcome}`), ` ${c.name}`,
+        li.append(el('span', outcome, `badge status ${outcome}`), ` ${c.name}`,
           c.reference ? ` · ${c.reference}` : '', c.summary ? ` · ${c.summary}` : '');
         ul.append(li);
       }
@@ -910,7 +910,7 @@ function delegationView(run, answer) {
 }
 
 function runView(run) {
-  const section = el('section', undefined, 'run');
+  const section = el('section', undefined, 'run card');
   section.append(el('h3', `${run.id} · ${run.snapshot.slice} · ${run.state}`));
   const answer = el('p', '', 'problem');
   answer.setAttribute('role', 'alert');
@@ -936,7 +936,7 @@ function runView(run) {
       if (window.confirm(`Abandon ${run.id}? It cannot be resumed; its records are kept.`)) {
         act(run, answer, 'abandon');
       }
-    }));
+    }, 'danger'));
   }
   section.append(actions, answer, delegationView(run, answer));
   if (['checking', 'reviewing', 'ready'].includes(run.state) && active && active.status === 'passing') {
