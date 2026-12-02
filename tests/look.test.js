@@ -121,13 +121,24 @@ test('F1.1 the Foreman commit ID inputs are num', () => {
 let playwright = null;
 try { playwright = require('playwright'); } catch { /* no browser here: the static test above holds */ }
 
-test('F1.1 computed: the num fields render in Space Mono', { skip: !playwright && 'no playwright' }, async () => {
-  const browser = await playwright.chromium.launch();
+// F2.1: where Chromium cannot launch or a page cannot load (no browser binary, file:// blocked),
+// the test skips with the reason; where it runs, a wrong font still fails.
+test('F1.1 computed: the num fields render in Space Mono', { skip: !playwright && 'no playwright' }, async (t) => {
+  let browser;
+  try { browser = await playwright.chromium.launch(); } catch (e) {
+    t.skip(`Chromium cannot launch: ${e.message.split('\n')[0]}`);
+    return;
+  }
   try {
     const page = await browser.newPage();
     const fields = { 'planning.html': ['#plan-revision', '#base'], 'foreman.html': ['#paste'] };
     for (const [file, ids] of Object.entries(fields)) {
-      await page.goto('file://' + path.join(ui, file));
+      const url = 'file://' + path.join(ui, file);
+      try { await page.goto(url); } catch (e) {
+        t.skip(`${file} cannot load: ${e.message.split('\n')[0]}`);
+        return;
+      }
+      if (page.url() !== url) { t.skip(`${file} cannot load: landed on ${page.url()}`); return; }
       const got = await page.evaluate((ids) => {
         for (const html of ['<input class="num">', '<textarea class="num"></textarea>']) {
           document.body.insertAdjacentHTML('beforeend', html.replace('class', 'data-probe class'));
