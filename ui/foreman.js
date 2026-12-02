@@ -102,6 +102,7 @@ function draftOf(run) {
 function input(draft, key, attrs = {}) {
   const node = el(attrs.multiline ? 'textarea' : 'input');
   if (attrs.multiline) node.rows = 6; else node.type = attrs.type || 'text';
+  if (attrs.num) node.className = 'num';
   node.value = draft[key];
   node.addEventListener('input', () => { draft[key] = node.value; });
   return node;
@@ -265,7 +266,7 @@ function excerptsView(run, a, answer) {
       Object.assign(draft, { excerptOf: a.number, excerptHead: headOf(run, a.evidence), excerptText: '' });
     }
     const form = el('div', undefined, 'excerpt-form');
-    form.append(labelled('Head of the excerpt', input(draft, 'excerptHead')),
+    form.append(labelled('Head of the excerpt', input(draft, 'excerptHead', { num: true })),
       labelled('Excerpt', input(draft, 'excerptText', { multiline: true })));
     form.append(button('Add the excerpt', () => {
       answer.textContent = '';
@@ -402,8 +403,8 @@ function mergeForm(run, answer) {
   const number = input(draft, 'receiptNumber', { type: 'number' });
   form.append(
     labelled('PR number', number),
-    labelled('Approved head (full commit ID)', input(draft, 'approvedHead')),
-    labelled('Merge commit (full commit ID)', input(draft, 'mergeCommit')),
+    labelled('Approved head (full commit ID)', input(draft, 'approvedHead', { num: true })),
+    labelled('Merge commit (full commit ID)', input(draft, 'mergeCommit', { num: true })),
   );
   form.append(button('Record the merge receipt', () => {
     const n = Number(draft.receiptNumber);
@@ -494,7 +495,7 @@ function evidenceForm(run, answer) {
     labelled('Target branch', input(draft, 'target')),
     labelled('Source repository', input(draft, 'sourceRepository')),
     labelled('Source branch', input(draft, 'source')),
-    labelled('Head (full commit ID)', input(draft, 'head')),
+    labelled('Head (full commit ID)', input(draft, 'head', { num: true })),
     labelled('Diff', input(draft, 'diff', { multiline: true })),
     checksEditor(draft),
   );
