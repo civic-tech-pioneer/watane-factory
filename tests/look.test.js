@@ -85,3 +85,59 @@ test('ac7 style.css lowers no control below 32 px', () => {
   assert.doesNotMatch(s, /(?:^|[;{\s])(?:height|max-height|min-height)\s*:\s*(?:[0-9]|[12][0-9]|3[01])px/i);
   assert.doesNotMatch(s, /outline\s*:\s*(?:none|0)/i);
 });
+
+// F1.1 (S263 review r1): Drift's input rule (0,3,1) outranks its own `.num` (0,1,0), so a `num`
+// input rendered in Geist. The pages' `num` fields and the Foreman commit IDs are in Space Mono.
+function specificity(selector) {
+  let s = selector.trim(), n = [0, 0, 0];
+  const add = (m) => { n = n.map((x, i) => x + m[i]); };
+  s = s.replace(/:not\(([^()]*)\)/g, (_, inner) => { add(specificity(inner)); return ' '; });
+  s = s.replace(/::[\w-]+/g, () => { n[2] += 1; return ' '; });
+  s = s.replace(/#[\w-]+/g, () => { n[0] += 1; return ' '; });
+  s = s.replace(/\.[\w-]+|\[[^\]]*\]|:[\w-]+/g, () => { n[1] += 1; return ' '; });
+  for (const t of s.split(/[\s>+~]+/)) if (/^[a-z][\w-]*$/i.test(t)) n[2] += 1;
+  return n;
+}
+const outranks = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+const rules = (sheet) => [...sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)]
+  .map((m) => ({ selectors: m[1].split(',').map((x) => x.trim()), body: m[2] }));
+
+test('F1.1 a num input outranks Drift\'s input font, in Space Mono', () => {
+  const drift = rules(read('drift.css')).find((r) => /(?:^|;)\s*font\s*:/.test(r.body) &&
+    r.selectors.some((x) => x.startsWith('input:not(')));
+  assert.ok(drift, 'Drift\'s input rule');
+  const theirs = specificity(drift.selectors.find((x) => x.startsWith('input')));
+  const ours = rules(read('style.css')).filter((r) => /font-family\s*:\s*var\(--f-mono\)/.test(r.body))
+    .flatMap((r) => r.selectors).filter((x) => /^input\b/.test(x) && /\.num\b/.test(x));
+  assert.ok(ours.some((x) => outranks(specificity(x), theirs) >= 0), `input.num against ${theirs}`);
+});
+
+test('F1.1 the Foreman commit ID inputs are num', () => {
+  for (const key of ['excerptHead', 'approvedHead', 'mergeCommit', 'head']) {
+    assert.match(read('foreman.js'), new RegExp(`input\\(draft, '${key}', \\{ num: true \\}\\)`), key);
+  }
+});
+
+let playwright = null;
+try { playwright = require('playwright'); } catch { /* no browser here: the static test above holds */ }
+
+test('F1.1 computed: the num fields render in Space Mono', { skip: !playwright && 'no playwright' }, async () => {
+  const browser = await playwright.chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const fields = { 'planning.html': ['#plan-revision', '#base'], 'foreman.html': ['#paste'] };
+    for (const [file, ids] of Object.entries(fields)) {
+      await page.goto('file://' + path.join(ui, file));
+      const got = await page.evaluate((ids) => {
+        for (const html of ['<input class="num">', '<textarea class="num"></textarea>']) {
+          document.body.insertAdjacentHTML('beforeend', html.replace('class', 'data-probe class'));
+        }
+        const all = [...ids.map((id) => document.querySelector(id)), ...document.querySelectorAll('[data-probe]')];
+        return all.map((e) => [e.id || e.tagName, getComputedStyle(e).fontFamily]);
+      }, ids);
+      for (const [name, family] of got) assert.match(family, /^"Space Mono"/, `${file} ${name}: ${family}`);
+    }
+  } finally {
+    await browser.close();
+  }
+});
