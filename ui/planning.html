@@ -4,35 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Factory · Planning</title>
+<link rel="stylesheet" href="drift.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav><a href="index.html">Factory</a> · <strong>Planning</strong> · <a href="foreman.html">Foreman</a></nav>
+<main>
+<nav><a href="index.html">Factory</a> · <strong aria-current="page">Planning</strong> · <a href="foreman.html">Foreman</a></nav>
 <h1>Planning</h1>
 <p>Check each field against the committed <code>factory/PLAN.md</code> before you dispatch. The draft is saved as you type. Once Foreman records a run's merge, record it here as the result of its snapshot, and update <code>factory/PLAN.md</code> by hand.</p>
-<form id="draft">
+<form id="draft" class="card">
   <label>Project <input id="project" placeholder="https://github.com/owner/repo" autocomplete="off"></label>
-  <label>Plan revision <input id="plan-revision" autocomplete="off" placeholder="full commit ID">
-    <small>The full commit ID at which you read <code>factory/PLAN.md</code> (40 or 64 hex digits).</small></label>
+  <label>Plan revision <input id="plan-revision" class="num" autocomplete="off" placeholder="full commit ID">
+    <small class="hint">The full commit ID at which you read <code>factory/PLAN.md</code> (40 or 64 hex digits).</small></label>
   <label>Slice <input id="slice" placeholder="JF1-1" autocomplete="off"></label>
-  <label>Base <input id="base" autocomplete="off" placeholder="full commit ID">
-    <small>The full commit ID from which you prepare the checkout.</small></label>
+  <label>Base <input id="base" class="num" autocomplete="off" placeholder="full commit ID">
+    <small class="hint">The full commit ID from which you prepare the checkout.</small></label>
   <label>Branch <input id="branch" placeholder="slice/JF1-1" autocomplete="off"></label>
   <label>Scope <textarea id="scope" rows="4"></textarea>
-    <small>The allowed change and its limits.</small></label>
+    <small class="hint">The allowed change and its limits.</small></label>
   <label>Acceptance <textarea id="acceptance" rows="5"></textarea>
-    <small>One observable criterion per line; the line number is its ID.</small></label>
+    <small class="hint">One observable criterion per line; the line number is its ID.</small></label>
   <fieldset>
     <legend>Decisions</legend>
     <ol id="decisions"></ol>
     <button type="button" id="add-decision">Add decision</button>
   </fieldset>
-  <button type="button" id="dispatch">Dispatch</button>
+  <button type="button" id="dispatch" class="pri">Dispatch</button>
   <p id="problem" class="problem" role="alert"></p>
 </form>
+<section class="card">
 <h2>Dispatched snapshots</h2>
 <p id="none">None yet.</p>
 <ol id="dispatches" reversed></ol>
+</section>
+</main>
 <script src="/watane.js"></script>
 <script src="planning.js"></script>
 </body>
