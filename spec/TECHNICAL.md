@@ -381,6 +381,50 @@ As built in JF1-3b (S186):
   transcript (`transcript`, by index) and transcribes it; the mod does not
   parse its verdict. A late reply stays with its attempt and revision.
 
+### 1.3 The pages' look
+
+Realises [FUNCTIONAL FL1](FUNCTIONAL.md#3-look) (the human's 2026-12-01
+decision, S263). The house style is watane's Drift, as watane
+[dev TECHNICAL 4.2](https://github.com/civic-tech-pioneer/watane/blob/cb28f194166cd9c9ada3a6c1ce77a019fbd729b0/dev/TECHNICAL.md#42-the-house-style)
+gives it to a new mod.
+
+- `ui/drift.css` and `ui/fonts/` (`Geist.woff2`, `SpaceMono-Regular.woff2`,
+  `SpaceMono-Bold.woff2` and their licences `Geist-OFL.txt`,
+  `SpaceMono-OFL.txt`, SIL OFL 1.1) are a byte copy of watane
+  `dev/template/ui/` at cb28f19 (watane #322). They are not edited here;
+  a newer Drift comes in as a new copy, with new sums below. SHA-256:
+
+  | File | SHA-256 |
+  |---|---|
+  | `drift.css` | `6b35e3a802453ed6d38fd7630850ad175a62d17b83fda98eb41f5fd22c0920bd` |
+  | `fonts/Geist.woff2` | `9b6f5ff45b278c744b5f379a2c4ecbaf858a842b8eaf82ac8d21b699ca16c608` |
+  | `fonts/Geist-OFL.txt` | `1781d2806a07d91c4edf4740b88449fab7d0eadad53f7c351b94cd4d4eb8c00f` |
+  | `fonts/SpaceMono-Regular.woff2` | `e0c8e616bda27642f4c3cebaecff6525d901e73afc8a227cbbb0f2af4810f300` |
+  | `fonts/SpaceMono-Bold.woff2` | `af7cf6d2b897ec453acdcdacde4e9bcc8410718af5914de865b453e09f10eebc` |
+  | `fonts/SpaceMono-OFL.txt` | `8e4ee42b2553e1e01504e61cb0d46d148cd8c9e5eacaa3622a7df2d4f2955b9f` |
+
+- `ui/index.html`, `ui/planning.html` and `ui/foreman.html` link
+  `drift.css`, then `style.css`, and name no other site: the fonts load
+  by `drift.css`'s same-origin `@font-face` rules only (the page CSP
+  allows styles and fonts from the mod's origin alone).
+- `ui/style.css` holds only what the factory adds on top of Drift: the
+  column width, the form and list layout, the run's sections, and the
+  status words as badges. It uses Drift's tokens (`var(--ok)`,
+  `var(--r-sm)`, ...) and sets no colour literal, font family, font file
+  or corner radius of its own, and no animation or transition.
+- Drift's classes carry the parts: each run is a `card`; the one primary
+  action of a view is `pri` (Planning: Dispatch; Foreman: Import as a
+  new run; Index has none); Abandon run is `danger`. A state is a word
+  in `span.status` (the page writes it), so colour only repeats it.
+- Abandon, confirming a verdict and recording a merge receipt cannot be
+  undone, so they keep their confirmation; the pages offer no undo.
+- No consent treatment (watane F-LOOK-4): `drift.css` holds none and
+  `style.css` draws no ink double ring or consent mark.
+
+`tests/look.test.js` (Node) checks the sums, the link order and the
+absence of other sites in the three pages, and that `style.css` holds no
+colour literal, font, `url()` or radius value of its own.
+
 ## 2. Use the agent layer as written
 
 Contracts are [host §19](https://github.com/civic-tech-pioneer/watane/blob/b9125d14d50f2dc0f8ba5752ea81566dcc67c4cb/host/TECHNICAL.md#19-the-agent-layer-step-11)
