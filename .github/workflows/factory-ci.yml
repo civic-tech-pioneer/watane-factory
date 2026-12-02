@@ -1,13 +1,10 @@
 # The factory's slow loop (.claude/factory/README.md, "Two feedback loops"): the project's gate
 # (factory/config.toml `gate`) on a clean runner, for every pull request to main and every push to
 # main. The ruleset requires its `gate` check. Written by the factory's sync.sh: edit it there.
-# A change to planning files only (factory/PLAN.md, DONE.md, decisions/) runs no gate: `gate` then
-# reports from a Linux runner with no steps, never macOS (the human, 2026-12-01).
-# Gates run on Linux, releases on macOS: a mod's gate runs on ubuntu-latest with watane-dev from
-# watane's Linux archive (CLI only, made for mod CI), whose version and SHA-256 are pinned below;
-# watane's own releases stay tested on macOS (the human, 2026-12-01; watane-mods#20).
-# Bumping WATANE_VERSION means bumping WATANE_SHA256 with it: the install checks the archive against
-# that digest, never the release's own SHA256SUMS, so a replaced release asset fails the gate (S281 F1.1).
+# The same guardrails as watane's own CI: a change to planning files only (PLAN.md, DONE.md,
+# decisions) skips the gate but still reports the check; factory/PLAN.md stays at most 500 lines;
+# a gate that fails and then passes on a rerun of the same commit is flaky: it opens a `flaky`
+# issue instead of failing the job.
 name: factory
 
 on:
@@ -19,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  issues: write  # the gate's flaky rerun files `flaky` issues
 
 concurrency:
   group: factory-${{ github.ref }}
@@ -54,36 +52,66 @@ jobs:
   gate:
     needs: scope
     if: ${{ !cancelled() }}  # a failed scope job means "code": the gate runs, never skips
-    runs-on: ubuntu-latest  # planning only: the same runner, no steps
+    # Planning only: no steps but the PLAN.md size check (the human, 2026-12-01).
+    runs-on: ubuntu-latest  # gates run on Linux, releases on macOS (the human, 2026-12-01; S281)
     timeout-minutes: 30
     steps:
-      - name: Planning files only
-        if: needs.scope.outputs.code == 'false'
-        run: echo "planning files only; no gate"
-      - if: needs.scope.outputs.code != 'false'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # factory/PLAN.md holds the present only (deputy skill, section 0): prune it, never raise this.
+      - name: PLAN.md at most 500 lines
+        run: |
+          [ -f factory/PLAN.md ] || exit 0
+          n=$(wc -l < factory/PLAN.md)
+          echo "factory/PLAN.md: $n lines"
+          [ "$n" -le 500 ] || { echo "::error file=factory/PLAN.md::$n lines, over 500: move history to DONE.md, upkeep to issues, settled decisions to their spec"; exit 1; }
       - name: watane-dev from watane's Linux release (a mod's gate needs it)
-        if: needs.scope.outputs.code != 'false' && hashFiles('wit/world.wit') != ''
+        if: hashFiles('wit/world.wit') != '' && needs.scope.outputs.code != 'false'
         env:
           WATANE_VERSION: 0.1.3
           # The archive's digest, pinned here: release assets can be replaced, a commit here cannot (S281 F1.1).
-          # A new version: take its line from that release's SHA256SUMS, after checking the archive yourself.
           WATANE_SHA256: 02b3d2647b6d43249bf8b7dcacc582e0592d4cdced969038e8545c76d2bf7e62
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP"
           a=watane-$WATANE_VERSION-x86_64-unknown-linux-gnu
           u=https://github.com/civic-tech-pioneer/watane/releases/download/v$WATANE_VERSION
-          curl -fsSL --retry 3 -O "$u/$a.tar.gz"
-          echo "$WATANE_SHA256  $a.tar.gz" | sha256sum --check -
-          tar xzf "$a.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$a.tar.gz" "$u/$a.tar.gz"
+          echo "$WATANE_SHA256  $RUNNER_TEMP/$a.tar.gz" | sha256sum --check -
+          tar xzf "$RUNNER_TEMP/$a.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/$a/bin" >> "$GITHUB_PATH"
           rustup target add wasm32-wasip2
           rustup target add wasm32-wasip2 --toolchain stable  # doctor checks stable (ranking S249)
-          # check.sh runs `cargo +nightly fmt`; a fresh nightly may come without rustfmt (ranking S249).
           rustup component add rustfmt --toolchain nightly
+      # ponytail: the whole gate is the unit of a rerun (a gate is any script); per-test reruns, as
+      # watane's test-flaky.sh does, when a project's gate reports test names.
       - name: gate
         if: needs.scope.outputs.code != 'false'
-        run: bash -c "$(sed -n 's/^gate *= *"\(.*\)".*/\1/p' factory/config.toml | head -1)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gate=$(sed -n 's/^gate *= *"\(.*\)".*/\1/p' factory/config.toml | head -1)
+          bash -c "$gate" && exit 0
+          for attempt in 1 2; do
+            echo "::group::gate rerun $attempt"
+            if bash -c "$gate"; then
+              echo "::endgroup::"
+              echo "::warning::flaky: the gate failed, then passed on rerun $attempt"
+              title="flaky: gate ($RUNNER_OS)"
+              body="The gate failed and then passed on rerun $attempt of the same commit (\`$GITHUB_SHA\`, ref \`$GITHUB_REF\`): $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+              n=$(gh issue list --label flaky --state open --search "\"$title\" in:title" --json number,title \
+                    --jq ".[] | select(.title == \"$title\") | .number" 2>/dev/null | head -1)
+              if [ -n "$n" ]; then
+                gh issue comment "$n" --body "$body" >/dev/null || echo "::warning::could not comment on #$n"
+              else
+                gh issue create --title "$title" --label flaky --label upkeep --body "$body
+
+          Find the failing check in the first run's log and its cause (factory/README.md, \"Flaky tests\")." >/dev/null \
+                  || echo "::warning::could not open a flaky issue"
+              fi
+              exit 0
+            fi
+            echo "::endgroup::"
+          done
+          echo "::error::the gate failed on every run"
+          exit 1
