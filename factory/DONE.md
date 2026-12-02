@@ -194,3 +194,24 @@ Outcomes:
 Touches: `ui/`, its page tests, `design/TECHNICAL.md`. No interface change, no boundary crossed (two limits written down as already accepted).
 
   Merged 2026-12-01 ~07:30 UTC by Deputy Rock (PR #53, rebase; builder claude, reviewer codex GPT-6 Sol; r1 0/1 approve, user-sim ACCEPTED by source review; ~1.3 h in flight). Digest: the factory page shows a check's reasons while it still checks, with page tests for starts, check lines and refusals; fixes #51. Polish: #54.
+
+### S263: the factory's pages in Drift, the house style
+
+Sketched 2026-12-01 19:05 UTC by the Drift session's deputy (sibling of agentic-harness S261, attitudes S262). Builder claude (rule 4: the PR carries light/dark screenshots of each view, and this repository's Claude cloud ran Chromium on `watane-dev serve` since JF1-1), reviewer codex. Small on purpose: the human asked for one house style across watane and every mod today; it is one whole look. deputy compares.
+
+Story: on 2026-12-01 the human chose Drift as the house style of watane and every mod (slick lines, soft corners: 12 px cards, 8 px controls; aurora ground with glass cards, a lit top edge and a 15% coloured glow; Geist for text, Space Mono for numbers and labels; cool neutrals and a peach-lilac-mint gradient). Alice opens Index, Planning and Foreman and sees them in Drift, light or dark as her system is set.
+
+Source of Drift: `dev/template/ui/drift.css` and `dev/template/ui/fonts/` (Geist, Space Mono and their OFL texts) of civic-tech-pioneer/watane, from PR #322 (spec FUNCTIONAL 2.12 Look, F-LOOK-1 to F-LOOK-4; dev TECHNICAL 4.2). Copy them as they are on watane `main` after #322 merged. Design references: https://claude.ai/artifact/RYuTQRvgF9VC58Z6zjaZ5w (design system), https://claude.ai/artifact/KfVzrKiC8cWELAt39CW1zD (design page).
+
+Outcomes:
+1. The spec records the human's 2026-12-01 decision (spec-change: FUNCTIONAL names the house style for the three pages, with Drift's rules below; TECHNICAL says `ui/drift.css` and `ui/fonts/` are a copy of watane's template, not edited here).
+2. `ui/index.html`, `ui/planning.html` and `ui/foreman.html` link the copied `drift.css` before `style.css`, as a new mod from `watane-dev new` does; `ui/fonts/` holds the fonts with their OFL texts, loaded by same-origin `@font-face` only (no CDN, no other site).
+3. `ui/style.css` holds only what the factory adds on top of Drift: no colour, font or shape that Drift already gives. Every state (open, settled, pass, fail, pending, approve, request-changes, stopped, checking, a refusal) still shows by a word or mark, never by colour alone.
+4. Drift's rules hold on all three pages in both themes: WCAG 2.2 AA (text 4.5:1, control edges and focus 3:1), controls at least 32 px, a visible focus ring, nothing moves under reduced motion, surfaces solid under reduced transparency, one primary action per view, undo over confirm where the page already offers either.
+5. The PR body shows light and dark screenshots of each view (Index, Planning, Foreman with a run, Foreman's review and merge forms) on `watane-dev serve`; the gate and the Node tests pass; CI green.
+
+Touches: `ui/` (html, `style.css`, new `drift.css` and `fonts/`), `tests/*.test.js` where a page test reads a class, `spec/FUNCTIONAL.md`, `spec/TECHNICAL.md`. No interface change, no boundary crossed, no `logic/` change.
+
+Constraints: never reproduce the consent treatment (solid surface, ink double ring, mono consent mark): it is the watane app's alone (F-LOOK-4). Do not edit `drift.css` or the fonts; what the factory needs beyond Drift goes in `style.css`. No new script behaviour.
+
+  Merged 2026-12-02 ~09:15 UTC by the Drift session deputy (PR #59, rebase af2923cd; builder claude, reviewer codex GPT-6 Sol; r1 1/0, r2 1/0, r3 0/0 approve, user-sim ACCEPTED; ~2.6 h in flight after watane #322 merged). Digest: Index, Planning and Foreman are in Drift, the house style, light or dark as the system is set; drift.css and the fonts are watane's template copies, style.css only adds the factory's layer; the spec records the human's 2026-12-01 decision.
