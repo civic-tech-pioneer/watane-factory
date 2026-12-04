@@ -222,3 +222,11 @@ Sketched 2026-12-04 14:42 UTC by Deputy Paper. Builder Codex (rule 3), reviewer 
 - Touches: tests/ (a page-level test); ui/foreman.js only for a test hook if one is unavoidable. No behaviour, interface or visible change: no deputy compare.
 
 Done 2026-12-04 (PR #63, 9603d0fe): a page-level test covers the Foreman checks panel's heading, lines in order and both start buttons, and catches 9 of 9 mutants. Fixes #54. Builder Codex, reviewer Claude; 1 round (0/3). Polish #64. About 20 min in flight.
+
+### S363 watane-factory upkeep: the checks-panel test uses real record shapes and covers the panel in place (#64) (upkeep lane)
+Sketched 2026-12-04 15:35 UTC by Deputy Scissors. Builder Claude (rule 3: S361, S362 Codex), reviewer Codex. Upkeep lane; exempt from the size rule. No spec-check: no spec rule changes.
+1. #64 P1.1, P1.2 (polish): the fixtures of `tests/foreman-checks.test.js` match the record `foreman.runs` returns (check kind from `wit/world.wit:91`, a backend on each attempt), so the Backend row shows a real value.
+2. #64 P1.3 (core): a test at the `runView` level shows the checks panel in its place on the Foreman page and the start box coming back after a building run's failed checked attempt. Fixes #64.
+- Touches: `tests/` only. No behaviour, interface or page change: no deputy compare.
+
+Done 2026-12-04 (PR #66, 9ca5bbc3): the checks-panel test uses the record shapes that foreman.runs returns, and a runView-level test covers the panel in its place and the start box coming back. Fixes #64. Builder Claude, reviewer Codex; 1 round (0/0). About 1 h 20 min in flight. Suite times not recorded.
