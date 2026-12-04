@@ -215,3 +215,10 @@ Touches: `ui/` (html, `style.css`, new `drift.css` and `fonts/`), `tests/*.test.
 Constraints: never reproduce the consent treatment (solid surface, ink double ring, mono consent mark): it is the watane app's alone (F-LOOK-4). Do not edit `drift.css` or the fonts; what the factory needs beyond Drift goes in `style.css`. No new script behaviour.
 
   Merged 2026-12-02 ~09:15 UTC by the Drift session deputy (PR #59, rebase af2923cd; builder claude, reviewer codex GPT-6 Sol; r1 1/0, r2 1/0, r3 0/0 approve, user-sim ACCEPTED; ~2.6 h in flight after watane #322 merged). Digest: Index, Planning and Foreman are in Drift, the house style, light or dark as the system is set; drift.css and the fonts are watane's template copies, style.css only adds the factory's layer; the spec records the human's 2026-12-01 decision.
+
+### S359 watane-factory upkeep: a page-level test for the checks panel (#54) (upkeep lane)
+Sketched 2026-12-04 14:42 UTC by Deputy Paper. Builder Codex (rule 3), reviewer Claude. Upkeep lane; exempt from the size rule.
+1. #54 (core): a test renders the foreman page's checks panel (ui/foreman.js:657, :836-839) and asserts the checked heading, the rendered lines in their order, and that both start buttons are present and wired; a mutant that drops the heading, reorders the lines or unwires a button fails it. Fixes #54.
+- Touches: tests/ (a page-level test); ui/foreman.js only for a test hook if one is unavoidable. No behaviour, interface or visible change: no deputy compare.
+
+Done 2026-12-04 (PR #63, 9603d0fe): a page-level test covers the Foreman checks panel's heading, lines in order and both start buttons, and catches 9 of 9 mutants. Fixes #54. Builder Codex, reviewer Claude; 1 round (0/3). Polish #64. About 20 min in flight.
