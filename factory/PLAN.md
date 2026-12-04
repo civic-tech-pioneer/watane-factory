@@ -6,6 +6,12 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
+### S363 watane-factory upkeep: the checks-panel test uses real record shapes and covers the panel in place (#64) (upkeep lane)
+Sketched 2026-12-04 15:35 UTC by Deputy Scissors. Builder Claude (rule 3: S361, S362 Codex), reviewer Codex. Upkeep lane; exempt from the size rule. No spec-check: no spec rule changes.
+1. #64 P1.1, P1.2 (polish): the fixtures of `tests/foreman-checks.test.js` match the record `foreman.runs` returns (check kind from `wit/world.wit:91`, a backend on each attempt), so the Backend row shows a real value.
+2. #64 P1.3 (core): a test at the `runView` level shows the checks panel in its place on the Foreman page and the start box coming back after a building run's failed checked attempt. Fixes #64.
+- Touches: `tests/` only. No behaviour, interface or page change: no deputy compare.
+
 ## Done
 
 ## Deputy decisions
