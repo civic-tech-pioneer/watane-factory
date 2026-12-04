@@ -6,6 +6,11 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
+### S359 watane-factory upkeep: a page-level test for the checks panel (#54) (upkeep lane)
+Sketched 2026-12-04 14:42 UTC by Deputy Paper. Builder Codex (rule 3), reviewer Claude. Upkeep lane; exempt from the size rule.
+1. #54 (core): a test renders the foreman page's checks panel (ui/foreman.js:657, :836-839) and asserts the checked heading, the rendered lines in their order, and that both start buttons are present and wired; a mutant that drops the heading, reorders the lines or unwires a button fails it. Fixes #54.
+- Touches: tests/ (a page-level test); ui/foreman.js only for a test hook if one is unavoidable. No behaviour, interface or visible change: no deputy compare.
+
 ## Done
 
 ## Deputy decisions
